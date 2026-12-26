@@ -2,6 +2,7 @@ import { NgClass } from '@angular/common';
 import { Component, HostListener } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
+import { ProductConfigurationService } from '../../../../services/product-configuration.service';
 import { CustomizerSettingsService } from '../../../../services/customizer-settings.service';
 
 @Component({
@@ -36,7 +37,8 @@ toggleTheme() {
     }
 
     constructor(
-        public themeService: CustomizerSettingsService
+        public themeService: CustomizerSettingsService,
+        public product: ProductConfigurationService
     ) {}
 
 }

@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ProductConfigurationService } from '../../../../services/product-configuration.service';
 import { CustomizerSettingsService } from '../../../../services/customizer-settings.service';
 
 @Component({
@@ -11,7 +12,8 @@ import { CustomizerSettingsService } from '../../../../services/customizer-setti
 export class FpFooterComponent {
 currentYear = new Date().getFullYear();
     constructor(
-        public themeService: CustomizerSettingsService
+        public themeService: CustomizerSettingsService,
+        public product: ProductConfigurationService
     ) {}
 
 }
