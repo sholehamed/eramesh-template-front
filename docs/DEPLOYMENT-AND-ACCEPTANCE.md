@@ -1,0 +1,96 @@
+# Delivery and real-domain production-mode acceptance
+
+Status: plan, not an installed Coolify integration. Follow AGENTS.md and TEMPLATE-ROADMAP.md. Do not copy real server identifiers, domains, tokens, credentials or private infrastructure details into these public repositories. Example names below are placeholders; the owner selects real domains and grants limited access separately.
+
+## Delivery model
+
+Use the existing EraMesh registry/DevOps conventions when verified; no second incompatible pipeline. Build once from a verified commit; tag by immutable commit/release version and retain digest. Keep backend, frontend and migrator release compatibility as a manifest (both commits/digests, schema/migration compatibility, config contract version). Promote the exact artifacts, not rebuilt equivalents. Do not deploy from arbitrary PR heads with customer credentials.
+
+1. Pull request: install locked versions, restore/build/test, lint or architectural checks, dependency/security review, both real DB integration jobs where relevant, build container images and contract checks. Frontend and backend run separately and required cross-repo integration pairs exact revisions. Use ephemeral CI DBs; no access to live data.
+2. Merge to approved main: run required checks for merged revision; resolve both repository revisions, publish immutable image(s) to authorized registry; verify image digest and record provenance. PR builds can publish only to separately approved isolated registry scope, never customer release tags.
+3. Deploy approved manifest to isolated production-mode validation. Use Coolify API or authenticated deployment webhook supported by the installed version, with minimal authorized scope. Validate resource mapping and credential permissions before automation. Do not assume the API URL or IDs; verify against current installation. The chosen workflow must not race another auto-deploy webhook.
+4. Poll actual deployment status and verify running revision from non-sensitive version metadata. Migration job and readiness must pass; a webhook 2xx is NOT deployment success.
+5. Probe both public HTTPS validation domains, run synthetic E2E suite, record artifacts and deployment evidence. On failure mark run failed, stop promotion, diagnose and apply safe rollback/recovery.
+6. Customer production promotion: manual approval/release policy, exact known-good artifacts, backup/compatible migration, health + smoke, monitored rollout. No automatic customer promotion merely because template-validation passed.
+
+Proposed GitHub check families (choose exact workflow file/job names during F00, align with existing DevOps):
+- back-build-test; back-db-sqlserver; back-db-postgresql; back-image-build; api-contract
+- front-build-test; front-image-build; ui-contract
+- cross-repo_e2e_sqlserver; cross-repo_e2e_postgresql
+- deploy-validation-sqlserver; deploy-validation-postgresql; deployed-smoke-{provider}
+- publish/promote only on permitted events. Require CI checks before merge; deployment checks gate release/promotion, not untrusted PR execution. Keep workflow/version definitions in repo; share reusable workflow templates through authorized DevOps repository if available.
+
+## Environment topology
+
+Desired logical layout (not existing resources):
+- Local developer: single gateway or Angular dev proxy, same relative API/BFF paths, disposable DB/provider or local container; HTTPS for cookie tests.
+- CI: temporary SQL Server and PostgreSQL services with independent DB names and test data; run real DB tests on clean state/supported upgrade fixtures.
+- SQL Server validation: dedicated frontend/gateway, API/Migrator, SQL Server, provider-specific job/session storage (may share engine only with designed isolation), durable storage/keyring where required; synthetic tenant(s); real TLS host and test wildcard or delegated tenant hosts.
+- PostgreSQL validation: same functionality, independent deployment configuration/container/network/database/keyring and unique base host; no cross-provider shared session/tenant data.
+- Production: separately approved application/domain. No clone from live data to validation; resource isolation and quotas. If current VPS capacity is insufficient to run both stacks concurrently, use sequential test windows or additional resources; both must be tested with production mode before release.
+
+Public entrypoint is frontend or reverse proxy. Backend and databases only reachable where required via private network. On each host:
+- / serves SPA; non-asset SPA routes fall back to index.html, but /api and /bff must NOT fall back to SPA.
+- /api and /bff route to correct backend with correct trusted host/proto and HTTPS forwarding. Do not rewrite cookie domain or trust incoming arbitrary forwarded headers. Restrict trusted proxy/network, validate allowed hosts/tenant ownership and TLS.
+- /system for platform admins, tenant dashboard at root-level routes, /portal for end customers. Require backend authorization as well as client routes.
+- DNS wildcard/custom domains require owner-approved provisioning; prove unknown host is denied, valid tenant host resolves, verified domain can be removed and re-bound under explicit lifecycle. Avoid route collisions with reserved prefixes. OIDC issuer/callback and host-bound cookies must be configured for each deployment; do not broaden cookie scope to compensate.
+- Readiness and liveness are separate; readiness includes essential dependencies/schema version and does not expose internal config. Provide non-sensitive revision info. Health checks must not modify data. Termination and retries must be safe.
+
+## Configuration and secrets checklist
+
+- [ ] Product key, base host(s), allowed origins/hosts, public frontend config/branding, DB provider and non-secret settings; validate at startup with readable redacted errors.
+- [ ] Secret-managed connection strings, separate migration/runtime users, least privilege and password rotation, restricted DB ingress; do not concatenate untrusted config into commands or log connection strings.
+- [ ] BFF/OIDC client secret, allowed redirect/logout return paths, cookie policies, signing/encryption certs and protected durable Data Protection keyring per environment, including shared replicas/restart. Native legacy flows only if expressly required.
+- [ ] Registry credential and deployment token scoped to correct resources; store in approved GitHub environment secret or Coolify secret store, not source, CLI history, build artifact, docs or issue. Redact logs, disallow deployment secrets on fork/untrusted PRs; rotate if exposed.
+- [ ] Background job/session stores, file/object storage and FFmpeg dependencies, volumes/limits, mail/captcha as configured; no external email/payment delivery for synthetic tests.
+- [ ] Observability endpoints/keys, trace log redaction, retention and authorization, backup schedules and restore procedure.
+- [ ] TLS, certificate lifecycle, proxy limits/timeouts, health/liveness/readiness probes, disk/CPU/RAM budgets, alerts, backups and known maintenance window.
+- [ ] Record app resource mappings and domains in private operational settings (public docs only placeholders). Confirm owner access and approval before any changes to real infra or production domains.
+
+## Migration, deployment and rollback
+
+1. Confirm exact compatible artifact pair and target provider; take tested backup or snapshot according to DB policy. Validate disk/capacity, migrations from deployed version, backup availability, and compatibility with outgoing image.
+2. Run only the matching provider's Migrator image/job. Acquire scoped migration lock/single job; apply migrations in module order, run Core Seed if needed, verify schema and seed. Fail with nonzero exit; never start application onto unknown schema. No Sample Seed in customer environment.
+3. Deploy API and frontend/gateway using known immutable digests; preserve persistent keys/storage. Keep prior known-good manifest and config version without secret values.
+4. Confirm readiness then synthetic smoke and browser E2E. If migration fails, stop and investigate; do not roll back by deleting tables or blindly applying down migration.
+5. If application deployment/smoke fails: pause promotion, retain sanitized logs/evidence, rollback image/config only if schema is compatible. For incompatible schema, follow approved forward fix/restore maintenance plan; do not restore over real writes without owner authorization and recovery analysis. Verify rollback health and smoke. Document last-known-good retention and manual Coolify recovery.
+6. Prove with an isolated failure/rollback drill and backup restore into a NEW disposable database on each provider. Never use live customer DB as test target.
+
+## Deployed acceptance matrix (exact versions and HTTPS)
+
+All mandatory scenarios must pass on both provider installations with exact same backend/frontend feature contract. During staged milestones run the applicable subset; final F08/F09 requires all relevant features. Every test uses synthetic accounts/tenants, repeatable cleanup and safe isolated resources.
+
+| Scenario | Expected check/evidence |
+|---|---|
+| Infrastructure | TLS certificate valid; version/digest match release; liveness/readiness; no DB public port; SPA deep links refresh; API/BFF never serve HTML fallback |
+| Migrations/seed | Clean install, supported upgrade, rerun does not duplicate, startup after restart, migration failure blocks readiness |
+| System admin auth | anonymous redirect/challenge, CAPTCHA/first login where enabled, verified session, /system access, session refresh/logout |
+| Tenant identity | two distinct synthetic tenants and account scopes, host selection, branch permission, unknown/cross-tenant host/ID denied |
+| BFF security | no browser token persistence; cookie flags and host binding, CSRF/unsafe requests, refresh/revocation/replay, multi-instance or restart continuity, safe redirect, wrong issuer denied |
+| System CRUD | users/roles/groups/resources/permissions/modules/menus/tenant settings; grid/page/filter/edit and forbidden action; DB audit and registry matching |
+| Tenant workspace | owner/member/role/branch CRUD and navigation, access restrictions, permission changes/session refresh, /portal separation |
+| Onboarding/billing | published plan, signup/captcha/duplicate slug, default Main Branch, pending order/payment code/authorized activation, limits/expiry, duplicate/redeem race, no real payment |
+| FileStorage/jobs | upload/preview, authorized retrieval/denied access, processing/retry/cleanup and restart, trace IDs |
+| UI | fa/en, RTL/LTR, light/dark, mobile/desktop, long labels, keyboard/focus, no clipping; use shared controls; error/loading/empty |
+| Observability | trace ID correlation, controlled logs/SQL timing, no secret/PII leak, secured dashboard |
+| Operational drill | backup->restore to isolated DB, safe rollback or forward fix, deployment timeout/failure detection, health and smoke on recovered revision |
+
+Use existing browser/HTTP harnesses where viable, extend them rather than introduce a second testing framework. Run backend real DB tests via xUnit and browser journeys via the chosen existing Playwright tooling; no mock-only substitute. Capture evidence per provider: CI run URLs, test counts, test result artifacts, expected/observed revision, deployment resource identity (private), URL only if authorized, timestamps, migration IDs, redacted failure logs, and rollback outcomes.
+
+## Evidence template
+
+Milestone / feature:
+Backend SHA + image digest:
+Frontend SHA + image digest:
+Migrator SHA + digest:
+Provider/version + schema version:
+CI checks and result links:
+Validation deployment status and revision:
+HTTPS smoke / E2E results:
+Security negative tests:
+Migration/seed/rollback evidence:
+Open issue / accepted non-blocking limitation:
+Reviewer / approval:
+Status: NOT RUN | FAILED | PASSED.
+
+All deployments remain proposed until real credentials/resource access and owner-approved targets are available. This document does not create resources, publish images or connect an account.
