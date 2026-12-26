@@ -1,3 +1,4 @@
+import { ProductConfigurationService } from '../../../../services/product-configuration.service';
 import { CommonModule, NgClass } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
@@ -44,7 +45,11 @@ export class SidebarComponent implements OnInit {
     readonly selectedRole = signal<SidebarRole | null>(null);
     readonly menuSections = signal<MenuCategoryDto[]>([]);
     readonly isMenuLoading = signal(false);
-    _logoSrc:null|string='shinera-dark-logo.png'
+    readonly product = inject(ProductConfigurationService);
+    _logoSrc: string | null = null;
+    get logoSrc(): string | null {
+        return this._logoSrc ?? this.product.config().logoDark ?? this.product.config().logoLight;
+    }
     ngOnInit(): void {
         this.loadRoles();
         // this._fileService.preview(this._tenantContext.current!.logo!).subscribe(d=>{

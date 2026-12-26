@@ -1,3 +1,4 @@
+import { ProductConfigurationService } from '../../../services/product-configuration.service';
 import { Component, inject, Input, ViewChild } from '@angular/core';
 import { Route, Router, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
@@ -36,7 +37,7 @@ export class SignInComponent {
 @Input()login_context:string='tenant'
 @Input() returnUrl!:string
 router:Router=inject(Router)
-  AppName = environment.AppName;
+  readonly product = inject(ProductConfigurationService);
   ApiUrl = environment.apiUrl;
 
   submitted = false;
