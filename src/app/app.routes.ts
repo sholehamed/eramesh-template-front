@@ -1,6 +1,4 @@
 import { Routes } from '@angular/router';
-import { SignInComponent } from './shared/pages/auth/sign-in/sign-in.component';
-import { PanelLayoutComponent } from './shared/layouts/dashboard-layout/panel-layout.component';
 
 export const routes: Routes = [
   {
@@ -13,6 +11,6 @@ export const routes: Routes = [
   },
   {
     path: 'auth',
-    children: [{ path: 'login', component: SignInComponent, data: { login_context: 'tenant' } }],
+    children: [{ path: 'login', loadComponent: () => import('./shared/pages/auth/sign-in/sign-in.component').then(x => x.SignInComponent), data: { login_context: 'tenant' } }],
   },
 ];
