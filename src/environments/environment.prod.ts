@@ -1,8 +1,2 @@
-export const environment = {
-  apiUrl: 'http://127.0.0.1:1002',
-  SubPath: '/Identity',
-  AppName: 'سامانه مدیریت کاربران',
-  scope: 'api',
-  client_id: 'postman',
-  grant_type: 'password',
-}
+// Keep legacy imports aligned with the single browser transport contract.
+export { environment } from './environment';
