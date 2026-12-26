@@ -1,0 +1,49 @@
+name: Template documentation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate template governance documents
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          root = pathlib.Path.cwd()
+          paths = [
+              root / "AGENTS.md",
+              root / "docs/TEMPLATE-ROADMAP.md",
+              root / "docs/DEPLOYMENT-AND-ACCEPTANCE.md",
+              root / "docs/FRONTEND-CONVENTIONS.md",
+          ]
+          for file in paths:
+              assert file.is_file(), f"Missing: {file}"
+              content = file.read_text(encoding="utf-8")
+              assert content.strip(), f"Empty: {file}"
+              # Validate the relative Markdown links in governance files.
+              for link in re.findall(r"\]\(([^)]+)\)", content):
+                  if "://" in link or link.startswith("#"):
+                      continue
+                  target = link.split("#", 1)[0].strip()
+                  assert (file.parent / target).exists(), f"{file}: unresolved {link}"
+              print(f"Validated {file.relative_to(root)}")
+          roadmap = paths[1].read_text(encoding="utf-8")
+          milestones = re.findall(r"^## (F\d\d) —", roadmap, re.M)
+          assert milestones == [f"F{i:02}" for i in range(10)], milestones
+          items = re.findall(r"^- \[[ xX]\] (F\d\d\.\d\d)\b", roadmap, re.M)
+          assert items and len(items) == len(set(items)), "Missing or duplicate milestone IDs"
+          for milestone in milestones:
+              assert any(i.startswith(milestone + ".") for i in items), milestone
+          print(f"Validated {len(milestones)} milestones, {len(items)} unique IDs.")
+          PY
