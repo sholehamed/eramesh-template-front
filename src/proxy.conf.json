@@ -1,0 +1,12 @@
+{
+  "/api/**": {
+    "target": "https://localhost:7269",
+    "secure": true,
+    "changeOrigin": false
+  },
+  "/bff/**": {
+    "target": "https://localhost:7269",
+    "secure": true,
+    "changeOrigin": false
+  }
+}
