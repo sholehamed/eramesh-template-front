@@ -15,23 +15,16 @@
     routerLink="/"
     class="logo d-inline-block"
 >
-    <img
-        class="logo-light"
-        src="shinera-light-logo.png"
-        alt="Shinera"
-    >
-
-    <img
-        class="logo-dark"
-        src="shinera-dark-logo.png"
-        alt="Shinera"
-    >
+    @if (product.config().logoLight || product.config().logoDark) {
+                    <img class="logo-light" [src]="product.config().logoLight || product.config().logoDark" [alt]="product.config().displayName">
+                    <img class="logo-dark" [src]="product.config().logoDark || product.config().logoLight" [alt]="product.config().displayName">
+                } @else {
+                    <span class="fw-semibold">{{ product.config().displayName }}</span>
+                }
 </a>
 
                     <p>
-                        Shinera برای مدیریت ساده‌تر و منظم‌تر
-                        کسب‌وکارهای حوزه زیبایی طراحی شده است؛
-                        همه‌چیز را یکجا مدیریت کن و روی رشد کسب‌وکارت تمرکز داشته باش.
+                        {{ product.config().displayName }} برای مدیریت فضای کاری و امکانات کسب‌وکار.
                     </p>
 
                     <div class="socials" >
@@ -152,7 +145,7 @@
                                 routerLink="/auth/login"
                                 class="d-inline-block"
                             >
-                                ورود به Shinera
+                                ورود به {{ product.config().displayName }}
                             </a>
                         </li>
 
@@ -232,7 +225,7 @@
 
                 <p>
                     © {{ currentYear }}
-                    <span>Shinera</span>.
+                    <span>{{ product.config().displayName }}</span>.
                     تمامی حقوق محفوظ است.
                 </p>
 

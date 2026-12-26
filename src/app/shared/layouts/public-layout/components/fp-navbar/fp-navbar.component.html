@@ -20,17 +20,12 @@
                 routerLink="/"
                 (click)="closeMenu()"
             >
-                <img
-                    class="logo-light"
-                    src="shinera-light-logo.png"
-                    alt="Shinera"
-                >
-
-                <img
-                    class="logo-dark"
-                    src="shinera-dark-logo.png"
-                    alt="Shinera"
-                >
+                @if (product.config().logoLight || product.config().logoDark) {
+                    <img class="logo-light" [src]="product.config().logoLight || product.config().logoDark" [alt]="product.config().displayName">
+                    <img class="logo-dark" [src]="product.config().logoDark || product.config().logoLight" [alt]="product.config().displayName">
+                } @else {
+                    <span class="fw-semibold">{{ product.config().displayName }}</span>
+                }
             </a>
 
 
@@ -82,7 +77,7 @@
 
                         <span class="mobile-nav-content">
                             <strong>امکانات</strong>
-                            <small>ویژگی‌های شاینرا</small>
+                            <small>ویژگی‌های {{ product.config().displayName }}</small>
                         </span>
 
                         <i class="material-symbols-outlined mobile-arrow">
