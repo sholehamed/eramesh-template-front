@@ -1,0 +1,48 @@
+name: Frontend CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  front-build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Pin package manager
+        run: npm install --global npm@10.9.9
+      - run: node --version && npm --version
+      - run: npm ci
+      - name: Production build
+        run: npm run build
+      - name: Unit tests (non-watch)
+        if: success() || failure()
+        run: npm run test -- --watch=false
+      - name: Upload compiled frontend
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-production
+          path: dist/eramesh-web/browser
+          if-no-files-found: error
+  front-image-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Frontend Docker build (no publish)
+        run: docker build --tag eramesh-template-front:ci .
