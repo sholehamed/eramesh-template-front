@@ -1,0 +1,55 @@
+name: Template generation
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  front-template-generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        name: [atlas-demo, northwind-demo]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm install --global npm@10.9.9
+      - name: Generate project and verify isolation
+        shell: bash
+        env:
+          PRODUCT_KEY: ${{ matrix.name }}
+        run: |
+          set -euo pipefail
+          touch src/.env.template-probe
+          output="$RUNNER_TEMP/$PRODUCT_KEY"
+          node scripts/create-product.mjs "$PRODUCT_KEY" "$output"
+          test ! -e "$output/.git"
+          test ! -e "$output/src/.env.template-probe"
+          test ! -e "$output/scripts/create-product.mjs"
+          test ! -e "$output/.github/workflows/template-generation.yml"
+          test -f "$output/AGENTS.md"
+          diff -qr --exclude=.env.template-probe "$GITHUB_WORKSPACE/src" "$output/src"
+          cd "$output"
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+          const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
+          assert.equal(manifest.name, process.env.PRODUCT_KEY);
+          assert.equal(lock.name, manifest.name);
+          assert.equal(lock.packages[''].name, manifest.name);
+          JS
+          npm ci
+          npm run build
+          npm run test -- --watch=false
+          test -f dist/eramesh-web/browser/index.html

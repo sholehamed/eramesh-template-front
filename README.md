@@ -2,6 +2,10 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.1.
 
+## Generate a product
+
+See [template generation](docs/F01-TEMPLATE-GENERATION.md) for committed-source export, package identity, and CI verification.
+
 ## Development server
 
 To start a local development server, run:
