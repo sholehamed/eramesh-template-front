@@ -26,17 +26,14 @@
                     <!-- Logo -->
                     <div class="logo-wrapper">
 
-                        <img
-                            src="shinera-light-logo.png"
-                            class="light-logo"
-                            alt="Shinera"
-                        >
-
-                        <img
-                            src="shinera-dark-logo.png"
-                            class="dark-logo"
-                            alt="Shinera"
-                        >
+                        @if (product.config().logoLight || product.config().logoDark) {
+                            <img [src]="product.config().logoLight ?? product.config().logoDark ?? ''"
+                                class="light-logo" [alt]="product.config().displayName">
+                            <img [src]="product.config().logoDark ?? product.config().logoLight ?? ''"
+                                class="dark-logo" [alt]="product.config().displayName">
+                        } @else {
+                            <span>{{ product.config().displayName }}</span>
+                        }
 
                     </div>
 
@@ -181,10 +178,11 @@
 
                         <div class="brand-mark-glow"></div>
 
-                        <img
-                            src="shinera-dark-logo.png"
-                            alt="Shinera"
-                        >
+                        @if (product.config().logoDark || product.config().logoLight) {
+                            <img [src]="product.config().logoDark ?? product.config().logoLight ?? ''" [alt]="product.config().displayName">
+                        } @else {
+                            <span>{{ product.config().displayName }}</span>
+                        }
 
                     </div>
 

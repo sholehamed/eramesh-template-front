@@ -1,7 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withRouterConfig } from '@angular/router';
 import { routes } from './app.routes';
+import { ProductConfigurationService } from './shared/services/product-configuration.service';
 import moment from 'moment';
 import { provideJalaliDateAdapter } from './shared/util/JalaliDateAdapter';
 
@@ -12,6 +13,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(),
+    provideAppInitializer(() => inject(ProductConfigurationService).load()),
     provideRouter(routes,
       withComponentInputBinding(),
       withRouterConfig({

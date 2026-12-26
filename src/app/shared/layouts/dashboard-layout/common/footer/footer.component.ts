@@ -1,3 +1,4 @@
+import { ProductConfigurationService } from '../../../../services/product-configuration.service';
 import { Component, inject } from '@angular/core';
 import { CustomizerSettingsService } from '../../../../services/customizer-settings.service';
 
@@ -10,6 +11,7 @@ import { CustomizerSettingsService } from '../../../../services/customizer-setti
 
 })
 export class FooterComponent {
+    readonly product = inject(ProductConfigurationService);
 
     themeService: CustomizerSettingsService=inject(CustomizerSettingsService);
 currentYear = new Date().getFullYear();
