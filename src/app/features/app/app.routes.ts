@@ -103,6 +103,13 @@ export default [
       }], canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./groups/group-form.component').then(x => x.GroupFormComponent),
         data: { breadcrumb: 'مدیریت گروه' } },
+      { path: 'roles/:roleId/audit', canActivate: [() => {
+        const workspace = inject(TenantWorkspaceService);
+        return (workspace.allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles') &&
+          workspace.allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members') &&
+          workspace.allows('TENANT.GROUPS.READ', 'PAGE', '/dashboard/groups')) || inject(Router).createUrlTree(['/dashboard/roles']);
+      }], loadComponent: () => import('./audit/workspace-audit.component').then(x => x.WorkspaceAuditComponent),
+        data: { breadcrumb: 'سوابق امنیتی نقش', auditKind: 'roles' } },
       { path: 'roles/:roleId/permissions', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles') || inject(Router).createUrlTree(['/dashboard'])],
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./roles/role-permissions.component').then(x => x.RolePermissionsComponent),
