@@ -8,7 +8,7 @@ import { TenantWorkspaceService } from '../../../shared/services/tenant-workspac
 export interface MemberWrite { userName: string; email: string | null; firstName: string; lastName: string; }
 export interface MemberRow { id: string; userName: string; email: string | null; firstName: string | null; lastName: string | null; isActive: boolean; }
 export interface MemberPage { items: MemberRow[]; page: number; hasNext: boolean; totalCount: number; }
-export interface MemberCapabilities { canViewMembers: boolean; canCreateMembers: boolean; canInviteMembers: boolean; canIssueTemporaryPassword: boolean; canViewRoles: boolean; canAssignMemberRoles: boolean; canViewGroups: boolean; canViewMemberEffectivePermissions: boolean; }
+export interface MemberCapabilities { canViewMembers: boolean; canCreateMembers: boolean; canInviteMembers: boolean; canIssueTemporaryPassword: boolean; canViewRoles: boolean; canAssignMemberRoles: boolean; canViewGroups: boolean; canViewMemberEffectivePermissions: boolean; canViewMemberAudit?: boolean; }
 export interface InviteReceipt { expiresAtUtc: string; status: string; }
 export interface InitialPassword { temporaryPassword: string; expiresAtUtc: string; }
 export interface MemberRoleItem { id: string; name: string; isActive: boolean; assigned: boolean; }
@@ -37,6 +37,9 @@ export class MembersService {
   canRead(): boolean { return this.workspace.allows('TENANT.MEMBERS.READ', 'PAGE', route); }
   canReadRoles(): boolean {
     return this.canRead() && this.workspace.allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles');
+  }
+  canViewAudit(caps: MemberCapabilities | null): boolean {
+    return this.canRead() && caps?.canViewMembers === true && caps.canViewMemberAudit === true;
   }
   canReadEffectivePermissions(): boolean {
     return this.canReadRoles() && this.workspace.allows('TENANT.GROUPS.READ', 'PAGE', '/dashboard/groups');
