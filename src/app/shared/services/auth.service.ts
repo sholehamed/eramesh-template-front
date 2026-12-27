@@ -13,6 +13,12 @@ export interface AuthTokens {
   scope?: string;
 }
 export type LoginContext = 'system' | 'tenant';
+export interface InteractiveLoginResponse {
+  status?: string;
+  challenge?: string | null;
+  expiresAtUtc?: string | null;
+}
+export interface FirstLoginCompletion { passwordChanged: boolean; requiresRelogin: boolean; }
 
 export interface UserInfo {
   sub: string;
@@ -35,13 +41,21 @@ export class AuthService {
   interactiveLogin(input: {
     username: string; password: string; captchaId: string; captchaCode: string;
     loginContext: LoginContext; tenant: string | null;
-  }): Observable<HttpResponse<{ status?: string }>> {
+  }): Observable<HttpResponse<InteractiveLoginResponse>> {
     // Identity-host cookie only. Keep the existing browser XSRF integration;
     // unlike legacy login this never writes OAuth credentials to storage.
     return this._http.get<void>(environment.apiUrl + '/system/Auth/csrf').pipe(
-      switchMap(() => this._http.post<{ status?: string }>(
+      switchMap(() => this._http.post<InteractiveLoginResponse>(
         environment.apiUrl + '/system/Auth/interactive-login', input, { observe: 'response' }
       ))
+    );
+  }
+
+  completeInteractiveFirstLogin(input: { tenantSlug: string; challenge: string; newPassword: string }): Observable<FirstLoginCompletion> {
+    // Restricted proof only; bootstrap fresh identity-host CSRF after sign-out.
+    return this._http.get<void>(environment.apiUrl + '/system/Auth/csrf').pipe(
+      switchMap(() => this._http.post<FirstLoginCompletion>(
+        environment.apiUrl + '/system/Auth/interactive-first-login/complete', input))
     );
   }
 
