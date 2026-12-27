@@ -8,11 +8,20 @@ import { TenantWorkspaceService } from '../../../shared/services/tenant-workspac
 export interface MemberWrite { userName: string; email: string | null; firstName: string; lastName: string; }
 export interface MemberRow { id: string; userName: string; email: string | null; firstName: string | null; lastName: string | null; isActive: boolean; }
 export interface MemberPage { items: MemberRow[]; page: number; hasNext: boolean; totalCount: number; }
-export interface MemberCapabilities { canViewMembers: boolean; canCreateMembers: boolean; canInviteMembers: boolean; canIssueTemporaryPassword: boolean; canViewRoles: boolean; canAssignMemberRoles: boolean; }
+export interface MemberCapabilities { canViewMembers: boolean; canCreateMembers: boolean; canInviteMembers: boolean; canIssueTemporaryPassword: boolean; canViewRoles: boolean; canAssignMemberRoles: boolean; canViewGroups: boolean; canViewMemberEffectivePermissions: boolean; }
 export interface InviteReceipt { expiresAtUtc: string; status: string; }
 export interface InitialPassword { temporaryPassword: string; expiresAtUtc: string; }
 export interface MemberRoleItem { id: string; name: string; isActive: boolean; assigned: boolean; }
 export interface MemberRoleMatrix { userId: string; userName: string; version: string; canEdit: boolean; roles: MemberRoleItem[]; }
+export const effectiveDecisions = ['account_inactive', 'duplicate_definition', 'definition_inactive', 'direct_conflict',
+  'direct_allow', 'direct_deny', 'role', 'group_role', 'owner_fallback', 'no_definition', 'not_granted'] as const;
+export type EffectiveDecision = typeof effectiveDecisions[number];
+export const effectiveSourceKinds = ['direct_allow', 'direct_deny', 'direct_conflict', 'role', 'group_role', 'owner_fallback'] as const;
+export type EffectiveSourceKind = typeof effectiveSourceKinds[number];
+export interface EffectiveSource { kind: EffectiveSourceKind; roleId?: string | null; roleName?: string | null; groupId?: string | null; groupName?: string | null; }
+export interface EffectivePermissionItem { code: string; name: string; kind: 'PAGE' | 'ACTION'; route: string; registered: boolean;
+  allowed: boolean; decision: EffectiveDecision; sources: EffectiveSource[]; moreSources: boolean; }
+export interface EffectivePermissionReport { userId: string; userName: string; userActive: boolean; isOwner: boolean; items: EffectivePermissionItem[]; }
 type Action = 'CREATE' | 'INVITE' | 'ISSUE-TEMP-PASSWORD' | 'ASSIGN-ROLES';
 const capabilityKey: Record<Action, keyof MemberCapabilities> = { CREATE: 'canCreateMembers', INVITE: 'canInviteMembers', 'ISSUE-TEMP-PASSWORD': 'canIssueTemporaryPassword', 'ASSIGN-ROLES': 'canAssignMemberRoles' };
 const route = '/dashboard/members';
@@ -28,6 +37,37 @@ export class MembersService {
   canRead(): boolean { return this.workspace.allows('TENANT.MEMBERS.READ', 'PAGE', route); }
   canReadRoles(): boolean {
     return this.canRead() && this.workspace.allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles');
+  }
+  canReadEffectivePermissions(): boolean {
+    return this.canReadRoles() && this.workspace.allows('TENANT.GROUPS.READ', 'PAGE', '/dashboard/groups');
+  }
+  canViewEffectivePermissions(caps: MemberCapabilities | null): boolean {
+    return this.canReadEffectivePermissions() && caps?.canViewMembers === true && caps.canViewRoles === true &&
+      caps.canViewGroups === true && caps.canViewMemberEffectivePermissions === true;
+  }
+  effectivePermissions(id: string, caps: MemberCapabilities | null) {
+    if (!this.canViewEffectivePermissions(caps) || !validId(id)) return throwError(denied);
+    return this.http.get<EffectivePermissionReport>(this.base + '/members/' + encodeURIComponent(id) + '/effective-permissions').pipe(map(report => {
+      if (!report || !validId(report.userId) || report.userId.toLowerCase() !== id.toLowerCase() ||
+          typeof report.userName !== 'string' || typeof report.userActive !== 'boolean' || typeof report.isOwner !== 'boolean' ||
+          !Array.isArray(report.items) || report.items.length === 0 || report.items.some(item =>
+            !item || typeof item.code !== 'string' || !item.code.startsWith('TENANT.') || typeof item.name !== 'string' ||
+            (item.kind !== 'PAGE' && item.kind !== 'ACTION') || typeof item.route !== 'string' ||
+            typeof item.registered !== 'boolean' || typeof item.allowed !== 'boolean' ||
+            !effectiveDecisions.includes(item.decision) || typeof item.moreSources !== 'boolean' ||
+            !Array.isArray(item.sources) || item.sources.length > 20 || item.sources.some(source => !this.validSource(source))) ||
+          new Set(report.items.map(item => item.code)).size !== report.items.length)
+        throw new HttpErrorResponse({ status: 400 });
+      return report;
+    }));
+  }
+  private validSource(source: EffectiveSource): boolean {
+    if (!source || !effectiveSourceKinds.includes(source.kind)) return false;
+    const role = typeof source.roleId === 'string' && validId(source.roleId) && typeof source.roleName === 'string';
+    const group = typeof source.groupId === 'string' && validId(source.groupId) && typeof source.groupName === 'string';
+    if (source.kind === 'group_role') return role && group;
+    if (source.kind === 'role') return role && source.groupId == null && source.groupName == null;
+    return source.roleId == null && source.roleName == null && source.groupId == null && source.groupName == null;
   }
   allows(action: Action, capabilities: MemberCapabilities | null): boolean {
     return this.canRead() && this.workspace.allows('TENANT.MEMBERS.' + action, 'ACTION', route) &&
