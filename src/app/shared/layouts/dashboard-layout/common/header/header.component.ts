@@ -1,3 +1,6 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TenantWorkspaceService } from '../../../../services/tenant-workspace.service';
 import { filter } from 'rxjs/operators';
 import { ToggleService } from './toggle.service';
 import { MatMenuModule } from '@angular/material/menu';
@@ -5,7 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { NavbarComponent } from './navbar/navbar.component';
 import { NgClass, isPlatformBrowser } from '@angular/common';
 import { RouterLink, NavigationEnd, Router } from '@angular/router';
-import { Component, HostListener, inject, PLATFORM_ID, AfterViewInit } from '@angular/core';
+import { Component, HostListener, inject, PLATFORM_ID, AfterViewInit, Input, signal, DestroyRef } from '@angular/core';
 import { AuthService } from '../../../../services/auth.service';
 import { CustomizerSettingsService } from '../../../../services/customizer-settings.service';
 import { AvatarUploadComponent } from '../../../../components/avatar-upload/avatar-upload.component';
@@ -21,6 +24,27 @@ import { AvatarUploadComponent } from '../../../../components/avatar-upload/avat
 
 })
 export class HeaderComponent implements AfterViewInit {
+    @Input() scope: 'system' | 'tenant' = 'system';
+    readonly workspace = inject(TenantWorkspaceService);
+    private readonly destroyRef = inject(DestroyRef);
+    readonly logoutPending = signal(false);
+    readonly logoutError = signal('');
+
+    logoutWorkspace(): void {
+        if (this.scope !== 'tenant' || this.logoutPending()) return;
+        this.logoutPending.set(true);
+        this.logoutError.set('');
+        this.workspace.logout().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+            next: () => { this.logoutPending.set(false); void this.router.navigateByUrl('/auth/login', { replaceUrl: true }); },
+            error: (error: unknown) => {
+                this.logoutPending.set(false);
+                if (error instanceof HttpErrorResponse && error.status === 401) {
+                    this.workspace.clear();
+                    void this.router.navigateByUrl('/auth/login', { replaceUrl: true });
+                } else this.logoutError.set('خروج تأیید نشد. دوباره تلاش کنید.');
+            },
+        });
+    }
 
     private toggleService = inject(ToggleService);
     public themeService = inject(CustomizerSettingsService);
@@ -33,7 +57,8 @@ export class HeaderComponent implements AfterViewInit {
 
     constructor() {
         this.router.events.pipe(
-            filter(event => event instanceof NavigationEnd)
+            filter(event => event instanceof NavigationEnd),
+            takeUntilDestroyed(this.destroyRef)
         ).subscribe(() => {
             if (this.isSidebarToggled()) {
                 this.toggleService.toggle();

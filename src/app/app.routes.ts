@@ -6,6 +6,10 @@ export const routes: Routes = [
     loadChildren: () => import('./features/public/public.routes').then((x) => x.default),
   },
   {
+    path: 'dashboard',
+    loadChildren: () => import('./features/app/app.routes').then(x => x.default),
+  },
+  {
     path: 'system',
     loadChildren: () => import('./features/system/system.routes').then((x) => x.default),
   },

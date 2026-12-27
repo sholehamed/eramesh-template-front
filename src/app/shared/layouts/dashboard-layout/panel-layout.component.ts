@@ -1,5 +1,5 @@
 import { NgClass } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { Component, inject, Input } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { CustomizerSettingsComponent } from './common/customizer-settings/customizer-settings.component';
 import { FooterComponent } from './common/footer/footer.component';
@@ -17,6 +17,7 @@ import { CustomizerSettingsService } from '../../services/customizer-settings.se
 
 })
 export class PanelLayoutComponent {
+    @Input() panelScope: 'system' | 'tenant' = 'system';
     private readonly toggleService = inject(ToggleService);
     readonly themeService = inject(CustomizerSettingsService);
 

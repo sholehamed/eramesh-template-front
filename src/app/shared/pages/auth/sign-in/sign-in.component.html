@@ -52,6 +52,12 @@
                     </div>
 
 
+                    @if (workspaceEntry) {
+                        @if (entryMessage) { <p role="alert">{{ entryMessage }}</p> }
+                        <a mat-flat-button [href]="bff.tenantLoginUrl">ورود امن به فضای کاری</a>
+                    } @else if (invalidContinuation) {
+                        <p role="alert">درخواست ورود معتبر نیست. از نشانی اصلی فضای کاری ورود را دوباره آغاز کنید.</p>
+                    } @else {
                     <!-- Form -->
                     <form
                         [formGroup]="loginForm"
@@ -75,6 +81,7 @@
 
                             <app-custom-input
                                 type="password"
+                                autocomplete="current-password"
                                 label="رمز عبور"
                                 placeholder="رمز عبور خود را وارد کنید"
                                 controlName="password">
@@ -91,7 +98,7 @@
                                 (tokenChange)="onCaptchaTokenChange($event)">
                             </app-captcha>
 
-                            @if (submitted) {
+                            @if (submitted && loginForm.controls.captchaCode.invalid) {
                                 <mat-error class="captcha-error">
                                     کد کپچا الزامی است
                                 </mat-error>
@@ -100,6 +107,8 @@
                         </div>
 
 
+                        @if (loginError) { <p role="alert">{{ loginError }}</p> }
+                        @if (!continuation) {
                         <!-- Forgot password -->
                         <div class="form-options">
 
@@ -113,11 +122,14 @@
                         </div>
 
 
+                        }
+
                         <!-- Login -->
                         <button
                             type="submit"
                             mat-button
                             class="login-button"
+                            [disabled]="busy"
                         >
 
                             <span>
@@ -131,6 +143,7 @@
                         </button>
 
 
+                        @if (!continuation) {
                         <!-- Register -->
                         <div class="register-area">
 
@@ -147,7 +160,10 @@
 
                         </div>
 
+                                            }
                     </form>
+                    }
+
 
                 </div>
 

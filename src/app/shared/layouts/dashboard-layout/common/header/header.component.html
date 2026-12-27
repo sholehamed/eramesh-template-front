@@ -9,6 +9,24 @@
     [class.card-borderd]="themeService.isCardBorderedTheme()"
     [class.dark-header]="themeService.isHeaderDarkTheme()"
 >
+    @if (scope === 'tenant') {
+        <div class="inner-area d-flex align-items-center justify-content-between flex-wrap">
+            <div class="header-left-side d-flex align-items-center">
+                <button mat-icon-button type="button" class="burger-menu" aria-label="باز و بسته کردن منو" (click)="toggle()">
+                    <i class="material-symbols-outlined">menu</i>
+                </button>
+                <span>{{ workspace.summary()?.tenant?.name }}</span>
+            </div>
+            <div class="header-right-side d-flex align-items-center flex-wrap">
+                <span>{{ workspace.session()?.user?.displayName || workspace.session()?.user?.username }}</span>
+                <button mat-button type="button" (click)="toggleTheme()" aria-label="تغییر پوسته">
+                    <i class="material-symbols-outlined">light_mode</i>
+                </button>
+                <button mat-button type="button" [disabled]="logoutPending()" (click)="logoutWorkspace()">خروج</button>
+                @if (logoutError()) { <span role="alert">{{ logoutError() }}</span> }
+            </div>
+        </div>
+    } @else {
     <div class="inner-area d-md-flex align-items-center justify-content-between">
         <div class="header-left-side d-flex align-items-center">
             <div
@@ -20,10 +38,10 @@
                     menu
                 </i>
             </div>
-            <a routerLink="/dashboard" class="logo">
+            <a routerLink="/system/dashboard" class="logo">
                 <img src="images/logo.svg" alt="logo">
             </a>
-            <a routerLink="/dashboard" class="logo white-logo">
+            <a routerLink="/system/dashboard" class="logo white-logo">
                 <img src="images/white-logo.svg" alt="logo">
             </a>
             <form class="search-box position-relative">
@@ -370,4 +388,5 @@
         </ul>
     </div>
     <app-navbar />
+    }
 </div>

@@ -6,6 +6,7 @@ export default [
   {
     path: '',
     component: PanelLayoutComponent,
+    data: { panelScope: 'system' },
     children: [
       {
         path: '',

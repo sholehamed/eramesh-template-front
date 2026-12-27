@@ -1,6 +1,6 @@
 import { ProductConfigurationService } from '../../../../services/product-configuration.service';
 import { CommonModule, NgClass } from '@angular/common';
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, inject, OnInit, signal, Input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,6 +10,8 @@ import { MenuCategoryDto, SidebarMenuService, SidebarRole } from './sidebar-menu
 import { TenantContextService } from '../../../../services/tenant-context.service';
 import { CustomizerSettingsService } from '../../../../services/customizer-settings.service';
 import { FileService } from '../../../../components/avatar-upload/upload.service';
+import { TenantWorkspaceService } from '../../../../services/tenant-workspace.service';
+import { SidebarMenuItemComponent } from './sidebar-menu-item.component/sidebar-menu-item.component';
 import { NgScrollbarModule } from 'ngx-scrollbar';
 
 
@@ -23,13 +25,16 @@ import { NgScrollbarModule } from 'ngx-scrollbar';
         MatExpansionModule,
         MatFormFieldModule,
         MatSelectModule,
-        NgScrollbarModule
+        NgScrollbarModule,
+        SidebarMenuItemComponent
     ],
     templateUrl: './sidebar.component.html',
     styleUrl: './sidebar.component.scss',
     standalone: true
 })
 export class SidebarComponent implements OnInit {
+    @Input() scope: 'system' | 'tenant' = 'system';
+    readonly workspace = inject(TenantWorkspaceService);
     protected readonly _tenantContext=inject(TenantContextService)
     private readonly _fileService=inject(FileService)
     private readonly toggleService = inject(ToggleService);
@@ -51,7 +56,7 @@ export class SidebarComponent implements OnInit {
         return this._logoSrc ?? this.product.config().logoDark ?? this.product.config().logoLight;
     }
     ngOnInit(): void {
-        this.loadRoles();
+        if (this.scope === 'system') this.loadRoles();
         // this._fileService.preview(this._tenantContext.current!.logo!).subscribe(d=>{
         //    this.setPreview(d)
             
