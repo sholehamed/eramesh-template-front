@@ -25,6 +25,16 @@ export interface GrantAuditEntry {
   previousGrant: boolean | null; currentGrant: boolean | null; occurredAtUtc: string;
 }
 export interface GrantAuditPage extends PagedList { data: GrantAuditEntry[]; }
+export interface LifecycleAuditEntry {
+  id: string; actorUserId: string; targetUserId: string; action: string; occurredAtUtc: string;
+  previousIsActive: boolean | null; currentIsActive: boolean | null;
+  previousIsLockedOut: boolean | null; currentIsLockedOut: boolean | null;
+}
+export interface DenialAuditEntry {
+  id: string; actorUserId: string | null; httpMethod: string; routeTemplate: string; outcome: string; occurredAtUtc: string;
+}
+export interface LifecycleAuditPage extends PagedList { data: LifecycleAuditEntry[]; }
+export interface DenialAuditPage extends PagedList { data: DenialAuditEntry[]; }
 export interface InitialPassword { temporaryPassword: string; expiresAtUtc: string; }
 
 @Injectable({ providedIn: 'root' })
@@ -62,6 +72,16 @@ export class AdminsService extends BaseService {
     const search = query.filters.find(f => f.filterBy === '__global')?.value ?? '';
     const params = new HttpParams().set('pageNumber', query.pageNumber).set('pageSize', query.pageSize).set('search', search);
     return this.http.get<GrantAuditPage>(this.baseUrl + 'grant-audit', { params });
+  }
+  lifecycleAudit(query: GridQuery) {
+    const search = query.filters.find(f => f.filterBy === '__global')?.value ?? '';
+    const params = new HttpParams().set('pageNumber', query.pageNumber).set('pageSize', query.pageSize).set('search', search);
+    return this.http.get<LifecycleAuditPage>(this.baseUrl + 'lifecycle-audit', { params });
+  }
+  denialAudit(query: GridQuery) {
+    const search = query.filters.find(f => f.filterBy === '__global')?.value ?? '';
+    const params = new HttpParams().set('pageNumber', query.pageNumber).set('pageSize', query.pageSize).set('search', search);
+    return this.http.get<DenialAuditPage>(this.baseUrl + 'denial-audit', { params });
   }
   setRole(id: string, roleId: string, assigned: boolean) {
     const url = this.baseUrl + encodeURIComponent(id) + '/roles/' + encodeURIComponent(roleId);

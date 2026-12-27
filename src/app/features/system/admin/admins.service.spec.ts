@@ -91,4 +91,17 @@ describe('System admin API contract', () => {
     expect(page.request.body).toBeNull();
     page.flush({ data: [], pageNumber: 2, totalCount: 0, totalPages: 0 });
   });
+  it('uses the separate read-only lifecycle and denial audit endpoints', () => {
+    const query = { pageNumber: 1, pageSize: 10, filters: [] };
+    service.lifecycleAudit(query).subscribe();
+    const lifecycle = http.expectOne(req => req.url === '/api/system/Admins/lifecycle-audit');
+    expect(lifecycle.request.method).toBe('GET');
+    expect(lifecycle.request.body).toBeNull();
+    lifecycle.flush({ data: [], pageNumber: 1, totalCount: 0, totalPages: 0 });
+    service.denialAudit(query).subscribe();
+    const denial = http.expectOne(req => req.url === '/api/system/Admins/denial-audit');
+    expect(denial.request.method).toBe('GET');
+    expect(denial.request.params.get('pageSize')).toBe('10');
+    denial.flush({ data: [], pageNumber: 1, totalCount: 0, totalPages: 0 });
+  });
 });
