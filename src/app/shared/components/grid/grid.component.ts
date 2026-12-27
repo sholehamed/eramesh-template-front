@@ -106,6 +106,7 @@ export class GridComponent<T = any> implements AfterContentInit, AfterViewInit {
   @Input() addButtonText = 'Add New';
   @Input() columns: GridColumn[] = [];
   @Input() enableSearch = true;
+  @Input() enablePagination = true;
   @Input() enableSelection = false;
   @Input() enableActions = false;
   @Input() enableAddButton = true;
