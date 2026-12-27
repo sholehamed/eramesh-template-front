@@ -1,5 +1,5 @@
 <app-page-header />
-@if (access === 'forbidden') { <p role="alert">دسترسی به مدیریت اعضای گروه تأیید نشد.</p> }
+@if (access === 'forbidden') { <p role="alert">دسترسی به مدیریت اعضا یا نقش‌های گروه تأیید نشد.</p> }
 
 <app-grid #grid
   [columns]="columns"
@@ -37,7 +37,9 @@
         </button>
 
         <mat-menu #actionMenu="matMenu" class="card-header-menu" xPosition="before">
-            <button mat-menu-item [routerLink]="row.id+'/permissions'" type="button">مدیریت نقش ها </button>
+            @if (canManageRoles()) {
+                <button mat-menu-item [routerLink]="row.id+'/roles'" type="button">مدیریت نقش‌ها</button>
+            }
             @if (canManageMembers()) {
                 <button mat-menu-item [routerLink]="row.id+'/members'" type="button">مدیریت اعضای گروه</button>
             }

@@ -46,14 +46,17 @@ export class GroupListComponent implements OnInit {
   private readonly uiAccess = inject(SystemUiAccessService);
   private readonly destroyRef = inject(DestroyRef);
   readonly canManageMembers = signal(false);
+  readonly canManageRoles = signal(false);
   ngOnInit(): void {
     this.uiAccess.snapshot().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: snapshot => {
         const entries = Array.isArray(snapshot?.entries) ? snapshot.entries : [];
+        this.canManageRoles.set(['system.groups.roles', 'system.groups.action.assign-role']
+          .every(key => entries.some(e => e.key === key && e.allowed === true)));
         this.canManageMembers.set(['system.groups.members', 'system.groups.action.manage-members']
           .every(key => entries.some(e => e.key === key && e.allowed === true)));
       },
-      error: () => this.canManageMembers.set(false),
+      error: () => { this.canManageMembers.set(false); this.canManageRoles.set(false); },
     });
   }
   themeService: CustomizerSettingsService = inject(CustomizerSettingsService);

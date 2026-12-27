@@ -30,4 +30,17 @@ describe('System group membership contract', () => {
     expect(remove.request.method).toBe('DELETE');
     expect(remove.request.body).toBeNull(); remove.flush(null);
   });
+  it('uses the group role catalog and single-pair writes', () => {
+    service.roleCatalog('group', { pageNumber: 1, pageSize: 10, filters: [] }).subscribe();
+    const read = http.expectOne(req => req.url === '/api/system/Groups/group/roles');
+    expect(read.request.method).toBe('GET');
+    expect(read.request.params.get('pageSize')).toBe('10');
+    read.flush({ data: [], pageNumber: 1, totalCount: 0, totalPages: 0 });
+    for (const assigned of [true, false]) {
+      service.setRole('group', 'role', assigned).subscribe();
+      const write = http.expectOne('/api/system/Groups/group/roles/role');
+      expect(write.request.method).toBe(assigned ? 'PUT' : 'DELETE');
+      write.flush(null);
+    }
+  });
 });
