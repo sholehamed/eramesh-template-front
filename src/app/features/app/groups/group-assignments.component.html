@@ -1,0 +1,23 @@
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (loading()) { <p role="status">در حال دریافت {{ title }}...</p> }
+@if (data(); as group) {
+  <h3>{{ group.groupName }}</h3>
+  <p>وضعیت گروه: {{ group.groupIsActive ? 'فعال' : 'غیرفعال' }}</p>
+  @if (isRoles) { <p>نقش‌های عادی مستأجر؛ نقش مالک و نقش‌های سیستمی در این فهرست نیستند. نقش غیرفعال فقط در صورت تخصیص قبلی قابل حذف است.</p> }
+  @else { <p>فقط اعضای فعال و عادی قابل مدیریت نمایش داده می‌شوند؛ مالک در این فهرست نیست.</p> }
+  @if (!service.allows(action, caps()) || !group.canEdit) { <p role="status">اطلاعات فقط قابل مشاهده هستند.</p> }
+  @if (!group.groupIsActive) { <p>در گروه غیرفعال فقط حذف تخصیص موجود امکان‌پذیر است.</p> }
+}
+<button mat-button type="button" [disabled]="busy() || loading()" (click)="reload()">دریافت مجدد</button>
+<button mat-button routerLink="/dashboard/groups" [disabled]="busy()">بازگشت</button>
+@if (list(); as page) {
+  <app-grid [title]="title" [columns]="columns" [data]="page" [autoLoad]="false" [enableSearch]="false"
+    [enableAddButton]="false" [enableActions]="true" [pageSize]="20" [pageSizeOptions]="[20]" (queryChange)="load($event)">
+    <ng-template #actionTemplate let-row>
+      @if (canChange(row)) {
+        <button mat-button type="button" (click)="change(row)">{{ row.assigned ? (isRoles ? 'حذف نقش' : 'حذف عضویت') : 'افزودن به گروه' }}</button>
+      }
+    </ng-template>
+  </app-grid>
+}
