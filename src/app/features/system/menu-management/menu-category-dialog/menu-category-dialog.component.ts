@@ -6,7 +6,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { finalize, Observable } from 'rxjs';
 import { CustomInputComponent, CustomToggleComponent } from '../../../../shared/components/form-components';
 import { MenuApiService } from '../menu-management.service';
-import { MenuCategoryDto } from '../menu-management.model';
+import { MenuCategoryDto, validMenuVersion } from '../menu-management.model';
 
 @Component({
   selector: 'app-menu-category-dialog',
@@ -22,7 +22,7 @@ import { MenuCategoryDto } from '../menu-management.model';
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button type="button" [disabled]="busy()" (click)="cancel()">انصراف</button>
-      <button mat-flat-button type="button" color="primary" [disabled]="form.invalid || busy()" (click)="save()">ذخیره</button>
+      <button mat-flat-button type="button" color="primary" [disabled]="form.invalid || busy() || needsReload() || (data !== null && !versionValid)" (click)="save()">ذخیره</button>
     </mat-dialog-actions>
   `
 })
@@ -34,6 +34,8 @@ export class MenuCategoryDialogComponent {
   readonly data = inject<MenuCategoryDto | null>(MAT_DIALOG_DATA);
   readonly busy = signal(false);
   readonly error = signal('');
+  readonly needsReload = signal(false);
+  get versionValid(): boolean { return validMenuVersion(this.data?.rowVersion); }
   readonly form = this.fb.nonNullable.group({
     title: [this.data?.title ?? '', [Validators.required, Validators.maxLength(150), Validators.pattern(/\S/)]],
     order: [this.data?.order ?? 1, [Validators.required, Validators.min(0), Validators.max(32767), Validators.pattern(/^\d+$/)]],
@@ -42,18 +44,23 @@ export class MenuCategoryDialogComponent {
 
   save(): void {
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.busy()) return;
+    if (this.form.invalid || this.busy() || this.needsReload() || (this.data && !this.versionValid)) return;
     this.error.set('');
     this.busy.set(true);
     this.dialogRef.disableClose = true;
     const payload = { ...this.form.getRawValue(), title: this.form.controls.title.value.trim(), order: Number(this.form.controls.order.value) };
-    const request: Observable<unknown> = this.data ? this.api.updateCategory(this.data.id, payload) : this.api.createCategory(payload);
+    const request: Observable<unknown> = this.data ? this.api.updateCategory(this.data.id, { ...payload, expectedVersion: this.data.rowVersion }) : this.api.createCategory(payload);
     request.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
       this.busy.set(false);
       this.dialogRef.disableClose = false;
     })).subscribe({
       next: () => this.dialogRef.close(true),
-      error: () => this.error.set('ذخیره دسته‌بندی تأیید نشد.'),
+      error: err => {
+        if (err.status === 409 || err.status === 404) {
+          this.needsReload.set(true);
+          this.error.set('اطلاعات تغییر کرده است؛ پنجره را ببندید و دوباره باز کنید.');
+        } else this.error.set('ذخیره دسته‌بندی تأیید نشد.');
+      },
     });
   }
 

@@ -26,8 +26,11 @@
         <span class="category-title">{{ category.title }}</span>
         
         <div class="category-actions">
-          <button mat-icon-button [disabled]="!allows('update') || busy()" (click)="openCategoryDialog(category); $event.stopPropagation()">
+          <button mat-icon-button [disabled]="!allows('update') || busy() || loading() || !validVersion(category.rowVersion)" (click)="openCategoryDialog(category); $event.stopPropagation()">
             <mat-icon class="edit-cat-btn">edit</mat-icon>
+          </button>
+          <button mat-icon-button color="warn" [disabled]="!canDeleteCategory(category)" matTooltip="حذف دسته‌بندی خالی" (click)="deleteCategory(category); $event.stopPropagation()">
+            <mat-icon>delete</mat-icon>
           </button>
           <mat-icon class="state-icon" [class.inactive]="!category.isActive">
             {{ category.isActive ? 'check_circle' : 'pause_circle' }}
@@ -165,11 +168,11 @@
     <mat-icon>subdirectory_arrow_left</mat-icon>
   </button>
 
-  <button mat-icon-button [disabled]="!allows('update') || busy() || treeLoading()" matTooltip="ویرایش" (click)="editMenu(node)">
+  <button mat-icon-button [disabled]="!allows('update') || busy() || treeLoading() || !validVersion(node.original.rowVersion)" matTooltip="ویرایش" (click)="editMenu(node)">
     <mat-icon>edit</mat-icon>
   </button>
 
-  <button mat-icon-button color="warn" [disabled]="!allows('delete') || busy() || treeLoading() || node.expandable" matTooltip="حذف" (click)="deleteMenu(node)">
+  <button mat-icon-button color="warn" [disabled]="!allows('delete') || busy() || treeLoading() || node.expandable || !validVersion(node.original.rowVersion)" matTooltip="حذف" (click)="deleteMenu(node)">
     <mat-icon>delete</mat-icon>
   </button>
 </ng-template>
