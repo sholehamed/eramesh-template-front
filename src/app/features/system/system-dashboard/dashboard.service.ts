@@ -9,6 +9,17 @@ export interface SuperDashboardDto{
     totalUsers:number
     totalRoles:number
     totalPermissions:number
+    inactiveTenants:number
+    activeUsers:number
+    systemUsers:number
+    tenantUsers:number
+    totalGroups:number
+    totalModules:number
+    publishedPlanVersions:number
+    pendingPlanOrders:number
+    settledPlanOrders:number
+    activeSubscriptionPeriods:number
+    recentTenants: { id: string; name: string; slug: string; isActive: boolean; createdAt: string }[]
 }
 
 @Injectable({
