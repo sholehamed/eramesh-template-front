@@ -36,6 +36,7 @@ describe('TenantWorkspaceService', () => {
     http.expectOne(base + '/navigation/me').flush([{ title: 'Workspace', items: [
       { title: 'Home', route: '/dashboard', childs: [] },
       { title: 'Members', route: '/dashboard/members', childs: [] },
+      { title: 'Branches', route: '/dashboard/branches', childs: [] },
       { title: 'Unknown', route: 'https://example.com', childs: [] },
       { title: 'External', externalUrl: 'https://example.com', childs: [] },
     ] }]);
@@ -50,7 +51,7 @@ describe('TenantWorkspaceService', () => {
     expect(service.summary()).toBeNull();
     reply();
     expect(service.summary()?.tenant.id).toBe(tenantId);
-    expect(service.navigation()[0].items.map(item => item.route)).toEqual(['/dashboard']);
+    expect(service.navigation()[0].items.map(item => item.route)).toEqual(['/dashboard', '/dashboard/branches']);
     expect(service.allows('TENANT.MEMBERS.READ')).toBe(true);
     expect(service.allows('TENANT.MEMBERS.CREATE')).toBe(false);
     expect(service.allows('unknown')).toBe(false);

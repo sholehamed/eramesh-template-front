@@ -1,0 +1,14 @@
+<app-page-header />
+@if (loading()) { <p role="status">در حال دریافت شعب...</p> }
+@if (error()) { <p role="alert">{{ error() }}</p><button mat-button type="button" (click)="load()">تلاش مجدد</button> }
+@if (rows(); as list) {
+  <app-grid title="شعب" [columns]="columns" [data]="list" [autoLoad]="false" [enableActions]="service.canManage()"
+    [enableAddButton]="false" (queryChange)="query.set($event)">
+    <ng-template #HeaderActions>
+      @if (service.canManage()) { <button mat-button routerLink="/dashboard/branches/create">ایجاد شعبه</button> }
+    </ng-template>
+    <ng-template #actionTemplate let-row>
+      @if (service.canManage()) { <button mat-button [routerLink]="['/dashboard/branches', row.id, 'edit']">ویرایش</button> }
+    </ng-template>
+  </app-grid>
+}

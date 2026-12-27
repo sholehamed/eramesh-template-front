@@ -29,7 +29,7 @@ interface WorkspaceState {
 
 // Only implemented, reviewed local routes can be rendered. The server
 // remains the source of menu membership, labels and effective permissions.
-const mountedRoutes = new Set(['/dashboard', '/dashboard/business']);
+const mountedRoutes = new Set(['/dashboard', '/dashboard/business', '/dashboard/branches']);
 
 export function projectMountedNavigation(categories: WorkspaceMenuCategory[]): WorkspaceMenuCategory[] {
   return categories.map(category => {
@@ -58,8 +58,10 @@ export class TenantWorkspaceService {
   readonly summary = computed(() => this.current()?.summary ?? null);
   readonly navigation = computed(() => this.current()?.navigation ?? []);
 
-  allows(key: string): boolean {
-    return this.current()?.access.some(item => item.key === key && item.allowed === true) ?? false;
+  allows(key: string, kind?: string, route?: string): boolean {
+    const matches = this.current()?.access.filter(item => item?.key === key) ?? [];
+    return matches.length === 1 && matches[0].allowed === true &&
+      (kind === undefined || matches[0].kind === kind) && (route === undefined || matches[0].route === route);
   }
 
   load(): Observable<void> {

@@ -1,0 +1,19 @@
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (ready()) {
+  <mat-card class="mb-25 border-radius">
+    <mat-card-content>
+      @if (main()) { <p role="status">این شعبه اصلی است. وضعیت اصلی شعبه قابل تغییر نیست.</p> }
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <app-custom-input controlName="name" label="نام شعبه" [validationErrors]="requiredErrors" />
+        <app-custom-input controlName="city" label="شهر" [validationErrors]="requiredErrors" />
+        <app-custom-input controlName="address" label="نشانی" [validationErrors]="requiredErrors" />
+        <app-custom-input controlName="phone" label="تلفن (اختیاری)" [validationErrors]="optionalErrors" />
+        <button mat-flat-button type="submit" [disabled]="isSaving || form.invalid">ذخیره</button>
+        <button mat-button type="button" [disabled]="isSaving" (click)="back()">بازگشت</button>
+      </form>
+    </mat-card-content>
+  </mat-card>
+} @else {
+  <button mat-button type="button" (click)="back()">بازگشت</button>
+}
