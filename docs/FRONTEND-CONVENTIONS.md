@@ -99,3 +99,8 @@ Before closing a feature, verify:
 For each new page, reviewer verifies imports/route shape, service/DTO, primitive reuse list, permission registry and seed, responsive/theme/locale coverage, actual E2E and error states. Introduce a raw-primitive/parallel HTTP check for changed feature code in F03/F05 with allowlist only for reviewed shared Material/layout cases or actual framework-required markup. Initial legacy debt should be tracked, not suppressed globally or used as excuse to introduce more violations. Document any approved exception with reason and replacement plan.
 
 Reference patterns in this repository: features/system/role/role-list and features/system/tenants/tenant-form for current grid/form usage; shared/components/base-form.component.ts, grid-component and form/grid barrels for contracts. Verify referents before copying; existing pages are not automatically correct or fully implemented.
+
+
+## Full-stack feature parity gate
+
+The [cross-repo feature matrix](CROSS-REPO-FEATURES.md) tracks actual client coverage against backend. Newly visible or contract/security-impacting features require shared-control UI, source-owned API contract, guard/registry and linked PR/tests. Internal-only changes do not need cosmetic UI edits when the existing client has been inspected. Missing Workspace/BFF prerequisites are open blockers, not completed features. Public invitation activation intentionally uses a specialized auth form with existing CustomInputComponent and reactive forms, not CRUD BaseFormComponent; its transient secret must never be persisted or added to router state. New shared autocomplete input is additive and optional for existing consumers.

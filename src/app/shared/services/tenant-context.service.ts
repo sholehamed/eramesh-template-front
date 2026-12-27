@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { FileService } from '../../shared/components/avatar-upload/upload.service';
 
@@ -38,7 +38,7 @@ private _fileService=inject(FileService)
       return;
     }
 
-    const context = await this.resolveTenant(host);
+    const context = await firstValueFrom(this.resolveCurrentHost());
     context.resolvedDomain=this.getCurrentHost();
     
     this.tenantContext = context;
@@ -144,16 +144,12 @@ private _fileService=inject(FileService)
     return domains.includes(normalizedHost);
   }
 
-  private async resolveTenant(host: string): Promise<TenantContext> {
-    return await firstValueFrom(
-      this.http.get<TenantContext>(
-        `${environment.apiUrl}/system/tenants/resolve`,
-        {
-          headers: {
-            'X-Tenant-Domain': host
-          }
-        }
-      )
+  // Fresh, server-resolved host for security-sensitive public flows;
+  // cached presentation context must not select the invitation tenant.
+  resolveCurrentHost(): Observable<TenantContext> {
+    return this.http.get<TenantContext>(
+      `${environment.apiUrl}/system/tenants/resolve`,
+      { headers: { 'X-Tenant-Domain': this.getCurrentHost() } }
     );
   }
 

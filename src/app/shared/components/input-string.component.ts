@@ -58,6 +58,7 @@ const UNSET = Symbol('unset');
              [attr.aria-invalid]="!!errorMessage"
              [attr.aria-describedby]="describedBy"
              [attr.aria-busy]="pending"
+             [attr.autocomplete]="autocomplete ?? null"
              (blur)="onBlur()">
 
       @if (pending) {
@@ -428,6 +429,7 @@ export class CustomInputComponent implements OnInit {
   @Input() type: 'text' | 'password' | 'email' | 'number' = 'text';
   @Input() validationErrors: ValidationError[] = [];
   @Input() icon?: string;
+  @Input() autocomplete?: string;
 
   /** متدی که مقدار را می‌گیرد و ValidationErrors یا null برمی‌گرداند */
   @Input() remoteValidator?: RemoteValidatorFn;

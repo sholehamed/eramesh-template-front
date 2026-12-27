@@ -11,6 +11,9 @@ export const routes: Routes = [
   },
   {
     path: 'auth',
-    children: [{ path: 'login', loadComponent: () => import('./shared/pages/auth/sign-in/sign-in.component').then(x => x.SignInComponent), data: { login_context: 'tenant' } }],
+    children: [
+      { path: 'login', loadComponent: () => import('./shared/pages/auth/sign-in/sign-in.component').then(x => x.SignInComponent), data: { login_context: 'tenant' } },
+      { path: 'activate', loadComponent: () => import('./shared/pages/auth/activate/activate.component').then(x => x.ActivateComponent) },
+    ],
   },
 ];

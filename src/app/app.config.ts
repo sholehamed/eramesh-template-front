@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withRouterConfig } from '@angular/router';
 import { routes } from './app.routes';
+import { InvitationActivationService } from './shared/services/invitation-activation.service';
 import { ProductConfigurationService } from './shared/services/product-configuration.service';
 import moment from 'moment';
 import { provideJalaliDateAdapter } from './shared/util/JalaliDateAdapter';
@@ -13,6 +14,8 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideHttpClient(),
+    // Capture and remove the email fragment before initial router navigation.
+    provideAppInitializer(() => inject(InvitationActivationService).captureFromLocation()),
     provideAppInitializer(() => inject(ProductConfigurationService).load()),
     provideRouter(routes,
       withComponentInputBinding(),

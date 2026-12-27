@@ -22,6 +22,8 @@ Each item is an actionable milestone with stable IDs. Use one or more small PRs 
 
 Milestones are ordered by dependency rather than a strict serial queue. F00 gates feature implementation; F01/F02 establish repeatable configuration and provider foundations; start safe deployment plumbing during F00/F01 and deploy when migrations, secrets and health checks are reliable. UI foundation can progress alongside backend contract work. Complete authorization and dual-provider gates before customer-facing release. After every feature increment, update acceptance evidence and run the relevant matrix. A live deployment never replaces CI.
 
+For every feature increment, update the [cross-repo feature matrix](CROSS-REPO-FEATURES.md) and classify UI/API/security impact per AGENTS.md. User-visible capabilities and changed contracts require linked backend/frontend implementation and exact revision evidence. A missing client prerequisite is a tracked blocker, not implicit completion. Provider-only changes can leave the frontend untouched only after verifying the existing client/contract and documenting the reason. Prioritize closing uncovered UI workflows alongside provider work.
+
 ## F00 — Baseline, inventory and build hygiene
 
 - [ ] F00.01 Record main commit refs, existing solution/project graph, packages, Angular assets/components/routes, endpoints, permissions, migrations, tests, config keys and external dependencies. Note known defects and legacy compatibility needs.
