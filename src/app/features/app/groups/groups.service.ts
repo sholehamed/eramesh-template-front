@@ -8,7 +8,7 @@ import { BffBrowserSessionService } from '../../../shared/services/bff-browser-s
 export interface GroupRow { id: string; name: string; description: string | null; isActive: boolean; version: string; canModify?: boolean; }
 export interface GroupPage { items: GroupRow[]; page: number; hasNext: boolean; totalCount: number; }
 export interface GroupWrite { name: string; description: string | null; }
-export interface GroupCapabilities { canViewGroups: boolean; canCreateGroups: boolean; canUpdateGroups: boolean; canChangeGroupState: boolean; canViewMembers: boolean; canAssignGroupMembers: boolean; canViewRoles: boolean; canAssignGroupRoles: boolean; }
+export interface GroupCapabilities { canViewGroups: boolean; canCreateGroups: boolean; canUpdateGroups: boolean; canChangeGroupState: boolean; canViewMembers: boolean; canAssignGroupMembers: boolean; canViewRoles: boolean; canAssignGroupRoles: boolean; canViewGroupAudit?: boolean; }
 export interface GroupMemberItem { id: string; userName: string; assigned: boolean; }
 export interface GroupRoleItem { id: string; name: string; isActive: boolean; assigned: boolean; }
 interface GroupAssignmentPage<T> { groupId: string; groupName: string; version: string; groupIsActive: boolean; canEdit: boolean; items: T[]; page: number; hasNext: boolean; totalCount: number; }
@@ -33,6 +33,10 @@ export class GroupsService {
   }
   canReadRoles(): boolean {
     return this.canRead() && this.workspace.allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles');
+  }
+  canViewAudit(caps: GroupCapabilities | null): boolean {
+    return this.canReadMembers() && this.canReadRoles() && caps?.canViewGroups === true &&
+      caps.canViewMembers === true && caps.canViewRoles === true && caps.canViewGroupAudit === true;
   }
   hasAction(action: Action): boolean {
     return this.canRead() && this.workspace.allows('TENANT.GROUPS.' + action, 'ACTION', route) &&
