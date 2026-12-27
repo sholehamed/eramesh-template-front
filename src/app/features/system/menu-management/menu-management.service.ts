@@ -20,6 +20,10 @@ export class MenuApiService {
   }
 
 
+  deleteCategory(id: string, expectedVersion: string) {
+    return this.http.delete<void>(environment.apiUrl + `/system/MenuCategories/${id}`, { params: { expectedVersion } });
+  }
+
   getMenusByCategory(categoryId: string) {
     return this.http.get<MenuDto[]>(environment.apiUrl+`/system/MenuCategories/${categoryId}/menus`);
   }
@@ -32,8 +36,8 @@ export class MenuApiService {
     return this.http.put<void>(environment.apiUrl+`/system/menus/${id}`, command);
   }
 
-  deleteMenu(id: string) {
-    return this.http.delete<void>(environment.apiUrl+`/system/menus/${id}`);
+  deleteMenu(id: string, expectedVersion: string) {
+    return this.http.delete<void>(environment.apiUrl+`/system/menus/${id}`, { params: { expectedVersion } });
   }
 
   reorderMenus(command: MenuReorderCommand) {
