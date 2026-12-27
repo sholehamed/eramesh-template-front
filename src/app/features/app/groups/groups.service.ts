@@ -8,11 +8,14 @@ import { BffBrowserSessionService } from '../../../shared/services/bff-browser-s
 export interface GroupRow { id: string; name: string; description: string | null; isActive: boolean; version: string; canModify?: boolean; }
 export interface GroupPage { items: GroupRow[]; page: number; hasNext: boolean; totalCount: number; }
 export interface GroupWrite { name: string; description: string | null; }
-export interface GroupCapabilities { canViewGroups: boolean; canCreateGroups: boolean; canUpdateGroups: boolean; canChangeGroupState: boolean; canViewMembers: boolean; canAssignGroupMembers: boolean; }
+export interface GroupCapabilities { canViewGroups: boolean; canCreateGroups: boolean; canUpdateGroups: boolean; canChangeGroupState: boolean; canViewMembers: boolean; canAssignGroupMembers: boolean; canViewRoles: boolean; canAssignGroupRoles: boolean; }
 export interface GroupMemberItem { id: string; userName: string; assigned: boolean; }
-export interface GroupMembersPage { groupId: string; groupName: string; version: string; groupIsActive: boolean; canEdit: boolean; items: GroupMemberItem[]; page: number; hasNext: boolean; totalCount: number; }
-type Action = 'CREATE' | 'UPDATE' | 'CHANGE-STATE' | 'ASSIGN-MEMBERS';
-const keys: Record<Action, keyof GroupCapabilities> = { CREATE: 'canCreateGroups', UPDATE: 'canUpdateGroups', 'CHANGE-STATE': 'canChangeGroupState', 'ASSIGN-MEMBERS': 'canAssignGroupMembers' };
+export interface GroupRoleItem { id: string; name: string; isActive: boolean; assigned: boolean; }
+interface GroupAssignmentPage<T> { groupId: string; groupName: string; version: string; groupIsActive: boolean; canEdit: boolean; items: T[]; page: number; hasNext: boolean; totalCount: number; }
+export type GroupMembersPage = GroupAssignmentPage<GroupMemberItem>;
+export type GroupRolesPage = GroupAssignmentPage<GroupRoleItem>;
+type Action = 'CREATE' | 'UPDATE' | 'CHANGE-STATE' | 'ASSIGN-MEMBERS' | 'ASSIGN-ROLES';
+const keys: Record<Action, keyof GroupCapabilities> = { CREATE: 'canCreateGroups', UPDATE: 'canUpdateGroups', 'CHANGE-STATE': 'canChangeGroupState', 'ASSIGN-MEMBERS': 'canAssignGroupMembers', 'ASSIGN-ROLES': 'canAssignGroupRoles' };
 const route = '/dashboard/groups';
 const validId = (id: string) => typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) && id.length === 36 && id !== '00000000-0000-0000-0000-000000000000';
 const denied = () => new HttpErrorResponse({ status: 403 });
@@ -28,13 +31,18 @@ export class GroupsService {
   canReadMembers(): boolean {
     return this.canRead() && this.workspace.allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members');
   }
+  canReadRoles(): boolean {
+    return this.canRead() && this.workspace.allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles');
+  }
   hasAction(action: Action): boolean {
     return this.canRead() && this.workspace.allows('TENANT.GROUPS.' + action, 'ACTION', route) &&
-      (action !== 'ASSIGN-MEMBERS' || this.canReadMembers());
+      (action !== 'ASSIGN-MEMBERS' || this.canReadMembers()) &&
+      (action !== 'ASSIGN-ROLES' || this.canReadRoles());
   }
   allows(action: Action, caps: GroupCapabilities | null): boolean {
     return this.hasAction(action) && caps?.canViewGroups === true && caps[keys[action]] === true &&
-      (action !== 'ASSIGN-MEMBERS' || caps.canViewMembers === true);
+      (action !== 'ASSIGN-MEMBERS' || caps.canViewMembers === true) &&
+      (action !== 'ASSIGN-ROLES' || caps.canViewRoles === true);
   }
   capabilities() {
     return this.canRead() ? this.http.get<GroupCapabilities>(this.base + '/admin-capabilities') : throwError(denied);
@@ -57,30 +65,59 @@ export class GroupsService {
     }));
   }
   memberPage(id: string, page: number) {
-    if (!this.canReadMembers() || !validId(id)) return throwError(denied);
+    if (!this.canReadMembers()) return throwError(denied);
+    return this.assignmentPage<GroupMemberItem>(id, page, 'members',
+      item => typeof item.userName === 'string');
+  }
+  rolePage(id: string, page: number) {
+    if (!this.canReadRoles()) return throwError(denied);
+    return this.assignmentPage<GroupRoleItem>(id, page, 'roles',
+      item => typeof item.name === 'string' && typeof item.isActive === 'boolean');
+  }
+  private assignmentPage<T extends { id: string; assigned: boolean }>(
+    id: string, page: number, kind: 'members' | 'roles', validItem: (item: T) => boolean) {
+    if (!validId(id)) return throwError(denied);
     if (!Number.isInteger(page) || page < 1 || page > 1000)
       return throwError(() => new HttpErrorResponse({ status: 400 }));
-    return this.http.get<GroupMembersPage>(this.base + '/groups/' + encodeURIComponent(id) + '/members', { params: { page } }).pipe(map(data => {
+    return this.http.get<GroupAssignmentPage<T>>(this.base + '/groups/' + encodeURIComponent(id) + '/' + kind, { params: { page } }).pipe(map(data => {
       if (!data || !validId(data.groupId) || data.groupId.toLowerCase() !== id.toLowerCase() ||
           typeof data.groupName !== 'string' || typeof data.groupIsActive !== 'boolean' ||
           typeof data.canEdit !== 'boolean' || data.page !== page || typeof data.hasNext !== 'boolean' ||
           !Number.isInteger(data.totalCount) || data.totalCount < 0 ||
           !Array.isArray(data.items) || data.items.length > 20 ||
-          data.items.some(item => !item || !validId(item.id) || typeof item.userName !== 'string' ||
-            typeof item.assigned !== 'boolean') ||
+          data.items.some(item => !item || !validId(item.id) || typeof item.assigned !== 'boolean' || !validItem(item)) ||
           new Set(data.items.map(item => item.id.toLowerCase())).size !== data.items.length)
         throw new HttpErrorResponse({ status: 400 });
       return data;
     }));
   }
-  private memberTarget(data: GroupMembersPage | null, id: string, assigned: boolean): boolean {
-    const actor = this.workspace.session()?.user.id;
-    return !!data && !!actor && validId(data.groupId) && validId(id) && id.toLowerCase() !== actor.toLowerCase() &&
+  private assignmentTarget<T extends { id: string; assigned: boolean }>(
+    data: GroupAssignmentPage<T> | null, id: string, assigned: boolean): boolean {
+    return !!data && !!this.workspace.session() && validId(data.groupId) && validId(id) &&
       data.canEdit === true && versionValid(data.version) && typeof assigned === 'boolean' &&
       (assigned === false || data.groupIsActive === true) &&
       Array.isArray(data.items) && data.items.every(item => !!item && validId(item.id) && typeof item.assigned === 'boolean') &&
       data.items.filter(item => item.id.toLowerCase() === id.toLowerCase()).length === 1 &&
       data.items.some(item => item.id.toLowerCase() === id.toLowerCase() && item.assigned === !assigned);
+  }
+  private memberTarget(data: GroupMembersPage | null, id: string, assigned: boolean): boolean {
+    const actor = this.workspace.session()?.user.id;
+    return !!actor && validId(id) && id.toLowerCase() !== actor.toLowerCase() &&
+      this.assignmentTarget(data, id, assigned);
+  }
+  private roleTarget(data: GroupRolesPage | null, id: string, assigned: boolean): boolean {
+    return this.assignmentTarget(data, id, assigned) && !!data &&
+      data.items.some(item => item.id.toLowerCase() === id.toLowerCase() &&
+        typeof item.isActive === 'boolean' && (!assigned || item.isActive === true));
+  }
+  canChangeRole(data: GroupRolesPage | null, id: string, assigned: boolean, caps: GroupCapabilities | null): boolean {
+    return this.allows('ASSIGN-ROLES', caps) && this.roleTarget(data, id, assigned);
+  }
+  changeRole(data: GroupRolesPage, id: string, assigned: boolean) {
+    if (!this.roleTarget(data, id, assigned)) return throwError(denied);
+    return this.mutate('ASSIGN-ROLES', () => this.http.put<{ version: string }>(
+      this.base + '/groups/' + encodeURIComponent(data.groupId) + '/roles/' + encodeURIComponent(id),
+      { assigned, expectedVersion: data.version }));
   }
   canChangeMember(data: GroupMembersPage | null, id: string, assigned: boolean, caps: GroupCapabilities | null): boolean {
     return this.allows('ASSIGN-MEMBERS', caps) && this.memberTarget(data, id, assigned);
