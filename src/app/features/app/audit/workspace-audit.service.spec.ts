@@ -14,7 +14,7 @@ describe('WorkspaceAuditService', () => {
   const integrity = { memberLinks: 1, roleLinks: 2, ownerMemberLinks: 0, invalidMemberLinks: 0, invalidRoleLinks: 0,
     unattributedMemberLinks: 1, unattributedRoleLinks: 0 };
   const caps: AuditCapabilities = { canViewMembers: true, canViewMemberAudit: true, canViewGroups: true,
-    canViewRoles: true, canViewGroupAudit: true };
+    canViewRoles: true, canViewGroupAudit: true, canViewRoleAudit: true };
   let service: WorkspaceAuditService, http: HttpTestingController;
   let members: boolean, groups: boolean, roles: boolean;
   beforeEach(() => {
@@ -74,6 +74,34 @@ describe('WorkspaceAuditService', () => {
     for (const data of [{ ...page, groupId: other }, { ...page, integrity: { ...integrity, roleLinks: -1 } }]) {
       service.groupPage(id, 1, caps).subscribe({ error: err => status = err.status });
       http.expectOne(url).flush(data);
+      expect(status).toBe(400);
+    }
+  });
+  it('reads the scoped role timeline only with all PAGEs and owner capability', () => {
+    const url = base + '/roles/' + id + '/audit?page=1';
+    const page = { roleId: id, roleName: 'Staff', items: [{ ...entry, category: 'role_permission',
+      permissionId: other, permissionCode: 'TENANT.MEMBERS.READ' }], pageNumber: 1, hasNext: false };
+    service.rolePage(id, 1, caps).subscribe(result => expect(result.items[0].permissionCode).toBe('TENANT.MEMBERS.READ'));
+    const req = http.expectOne(url);
+    expect(req.request.method).toBe('GET');
+    req.flush(page);
+    let status = 0;
+    groups = false;
+    service.rolePage(id, 1, caps).subscribe({ error: err => status = err.status });
+    expect(status).toBe(403);
+    groups = true;
+    service.rolePage(id, 1, { ...caps, canViewRoleAudit: false }).subscribe({ error: err => status = err.status });
+    expect(status).toBe(403);
+    http.expectNone(() => true);
+  });
+  it('rejects mismatched role and incomplete grant event', () => {
+    const url = base + '/roles/' + id + '/audit?page=1';
+    const page = { roleId: id, roleName: 'Staff', items: [{ ...entry, category: 'role_permission',
+      permissionId: other, permissionCode: 'TENANT.MEMBERS.READ' }], pageNumber: 1, hasNext: false };
+    let status = 0;
+    for (const bad of [{ ...page, roleId: other }, { ...page, items: [{ ...entry, category: 'group_role' }] }]) {
+      service.rolePage(id, 1, caps).subscribe({ error: err => status = err.status });
+      http.expectOne(url).flush(bad);
       expect(status).toBe(400);
     }
   });
