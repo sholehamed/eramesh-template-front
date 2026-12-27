@@ -49,6 +49,24 @@ export default [
       }], canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./roles/role-form.component').then(x => x.RoleFormComponent),
         data: { breadcrumb: 'مدیریت نقش' } },
+      { path: 'groups', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.GROUPS.READ', 'PAGE', '/dashboard/groups') || inject(Router).createUrlTree(['/dashboard'])],
+        loadComponent: () => import('./groups/group-list.component').then(x => x.GroupListComponent),
+        data: { breadcrumb: 'گروه‌ها' } },
+      { path: 'groups/create', canActivate: [() => {
+        const workspace = inject(TenantWorkspaceService);
+        return (workspace.allows('TENANT.GROUPS.READ', 'PAGE', '/dashboard/groups') &&
+          workspace.allows('TENANT.GROUPS.CREATE', 'ACTION', '/dashboard/groups')) || inject(Router).createUrlTree(['/dashboard/groups']);
+      }], canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./groups/group-form.component').then(x => x.GroupFormComponent),
+        data: { breadcrumb: 'ایجاد گروه' } },
+      { path: 'groups/:groupId/edit', canActivate: [() => {
+        const workspace = inject(TenantWorkspaceService);
+        return (workspace.allows('TENANT.GROUPS.READ', 'PAGE', '/dashboard/groups') &&
+          (workspace.allows('TENANT.GROUPS.UPDATE', 'ACTION', '/dashboard/groups') ||
+           workspace.allows('TENANT.GROUPS.CHANGE-STATE', 'ACTION', '/dashboard/groups'))) || inject(Router).createUrlTree(['/dashboard/groups']);
+      }], canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./groups/group-form.component').then(x => x.GroupFormComponent),
+        data: { breadcrumb: 'مدیریت گروه' } },
       { path: 'roles/:roleId/permissions', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles') || inject(Router).createUrlTree(['/dashboard'])],
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./roles/role-permissions.component').then(x => x.RolePermissionsComponent),
