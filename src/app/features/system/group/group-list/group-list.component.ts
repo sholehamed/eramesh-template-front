@@ -1,7 +1,6 @@
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { SystemUiAccessService } from '../../../../shared/services/system-ui-access.service';
+import { createSystemUiAccessState } from '../../../../shared/services/system-ui-access.service';
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -43,21 +42,13 @@ import { CustomizerSettingsService } from '../../../../shared/services/customize
 })
 export class GroupListComponent implements OnInit {
   @Input() access?: string;
-  private readonly uiAccess = inject(SystemUiAccessService);
-  private readonly destroyRef = inject(DestroyRef);
-  readonly canManageMembers = signal(false);
-  readonly canManageRoles = signal(false);
-  ngOnInit(): void {
-    this.uiAccess.snapshot().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: snapshot => {
-        const entries = Array.isArray(snapshot?.entries) ? snapshot.entries : [];
-        this.canManageRoles.set(['system.groups.roles', 'system.groups.action.assign-role']
-          .every(key => entries.some(e => e.key === key && e.allowed === true)));
-        this.canManageMembers.set(['system.groups.members', 'system.groups.action.manage-members']
-          .every(key => entries.some(e => e.key === key && e.allowed === true)));
-      },
-      error: () => { this.canManageMembers.set(false); this.canManageRoles.set(false); },
-    });
+  readonly uiAccess = createSystemUiAccessState();
+  ngOnInit(): void { this.uiAccess.load(); }
+  canManageRoles(): boolean {
+    return this.uiAccess.allows('system.groups.roles', 'system.groups.action.assign-role');
+  }
+  canManageMembers(): boolean {
+    return this.uiAccess.allows('system.groups.members', 'system.groups.action.manage-members');
   }
   themeService: CustomizerSettingsService = inject(CustomizerSettingsService);
   service: GroupsService = inject(GroupsService);
@@ -86,6 +77,7 @@ export class GroupListComponent implements OnInit {
   modules = signal<any | null>([]);
 
   changeState(id: string) {
+    if (!this.uiAccess.allows('system.groups.action.change-state')) return;
     this.service.changeState(id).subscribe({
       next: (v) => {},
     });

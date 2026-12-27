@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, inject, signal, Signal } from '@angular/core';
+import { AfterViewInit, Component, Input, inject, signal, Signal, OnChanges, SimpleChanges } from '@angular/core';
 import { DashboardService, SuperDashboardDto } from './dashboard.service';
 import { CountWidgetComponent } from '../../../shared/components/count-widget/count-widget.component';
 
@@ -9,8 +9,18 @@ import { CountWidgetComponent } from '../../../shared/components/count-widget/co
   templateUrl: './system-dashboard.component.html',
   styleUrl: './system-dashboard.component.scss',
 })
-export class SystemDashboardComponent implements AfterViewInit {
+export class SystemDashboardComponent implements AfterViewInit, OnChanges {
+@Input() access?: string;
+private initialized = false;
 ngAfterViewInit(): void {
+  this.initialized = true;
+  this.loadDashboard();
+}
+ngOnChanges(changes: SimpleChanges): void {
+  if (this.initialized && changes['access']) this.loadDashboard();
+}
+private loadDashboard(): void {
+  if (this.access === 'forbidden') return;
   this._service.getSuperDashboard().subscribe(
     {
       next:d=>{

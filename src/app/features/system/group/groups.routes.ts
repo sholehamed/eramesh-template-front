@@ -1,50 +1,36 @@
-import { inject } from '@angular/core';
-import { CanActivateFn, Router, Routes } from '@angular/router';
-import { catchError, forkJoin, map, of } from 'rxjs';
-import { SystemUiAccessService } from '../../../shared/services/system-ui-access.service';
+import { Routes } from '@angular/router';
+import { systemUiAccessGuard } from '../../../shared/guards/system-ui-access.guard';
 import { unsavedChangesGuard } from '../../../shared/guards/can-deactivate.guard';
-
-const assignmentAccess: CanActivateFn = route => {
-  const router = inject(Router);
-  const service = inject(SystemUiAccessService);
-  const keys = route.data['kind'] === 'roles' ?
-    ['system.groups.roles', 'system.groups.action.assign-role'] :
-    ['system.groups.members', 'system.groups.action.manage-members'];
-  const denied = router.createUrlTree(['/system/groups'], { queryParams: { access: 'forbidden' } });
-  return forkJoin(keys.map(key => service.decision(key))).pipe(
-    map(results => results.every((result, i) => result?.key === keys[i] && result.allowed === true) ? true : denied),
-    catchError(() => of(denied)));
-};
 
 export default [
   {
-    path: '',
+    path: '', canActivate: [systemUiAccessGuard],
     loadComponent: () =>
       import('./group-list/group-list.component').then(x => x.GroupListComponent),
-    data: { breadcrumb: 'گروه های کاربری' }
+    data: { breadcrumb: 'گروه های کاربری', uiKeys: ["system.groups"] }
   },
   {
-    path: 'create',canDeactivate:[unsavedChangesGuard],
+    path: 'create', canActivate: [systemUiAccessGuard],canDeactivate:[unsavedChangesGuard],
     loadComponent: () =>
       import('./group-form/group-form.component').then(x => x.GroupFormComponent),
-    data: { breadcrumb: 'گروه کاربری جدید' }
+    data: { breadcrumb: 'گروه کاربری جدید', uiKeys: ["system.groups.create"], rootUiKey: 'system.groups', deniedList: '/system/groups' }
   },
   {
-    path: ':groupId/edit',canDeactivate:[unsavedChangesGuard],
+    path: ':groupId/edit', canActivate: [systemUiAccessGuard],canDeactivate:[unsavedChangesGuard],
     loadComponent: () =>
       import('./group-form/group-form.component').then(x => x.GroupFormComponent),
-    data: { breadcrumb: 'ویرایش گروه کاربری' }
+    data: { breadcrumb: 'ویرایش گروه کاربری', uiKeys: ["system.groups.edit"], rootUiKey: 'system.groups', deniedList: '/system/groups' }
   },
  {
-    path: ':groupId/members', canActivate: [assignmentAccess],
+    path: ':groupId/members', canActivate: [systemUiAccessGuard],
     loadComponent: () =>
       import('./group-users/user-group-members.component').then(x => x.UserGroupMembersComponent),
-    data: { breadcrumb: 'ویرایش اعضای گروه کاربری', kind: 'members' }
+    data: { breadcrumb: 'ویرایش اعضای گروه کاربری', kind: 'members', uiKeys: ["system.groups.members","system.groups.action.manage-members"], rootUiKey: 'system.groups', deniedList: '/system/groups' }
   },
   {
-    path: ':groupId/roles', canActivate: [assignmentAccess],
+    path: ':groupId/roles', canActivate: [systemUiAccessGuard],
     loadComponent: () =>
       import('./group-users/user-group-members.component').then(x => x.UserGroupMembersComponent),
-    data: { breadcrumb: 'مدیریت نقش‌های گروه', kind: 'roles' }
+    data: { breadcrumb: 'مدیریت نقش‌های گروه', kind: 'roles', uiKeys: ["system.groups.roles","system.groups.action.assign-role"], rootUiKey: 'system.groups', deniedList: '/system/groups' }
   },
 ] as Routes;

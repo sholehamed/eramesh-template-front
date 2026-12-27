@@ -1,43 +1,31 @@
-import { inject } from '@angular/core';
-import { catchError, forkJoin, map, of } from 'rxjs';
-import { SystemUiAccessService } from '../../../shared/services/system-ui-access.service';
-import { CanActivateFn, Router, Routes } from '@angular/router';
+import { Routes } from '@angular/router';
+import { systemUiAccessGuard } from '../../../shared/guards/system-ui-access.guard';
 import { unsavedChangesGuard } from '../../../shared/guards/can-deactivate.guard';
-
-const assignmentAccess: CanActivateFn = () => {
-  const router = inject(Router);
-  const service = inject(SystemUiAccessService);
-  const keys = ['system.roles.permissions', 'system.roles.action.assign-permissions'];
-  const denied = router.createUrlTree(['/system/roles'], { queryParams: { access: 'forbidden' } });
-  return forkJoin(keys.map(key => service.decision(key))).pipe(
-    map(results => results.every((result, i) => result?.key === keys[i] && result.allowed === true) ? true : denied),
-    catchError(() => of(denied)));
-};
 
 export default [
   {
-    path: '',
+    path: '', canActivate: [systemUiAccessGuard],
     loadComponent: () =>
       import('./role-list/role-list.component').then(x => x.RoleListComponent),
-    data: { breadcrumb: 'نقش ها' }
+    data: { breadcrumb: 'نقش ها', uiKeys: ["system.roles"] }
   },
   {
-    path: 'create',canDeactivate:[unsavedChangesGuard],
+    path: 'create', canActivate: [systemUiAccessGuard],canDeactivate:[unsavedChangesGuard],
     loadComponent: () =>
       import('./role-form/role-form.component').then(x => x.RoleFormComponent),
-    data: { breadcrumb: ' نقش جدید' }
+    data: { breadcrumb: ' نقش جدید', uiKeys: ["system.roles.create"], rootUiKey: 'system.roles', deniedList: '/system/roles' }
   },
   {
-    path: ':userId/edit',canDeactivate:[unsavedChangesGuard],
+    path: ':userId/edit', canActivate: [systemUiAccessGuard],canDeactivate:[unsavedChangesGuard],
     loadComponent: () =>
       import('./role-form/role-form.component').then(x => x.RoleFormComponent),
-    data: { breadcrumb: 'ویرایش  نقش' }
+    data: { breadcrumb: 'ویرایش  نقش', uiKeys: ["system.roles.edit"], rootUiKey: 'system.roles', deniedList: '/system/roles' }
   },
   {
-    path: ':roleId/permissions', canActivate: [assignmentAccess],
+    path: ':roleId/permissions', canActivate: [systemUiAccessGuard],
     loadComponent: () =>
       import('./role-permissions-page/role-permissions-page.component').then(x => x.RolePermissionsPageComponent),
-    data: { breadcrumb: 'مجوزهای  نقش' }
+    data: { breadcrumb: 'مجوزهای  نقش', uiKeys: ["system.roles.permissions","system.roles.action.assign-permissions"], rootUiKey: 'system.roles', deniedList: '/system/roles' }
   },
  
 ] as Routes;

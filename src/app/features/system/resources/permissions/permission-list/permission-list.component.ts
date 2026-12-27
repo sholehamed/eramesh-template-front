@@ -1,5 +1,6 @@
+import { createSystemUiAccessState } from '../../../../../shared/services/system-ui-access.service';
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, inject, Input, signal } from '@angular/core';
+import { AfterViewInit, Component, inject, Input, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -35,7 +36,21 @@ import { CustomizerSettingsService } from '../../../../../shared/services/custom
   templateUrl: './permission-list.component.html',
   styleUrl: './permission-list.component.scss',
 })
-export class PermissionListComponent implements AfterViewInit {
+export class PermissionListComponent implements AfterViewInit, OnInit {
+  @Input() access?: string;
+  readonly uiAccess = createSystemUiAccessState();
+  ngOnInit(): void { this.uiAccess.load(); }
+  canEditPage(kind: 'create' | 'edit'): boolean {
+    return this.resourceId ? this.uiAccess.allows('system.resources', 'system.permissions.resource-list', 'system.permissions.resource-' + kind) :
+      this.uiAccess.allows('system.permissions.' + kind);
+  }
+  isEditable(row: { code?: string }): boolean {
+    const code = row.code?.trim().toUpperCase() ?? '';
+    return !!code && !code.startsWith('ROLES.') && !code.startsWith('PERMISSIONS.');
+  }
+  canChangeState(row: { code?: string }): boolean {
+    return this.isEditable(row) && this.uiAccess.allows('system.permissions.action.change-state');
+  }
 @Input() resourceId?:string;
 
   themeService: CustomizerSettingsService = inject(CustomizerSettingsService);
@@ -80,6 +95,7 @@ this.moduleService.getLookup().subscribe({
     })
   }
 changeState(id:string){
+    if (!this.uiAccess.allows('system.permissions.action.change-state')) return;
 this.service.changeState(id).subscribe({
   next:v=>{
     
@@ -88,7 +104,7 @@ this.service.changeState(id).subscribe({
 }
   loadList(query: GridQuery): void {
 
-    this.service.ChildpagedList(this.resourceId!,query).subscribe({
+    (this.resourceId ? this.service.ChildpagedList(this.resourceId, query) : this.service.pagedList(query)).subscribe({
       next: (res) => {
 
        this.list.set({
