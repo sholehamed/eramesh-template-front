@@ -16,6 +16,8 @@ Deliver a reusable, production-capable template, not an individual product. A ne
 * Direct CI/CD to Coolify is in scope from the early stages. Prove a production-mode deployment on disposable, isolated template validation domains for BOTH providers, with smoke/E2E after deployment. Do not deploy unreviewed PRs to customer production or real tenant data.
 * Keep all code, tests, docs and relevant changes together. Follow the repository AGENTS.md; document architecture deviations in an ADR before proceeding.
 
+Owner delivery priority (2026-12-27): first finish F07.02 tenant membership/roles/groups/access, then F07.01/F07.03/F07.04 signup and subscription/order/payment, with their mandatory safety and parity gates. Remaining supporting modules progress when needed; no production readiness claim or waived acceptance.
+
 ## Workflow and traceability
 
 Each item is an actionable milestone with stable IDs. Use one or more small PRs per milestone in each relevant repository. Use prefixes F00, F01, etc.; link corresponding frontend/backend PRs and issue/check IDs. A PR body states scope, dependency/compatibility impact, security and provider implications, migrations, tests and rollback. Do not mark a checkbox complete until evidence is recorded against exact commit SHA. A check marked not applicable must include a reason. Do not change generated artifacts by hand; regenerate from source and check drift. Avoid unrelated refactors.

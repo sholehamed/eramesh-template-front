@@ -1,0 +1,15 @@
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (service.allows('CREATE', caps()) || busy()) {
+  <mat-card class="mb-25 border-radius"><mat-card-content>
+    <p>عضو به‌صورت غیرفعال ایجاد می‌شود؛ برای ورود، دعوت ایمیلی یا رمز موقت لازم است.</p>
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <app-custom-input controlName="userName" label="نام کاربری (انگلیسی)" [validationErrors]="errors" />
+      <app-custom-input controlName="firstName" label="نام" [validationErrors]="errors" />
+      <app-custom-input controlName="lastName" label="نام خانوادگی" [validationErrors]="errors" />
+      <app-custom-input controlName="email" label="ایمیل (اختیاری)" [validationErrors]="errors" />
+      <button mat-flat-button type="submit" [disabled]="busy() || form.invalid">ایجاد عضو</button>
+      <button mat-button type="button" [disabled]="busy()" (click)="back()">بازگشت</button>
+    </form>
+  </mat-card-content></mat-card>
+} @else { <button mat-button type="button" (click)="back()">بازگشت</button> }

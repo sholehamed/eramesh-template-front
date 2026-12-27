@@ -1,0 +1,69 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable, switchMap, throwError } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import { BffBrowserSessionService } from '../../../shared/services/bff-browser-session.service';
+import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
+
+export interface MemberWrite { userName: string; email: string | null; firstName: string; lastName: string; }
+export interface MemberRow { id: string; userName: string; email: string | null; firstName: string | null; lastName: string | null; isActive: boolean; }
+export interface MemberPage { items: MemberRow[]; page: number; hasNext: boolean; totalCount: number; }
+export interface MemberCapabilities { canViewMembers: boolean; canCreateMembers: boolean; canInviteMembers: boolean; canIssueTemporaryPassword: boolean; }
+export interface InviteReceipt { expiresAtUtc: string; status: string; }
+export interface InitialPassword { temporaryPassword: string; expiresAtUtc: string; }
+type Action = 'CREATE' | 'INVITE' | 'ISSUE-TEMP-PASSWORD';
+const capabilityKey: Record<Action, keyof MemberCapabilities> = { CREATE: 'canCreateMembers', INVITE: 'canInviteMembers', 'ISSUE-TEMP-PASSWORD': 'canIssueTemporaryPassword' };
+const route = '/dashboard/members';
+const validId = (id: string) => typeof id === 'string' && id.length === 36 && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) && id !== '00000000-0000-0000-0000-000000000000';
+const denied = () => new HttpErrorResponse({ status: 403 });
+
+@Injectable({ providedIn: 'root' })
+export class MembersService {
+  private readonly http = inject(HttpClient);
+  private readonly workspace = inject(TenantWorkspaceService);
+  private readonly bff = inject(BffBrowserSessionService);
+  private readonly base = environment.apiUrl + '/tenant/workspace';
+  canRead(): boolean { return this.workspace.allows('TENANT.MEMBERS.READ', 'PAGE', route); }
+  allows(action: Action, capabilities: MemberCapabilities | null): boolean {
+    return this.canRead() && this.workspace.allows('TENANT.MEMBERS.' + action, 'ACTION', route) &&
+      capabilities?.canViewMembers === true && capabilities[capabilityKey[action]] === true;
+  }
+  capabilities() {
+    return this.canRead() ? this.http.get<MemberCapabilities>(this.base + '/admin-capabilities') : throwError(denied);
+  }
+  list(page: number) {
+    if (!this.canRead()) return throwError(denied);
+    if (!Number.isInteger(page) || page < 1 || page > 1000) return throwError(() => new HttpErrorResponse({ status: 400 }));
+    return this.http.get<MemberPage>(this.base + '/members', { params: { page } });
+  }
+  canTarget(row: MemberRow): boolean {
+    const session = this.workspace.session();
+    return !!session && validId(row.id) && row.id.toLowerCase() !== session.user.id.toLowerCase() && row.isActive === false;
+  }
+  private mutate<T>(action: Action, send: () => Observable<T>, id?: string): Observable<T> {
+    const previous = this.workspace.session();
+    if (!previous || !this.canRead() || !this.workspace.allows('TENANT.MEMBERS.' + action, 'ACTION', route) ||
+        (id !== undefined && (!validId(id) || id.toLowerCase() === previous.user.id.toLowerCase()))) return throwError(denied);
+    return this.workspace.load().pipe(
+      switchMap(() => {
+        const current = this.workspace.session();
+        if (!current || current.user.id !== previous.user.id || current.context.tenantId !== previous.context.tenantId)
+          return throwError(denied);
+        return this.capabilities();
+      }),
+      switchMap(caps => this.allows(action, caps) ? this.bff.csrf() : throwError(denied)),
+      switchMap(send),
+    );
+  }
+  create(value: MemberWrite) {
+    const body: MemberWrite = { userName: value.userName.trim(), email: value.email?.trim() || null,
+      firstName: value.firstName.trim(), lastName: value.lastName.trim() };
+    return this.mutate('CREATE', () => this.http.post<MemberRow>(this.base + '/members', body));
+  }
+  invite(id: string) {
+    return this.mutate('INVITE', () => this.http.post<InviteReceipt>(this.base + '/members/' + encodeURIComponent(id) + '/invitations', {}), id);
+  }
+  issue(id: string) {
+    return this.mutate('ISSUE-TEMP-PASSWORD', () => this.http.post<InitialPassword>(this.base + '/members/' + encodeURIComponent(id) + '/temporary-password', {}), id);
+  }
+}
