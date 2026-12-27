@@ -1,0 +1,98 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { environment } from '../../../environments/environment';
+import { TenantWorkspaceService } from './tenant-workspace.service';
+
+describe('TenantWorkspaceService', () => {
+  let service: TenantWorkspaceService;
+  let http: HttpTestingController;
+  const base = environment.apiUrl + '/tenant/workspace';
+  const tenantId = 'c0d0e0f0-1234-4321-aaaa-123456789abc';
+  const session = {
+    authenticated: true,
+    user: { id: 'a0b0c0d0-1234-4321-aaaa-123456789abc', username: 'owner', displayName: 'Owner' },
+    context: { type: 'tenant', tenantId, tenantSlug: 'salon-one' },
+  };
+  const summary = { tenant: { id: tenantId, slug: 'salon-one', name: 'Salon' },
+    profile: null, mainBranch: null, branchesCount: 0, subscriptionStatus: 'pending_activation' };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    service = TestBed.inject(TenantWorkspaceService);
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => http.verify());
+
+  function reply(id = tenantId): void {
+    const s = http.expectOne(environment.bffUrl + '/session');
+    expect(s.request.headers.has('Authorization')).toBe(false);
+    s.flush(session);
+    const r = http.expectOne(base);
+    expect(r.request.method).toBe('GET');
+    expect(r.request.headers.has('Authorization')).toBe(false);
+    expect(r.request.params.keys()).toEqual([]);
+    r.flush({ ...summary, tenant: { ...summary.tenant, id } });
+    http.expectOne(base + '/navigation/me').flush([{ title: 'Workspace', items: [
+      { title: 'Home', route: '/dashboard', childs: [] },
+      { title: 'Members', route: '/dashboard/members', childs: [] },
+      { title: 'Unknown', route: 'https://example.com', childs: [] },
+      { title: 'External', externalUrl: 'https://example.com', childs: [] },
+    ] }]);
+    http.expectOne(base + '/ui-access/me').flush({ entries: [
+      { key: 'TENANT.MEMBERS.READ', kind: 'PAGE', route: '/dashboard/members', allowed: true },
+      { key: 'TENANT.MEMBERS.CREATE', kind: 'ACTION', route: '/dashboard/members', allowed: false },
+    ] });
+  }
+
+  it('hydrates only after the cookie session and matching workspace; renders only mounted routes', () => {
+    service.load().subscribe();
+    expect(service.summary()).toBeNull();
+    reply();
+    expect(service.summary()?.tenant.id).toBe(tenantId);
+    expect(service.navigation()[0].items.map(item => item.route)).toEqual(['/dashboard']);
+    expect(service.allows('TENANT.MEMBERS.READ')).toBe(true);
+    expect(service.allows('TENANT.MEMBERS.CREATE')).toBe(false);
+    expect(service.allows('unknown')).toBe(false);
+  });
+
+  it('fails closed on a different tenant and clears all prior state', () => {
+    service.load().subscribe();
+    reply();
+    let status = 0;
+    service.load().subscribe({ error: error => { status = error.status; } });
+    reply('11111111-2222-3333-4444-555555555555');
+    expect(status).toBe(403);
+    expect(service.session()).toBeNull();
+    expect(service.navigation()).toEqual([]);
+    expect(service.allows('TENANT.MEMBERS.READ')).toBe(false);
+  });
+
+  it('does not request workspace data for an absent or system session', () => {
+    let status = 0;
+    service.load().subscribe({ error: error => { status = error.status; } });
+    http.expectOne(environment.bffUrl + '/session').flush(null, {status: 401, statusText: 'Unauthorized'});
+    expect(status).toBe(401);
+    http.expectNone(base);
+    service.load().subscribe({ error: error => { status = error.status; } });
+    http.expectOne(environment.bffUrl + '/session').flush({ ...session, context: { type: 'system' } });
+    expect(status).toBe(403);
+    http.expectNone(base);
+  });
+
+  it('bootstraps CSRF before logout, and clears state only on success', () => {
+    service.load().subscribe();
+    reply();
+    service.logout().subscribe();
+    const csrf = http.expectOne(environment.bffUrl + '/auth/csrf');
+    expect(csrf.request.method).toBe('GET');
+    http.expectNone(environment.bffUrl + '/auth/logout');
+    csrf.flush(null, { status: 204, statusText: 'No Content' });
+    const logout = http.expectOne(environment.bffUrl + '/auth/logout');
+    expect(logout.request.method).toBe('POST');
+    expect(logout.request.headers.has('Authorization')).toBe(false);
+    expect(service.session()).not.toBeNull();
+    logout.flush(null, { status: 204, statusText: 'No Content' });
+    expect(service.session()).toBeNull();
+  });
+});

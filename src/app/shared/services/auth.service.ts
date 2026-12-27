@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams, HttpResponse } from '@angular/common/http';
 import { catchError, Observable, switchMap, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { TenantContextService } from './tenant-context.service';
@@ -31,6 +31,19 @@ export class AuthService {
   _http = inject(HttpClient);
   _tenant = inject(TenantContextService);
   _tokenStorage = inject(TokenStorageService);
+
+  interactiveLogin(input: {
+    username: string; password: string; captchaId: string; captchaCode: string;
+    loginContext: LoginContext; tenant: string | null;
+  }): Observable<HttpResponse<{ status?: string }>> {
+    // Identity-host cookie only. Keep the existing browser XSRF integration;
+    // unlike legacy login this never writes OAuth credentials to storage.
+    return this._http.get<void>(environment.apiUrl + '/system/Auth/csrf').pipe(
+      switchMap(() => this._http.post<{ status?: string }>(
+        environment.apiUrl + '/system/Auth/interactive-login', input, { observe: 'response' }
+      ))
+    );
+  }
 
   login(
     username: string,

@@ -1,0 +1,29 @@
+import { Component, inject } from '@angular/core';
+import { MatCardModule } from '@angular/material/card';
+import { PageHeaderComponent } from '../../../shared/components/page-header/page-header.component';
+import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
+
+@Component({
+  selector: 'app-workspace-business',
+  imports: [PageHeaderComponent, MatCardModule],
+  template: `
+    <app-page-header />
+    <mat-card class="mb-25 border-radius">
+      <mat-card-content>
+        @if (workspace.summary()?.profile; as profile) {
+          <dl>
+            <dt>نام کسب‌وکار</dt><dd>{{ profile.displayName }}</dd>
+            <dt>نوع فعالیت</dt><dd>{{ profile.activityType }}</dd>
+            <dt>شهر</dt><dd>{{ profile.city }}</dd>
+            <dt>نشانی</dt><dd>{{ profile.address }}</dd>
+          </dl>
+        } @else {
+          <p role="status">اطلاعات کسب‌وکار ثبت نشده یا در دسترس نیست.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  `,
+})
+export class WorkspaceBusinessComponent {
+  readonly workspace = inject(TenantWorkspaceService);
+}

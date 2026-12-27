@@ -1,5 +1,9 @@
 import { ProductConfigurationService } from '../../../services/product-configuration.service';
-import { Component, inject, Input, ViewChild } from '@angular/core';
+import { Component, DestroyRef, inject, Input, ViewChild } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BffBrowserSessionService } from '../../../services/bff-browser-session.service';
+import { readIdentityContinuation } from './identity-continuation';
 import { Route, Router, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 
@@ -35,11 +39,27 @@ import { CustomizerSettingsService } from '../../../services/customizer-settings
 export class SignInComponent {
   @ViewChild(CaptchaComponent) captchaComponent?: CaptchaComponent;
 @Input()login_context:string='tenant'
-@Input() returnUrl!:string
+@Input() returnUrl?:string
+@Input() tenant?:string
+@Input() workspaceStatus?:string
 router:Router=inject(Router)
   readonly product = inject(ProductConfigurationService);
   ApiUrl = environment.apiUrl;
 
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly document = inject(DOCUMENT);
+  readonly bff = inject(BffBrowserSessionService);
+  busy = false;
+  loginError = '';
+  get continuation() { return readIdentityContinuation(this.returnUrl, this.login_context, this.tenant); }
+  get workspaceEntry(): boolean { return this.login_context === 'tenant' && !this.returnUrl; }
+  get invalidContinuation(): boolean {
+    return !!this.returnUrl && !this.continuation && (this.login_context === 'tenant' || this.returnUrl.startsWith('/api/'));
+  }
+  get entryMessage(): string {
+    return this.workspaceStatus === 'forbidden' ? 'این حساب به فضای کاری دسترسی ندارد.' :
+      this.workspaceStatus === 'unavailable' ? 'فضای کاری در دسترس نیست. پس از بررسی دوباره تلاش کنید.' : '';
+  }
   submitted = false;
   captchaToken = '';
 
@@ -96,6 +116,11 @@ private getRedirectUrl(): string {
     return fallback;
   }
 }
+  private resetCaptcha(): void {
+    this.loginForm.controls.captchaCode.reset();
+    this.captchaToken = '';
+    this.captchaComponent?.reload();
+  }
   constructor(
     public themeService: CustomizerSettingsService,
     private authService: AuthService,
@@ -106,6 +131,8 @@ private getRedirectUrl(): string {
   }
 
   GetToken(): void {
+    if (this.busy || this.workspaceEntry || this.invalidContinuation) return;
+    this.loginError = '';
     this.submitted = true;
     this.loginForm.markAllAsTouched();
 
@@ -117,13 +144,48 @@ private getRedirectUrl(): string {
     const password = this.loginForm.controls.password.value;
     const captchaCode = this.loginForm.controls.captchaCode.value;
 
+    const continuation = this.continuation;
+    if (continuation) {
+      this.busy = true;
+      this.authService.interactiveLogin({
+        username, password, captchaId: this.captchaToken, captchaCode,
+        loginContext: continuation.context, tenant: continuation.tenant,
+      }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: result => {
+          this.busy = false;
+          this.loginForm.controls.password.reset();
+          if (result.status === 204) {
+            // Full page navigation to the authorization server; not SPA routing.
+            this.document.defaultView?.location.assign(continuation.url);
+          } else {
+            // Never resume an authorization request on a restricted first-login
+            // response. The separate challenge-completion UI is future work.
+            this.loginError = result.body?.status === 'password_change_required'
+              ? 'تغییر رمز اولیه لازم است. این مسیر هنوز آماده نیست؛ با مدیر حساب تماس بگیرید.'
+              : 'ورود تأیید نشد.';
+            this.resetCaptcha();
+          }
+        },
+        error: () => {
+          this.busy = false;
+          this.loginForm.controls.password.reset();
+          this.loginError = 'ورود تأیید نشد. اطلاعات و کد امنیتی را بررسی کنید.';
+          this.resetCaptcha();
+        },
+      });
+      return;
+    }
+
+    // Existing System legacy login is not changed to a cookie flow here.
+    this.busy = true;
     this.authService.login(
       username,
       password,
       captchaCode,
       this.captchaToken,this.login_context
-    ).subscribe({
+    ).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
   next: user => {
+    this.busy = false;
 
     if (user.account_type !== this.login_context) {
       this.authService.logout();
@@ -137,10 +199,10 @@ private getRedirectUrl(): string {
     );
   },
 
-  error: error => {
-    this.loginForm.controls.captchaCode.setValue('');
-    this.captchaToken = '';
-    this.captchaComponent?.reload();
+  error: () => {
+    this.busy = false;
+    this.loginError = 'ورود تأیید نشد.';
+    this.resetCaptcha();
   }
 });
   }

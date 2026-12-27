@@ -11,15 +11,16 @@
     [class.card-with-box-shadow]="themeService.isCardWithBoxShadowTheme()"
 >
     <div class="logo bg-white">
-        <a routerLink="/dashboard" class="d-flex align-items-center position-relative">
+        <a [routerLink]="scope === 'tenant' ? '/dashboard' : '/system/dashboard'" class="d-flex align-items-center position-relative">
             @if (logoSrc; as logo) {
                 <img width="60px" height="60px" [src]="logo" class="position-relative" [alt]="product.config().displayName">
             }
             <span class="fw-bold text-black lh-1 transition position-relative">
-                {{ _tenantContext.current?.name || product.config().displayName }}
+                {{ (scope === 'tenant' ? workspace.summary()?.tenant?.name : _tenantContext.current?.name) || product.config().displayName }}
             </span>
         </a>
     </div>
+    @if (scope === 'system') {
     <div
         (click)="toggle()"
         class="burger-menu transition"
@@ -29,8 +30,23 @@
         <span class="middle-bar transition d-block bg-black"></span>
         <span class="bottom-bar transition d-block bg-black"></span>
     </div>
+    }
     <ng-scrollbar visibility="hover">
         <div class="sidebar-inner">
+            @if (scope === 'tenant') {
+                <div class="sidebar-menu">
+                    <mat-accordion>
+                        @for (section of workspace.navigation(); track $index) {
+                            <span class="sub-title d-block fw-medium text-uppercase">{{ section.title }}</span>
+                            @for (item of section.items; track $index) {
+                                <app-sidebar-menu-item [menuItem]="{title: item.title, route: item.route ?? undefined, icon: item.icon ?? undefined, childs: []}" />
+                            }
+                        } @empty {
+                            <p role="status">منوی قابل نمایش برای این حساب ثبت نشده است.</p>
+                        }
+                    </mat-accordion>
+                </div>
+            } @else {
             <!-- Role Selector -->
             <div class="role-selector"   *ngIf="!isSidebarToggled()&&roles().length > 0">
                 <mat-form-field appearance="outline">
@@ -111,6 +127,7 @@
     </mat-accordion>
 </div>
 
+            }
         </div>
     </ng-scrollbar>
 </div>
