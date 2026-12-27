@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable, switchMap, throwError } from 'rxjs';
+import { Observable, map, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { BffBrowserSessionService } from '../../../shared/services/bff-browser-session.service';
 import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
@@ -8,11 +8,13 @@ import { TenantWorkspaceService } from '../../../shared/services/tenant-workspac
 export interface MemberWrite { userName: string; email: string | null; firstName: string; lastName: string; }
 export interface MemberRow { id: string; userName: string; email: string | null; firstName: string | null; lastName: string | null; isActive: boolean; }
 export interface MemberPage { items: MemberRow[]; page: number; hasNext: boolean; totalCount: number; }
-export interface MemberCapabilities { canViewMembers: boolean; canCreateMembers: boolean; canInviteMembers: boolean; canIssueTemporaryPassword: boolean; }
+export interface MemberCapabilities { canViewMembers: boolean; canCreateMembers: boolean; canInviteMembers: boolean; canIssueTemporaryPassword: boolean; canViewRoles: boolean; canAssignMemberRoles: boolean; }
 export interface InviteReceipt { expiresAtUtc: string; status: string; }
 export interface InitialPassword { temporaryPassword: string; expiresAtUtc: string; }
-type Action = 'CREATE' | 'INVITE' | 'ISSUE-TEMP-PASSWORD';
-const capabilityKey: Record<Action, keyof MemberCapabilities> = { CREATE: 'canCreateMembers', INVITE: 'canInviteMembers', 'ISSUE-TEMP-PASSWORD': 'canIssueTemporaryPassword' };
+export interface MemberRoleItem { id: string; name: string; isActive: boolean; assigned: boolean; }
+export interface MemberRoleMatrix { userId: string; userName: string; version: string; canEdit: boolean; roles: MemberRoleItem[]; }
+type Action = 'CREATE' | 'INVITE' | 'ISSUE-TEMP-PASSWORD' | 'ASSIGN-ROLES';
+const capabilityKey: Record<Action, keyof MemberCapabilities> = { CREATE: 'canCreateMembers', INVITE: 'canInviteMembers', 'ISSUE-TEMP-PASSWORD': 'canIssueTemporaryPassword', 'ASSIGN-ROLES': 'canAssignMemberRoles' };
 const route = '/dashboard/members';
 const validId = (id: string) => typeof id === 'string' && id.length === 36 && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) && id !== '00000000-0000-0000-0000-000000000000';
 const denied = () => new HttpErrorResponse({ status: 403 });
@@ -24,9 +26,13 @@ export class MembersService {
   private readonly bff = inject(BffBrowserSessionService);
   private readonly base = environment.apiUrl + '/tenant/workspace';
   canRead(): boolean { return this.workspace.allows('TENANT.MEMBERS.READ', 'PAGE', route); }
+  canReadRoles(): boolean {
+    return this.canRead() && this.workspace.allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles');
+  }
   allows(action: Action, capabilities: MemberCapabilities | null): boolean {
     return this.canRead() && this.workspace.allows('TENANT.MEMBERS.' + action, 'ACTION', route) &&
-      capabilities?.canViewMembers === true && capabilities[capabilityKey[action]] === true;
+      capabilities?.canViewMembers === true && capabilities[capabilityKey[action]] === true &&
+      (action !== 'ASSIGN-ROLES' || (this.canReadRoles() && capabilities.canViewRoles === true));
   }
   capabilities() {
     return this.canRead() ? this.http.get<MemberCapabilities>(this.base + '/admin-capabilities') : throwError(denied);
@@ -36,6 +42,38 @@ export class MembersService {
     if (!Number.isInteger(page) || page < 1 || page > 1000) return throwError(() => new HttpErrorResponse({ status: 400 }));
     return this.http.get<MemberPage>(this.base + '/members', { params: { page } });
   }
+  roleMatrix(id: string) {
+    if (!this.canReadRoles() || !validId(id)) return throwError(denied);
+    return this.http.get<MemberRoleMatrix>(this.base + '/members/' + encodeURIComponent(id) + '/roles').pipe(map(matrix => {
+      if (!matrix || !validId(matrix.userId) || matrix.userId.toLowerCase() !== id.toLowerCase() ||
+          typeof matrix.userName !== 'string' || typeof matrix.canEdit !== 'boolean' || !Array.isArray(matrix.roles) ||
+          matrix.roles.some(item => !item || !validId(item.id) || typeof item.name !== 'string' ||
+            typeof item.isActive !== 'boolean' || typeof item.assigned !== 'boolean') ||
+          new Set(matrix.roles.map(item => item.id.toLowerCase())).size !== matrix.roles.length)
+        throw new HttpErrorResponse({ status: 400 });
+      return matrix;
+    }));
+  }
+  private editableMatrix(matrix: MemberRoleMatrix | null): boolean {
+    const session = this.workspace.session();
+    return !!matrix && !!session && validId(matrix.userId) && matrix.userId.toLowerCase() !== session.user.id.toLowerCase() &&
+      matrix.canEdit === true && typeof matrix.version === 'string' && /^[A-Za-z0-9+/]{11}=$/.test(matrix.version) &&
+      Array.isArray(matrix.roles) && matrix.roles.every(role => !!role && validId(role.id) &&
+        typeof role.isActive === 'boolean' && typeof role.assigned === 'boolean') &&
+      new Set(matrix.roles.map(role => role.id.toLowerCase())).size === matrix.roles.length;
+  }
+  canEditRoles(matrix: MemberRoleMatrix | null, caps: MemberCapabilities | null): boolean {
+    return this.allows('ASSIGN-ROLES', caps) && this.editableMatrix(matrix);
+  }
+  replaceRoles(matrix: MemberRoleMatrix, ids: string[]) {
+    if (!this.editableMatrix(matrix) || !Array.isArray(ids) || ids.length > 256 ||
+        ids.some(id => !validId(id)) || new Set(ids.map(id => id.toLowerCase())).size !== ids.length ||
+        ids.some(id => !matrix.roles.some(item => item.id.toLowerCase() === id.toLowerCase() && (item.isActive || item.assigned))))
+      return throwError(denied);
+    const body = { expectedVersion: matrix.version, roleIds: [...ids] };
+    return this.mutate('ASSIGN-ROLES', () => this.http.put<{ version: string }>(
+      this.base + '/members/' + encodeURIComponent(matrix.userId) + '/roles', body), matrix.userId);
+  }
   canTarget(row: MemberRow): boolean {
     const session = this.workspace.session();
     return !!session && validId(row.id) && row.id.toLowerCase() !== session.user.id.toLowerCase() && row.isActive === false;
@@ -43,6 +81,7 @@ export class MembersService {
   private mutate<T>(action: Action, send: () => Observable<T>, id?: string): Observable<T> {
     const previous = this.workspace.session();
     if (!previous || !this.canRead() || !this.workspace.allows('TENANT.MEMBERS.' + action, 'ACTION', route) ||
+        (action === 'ASSIGN-ROLES' && !this.canReadRoles()) ||
         (id !== undefined && (!validId(id) || id.toLowerCase() === previous.user.id.toLowerCase()))) return throwError(denied);
     return this.workspace.load().pipe(
       switchMap(() => {

@@ -24,6 +24,13 @@ export default [
         data: { breadcrumb: 'اعضا' } },
       { path: 'members/create', canDeactivate: [unsavedChangesGuard], loadComponent: () => import('./members/member-form.component').then(x => x.MemberFormComponent),
         data: { breadcrumb: 'ایجاد عضو' } },
+      { path: 'members/:memberId/roles', canActivate: [() => {
+        const workspace = inject(TenantWorkspaceService);
+        return (workspace.allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members') &&
+          workspace.allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles')) || inject(Router).createUrlTree(['/dashboard']);
+      }], canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./members/member-roles.component').then(x => x.MemberRolesComponent),
+        data: { breadcrumb: 'نقش‌های عضو' } },
       { path: 'roles', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles') || inject(Router).createUrlTree(['/dashboard'])],
         loadComponent: () => import('./roles/role-list.component').then(x => x.RoleListComponent),
         data: { breadcrumb: 'نقش‌ها' } },
