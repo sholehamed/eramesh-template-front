@@ -8,6 +8,7 @@
   <app-grid title="نقش‌های مستأجر" [columns]="columns" [data]="data" [autoLoad]="false" [enableSearch]="false"
     [enableAddButton]="false" [enableActions]="true" [pageSize]="20" [pageSizeOptions]="[20]" (queryChange)="load($event)">
     <ng-template #actionTemplate let-row>
+      @if (service.canRead()) { <button mat-button [routerLink]="['/dashboard/roles', row.id, 'permissions']" [disabled]="loading()">دسترسی‌ها</button> }
       @if (canManage(row)) { <button mat-button [routerLink]="['/dashboard/roles', row.id, 'edit']" [disabled]="loading()">مدیریت نقش</button> }
     </ng-template>
   </app-grid>
