@@ -5,10 +5,10 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { Observable, Subscription, finalize, switchMap } from 'rxjs';
 import { GridColumn, GridComponent, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
-import { AuditEntry, AuditKind, AuditPage, GroupAuditPage, WorkspaceAuditService } from './workspace-audit.service';
+import { AuditEntry, AuditKind, AuditPage, GroupAuditPage, RoleAuditPage, WorkspaceAuditService } from './workspace-audit.service';
 
 const categories: Record<string, string> = {
-  member: 'حساب عضو', member_role: 'نقش مستقیم عضو', group: 'گروه', group_member: 'عضویت گروه', group_role: 'نقش گروه',
+  member: 'حساب عضو', member_role: 'نقش مستقیم عضو', group: 'گروه', group_member: 'عضویت گروه', group_role: 'نقش گروه', role: 'مشخصات نقش', role_permission: 'مجوز نقش',
 };
 const actions: Record<string, string> = {
   create: 'ایجاد', create_inactive: 'ایجاد حساب غیرفعال', update: 'ویرایش', updated: 'ویرایش',
@@ -21,6 +21,8 @@ const dateFormat = new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'm
 function label(name?: string | null, id?: string | null): string { return name || id || '—'; }
 function details(row: AuditEntry): string {
   const values: string[] = [];
+  if (row.permissionCode || row.permissionId) values.push('مجوز: ' + label(row.permissionCode, row.permissionId));
+  if (row.groupName || row.groupId) values.push('گروه: ' + label(row.groupName, row.groupId));
   if (row.roleName || row.roleId) values.push('نقش: ' + label(row.roleName, row.roleId));
   if (row.previousName != null || row.currentName != null)
     values.push('نام: ' + (row.previousName ?? '—') + ' ← ' + (row.currentName ?? '—'));
@@ -42,10 +44,11 @@ export class WorkspaceAuditComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private request?: Subscription;
   private id: string | null = null;
-  readonly kind: AuditKind = this.route.snapshot.data['auditKind'] === 'groups' ? 'groups' : 'members';
-  readonly title = this.kind === 'groups' ? 'سوابق امنیتی گروه' : 'سوابق امنیتی اعضا';
-  readonly backUrl = this.kind === 'groups' ? '/dashboard/groups' : '/dashboard/members';
-  readonly report = signal<AuditPage | GroupAuditPage | null>(null);
+  readonly kind: AuditKind = this.route.snapshot.data['auditKind'] === 'groups' ? 'groups' :
+    this.route.snapshot.data['auditKind'] === 'roles' ? 'roles' : 'members';
+  readonly title = this.kind === 'groups' ? 'سوابق امنیتی گروه' : this.kind === 'roles' ? 'سوابق امنیتی نقش' : 'سوابق امنیتی اعضا';
+  readonly backUrl = '/dashboard/' + this.kind;
+  readonly report = signal<AuditPage | GroupAuditPage | RoleAuditPage | null>(null);
   readonly selectedMember = signal<string | null>(null);
   readonly loading = signal(false);
   readonly error = signal('');
@@ -53,6 +56,10 @@ export class WorkspaceAuditComponent implements OnInit {
   readonly group = computed(() => {
     const report = this.report();
     return report && 'groupId' in report ? report : null;
+  });
+  readonly role = computed(() => {
+    const report = this.report();
+    return report && 'roleId' in report ? report : null;
   });
   readonly columns: GridColumn[] = [
     { key: 'time', label: 'زمان محلی', type: 'text' },
@@ -76,7 +83,7 @@ export class WorkspaceAuditComponent implements OnInit {
   });
   ngOnInit(): void {
     this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
-      this.id = params.get(this.kind === 'groups' ? 'groupId' : 'memberId');
+      this.id = params.get(this.kind === 'groups' ? 'groupId' : this.kind === 'roles' ? 'roleId' : 'memberId');
       this.selectedMember.set(this.kind === 'members' ? this.id : null);
       this.load(1);
     });
@@ -96,14 +103,15 @@ export class WorkspaceAuditComponent implements OnInit {
     this.error.set('');
     const id = this.id;
     this.request = this.service.capabilities(this.kind).pipe(
-      switchMap((caps): Observable<AuditPage | GroupAuditPage> => this.kind === 'groups' ?
-        this.service.groupPage(id ?? '', page, caps) : this.service.memberPage(id, page, caps)),
+      switchMap((caps): Observable<AuditPage | GroupAuditPage | RoleAuditPage> => this.kind === 'groups' ?
+        this.service.groupPage(id ?? '', page, caps) : this.kind === 'roles' ?
+          this.service.rolePage(id ?? '', page, caps) : this.service.memberPage(id, page, caps)),
       takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false)),
     ).subscribe({
       next: report => this.report.set(report),
       error: err => this.error.set(err.status === 401 || err.status === 403 ?
         'مجوز مشاهده سوابق امنیتی تأیید نشد.' :
-        err.status === 404 ? 'گروه در مستأجر جاری یافت نشد.' :
+        err.status === 404 ? 'مورد در مستأجر جاری یافت نشد.' :
         err.status === 503 ? 'سرویس سوابق امنیتی در دسترس نیست.' : 'دریافت سوابق امنیتی ناموفق بود.'),
     });
   }
