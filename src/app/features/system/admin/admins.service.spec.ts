@@ -80,4 +80,15 @@ describe('System admin API contract', () => {
       request.flush(null);
     }
   });
+  it('reads the dedicated bounded grant audit without sending write or tenant fields', () => {
+    service.grantAudit({ pageNumber: 2, pageSize: 10,
+      filters: [{ filterBy: '__global', value: 'UserRole', operatorType: 'contains' }] }).subscribe();
+    const page = http.expectOne(req => req.url === '/api/system/Admins/grant-audit');
+    expect(page.request.method).toBe('GET');
+    expect(page.request.params.get('pageNumber')).toBe('2');
+    expect(page.request.params.get('pageSize')).toBe('10');
+    expect(page.request.params.get('search')).toBe('UserRole');
+    expect(page.request.body).toBeNull();
+    page.flush({ data: [], pageNumber: 2, totalCount: 0, totalPages: 0 });
+  });
 });

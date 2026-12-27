@@ -20,6 +20,11 @@ export interface RoleGrantRow { id: string; name: string; isActive: boolean; isA
 export interface PermissionGrantRow { id: string; name: string; code: string; isActive: boolean; isGranted: boolean | null; canAssign: boolean; }
 export type GrantRow = RoleGrantRow | PermissionGrantRow;
 export interface GrantPage extends PagedList { data: GrantRow[]; }
+export interface GrantAuditEntry {
+  id: string; actorUserId: string; kind: string; targetId: string; relatedId: string; action: string;
+  previousGrant: boolean | null; currentGrant: boolean | null; occurredAtUtc: string;
+}
+export interface GrantAuditPage extends PagedList { data: GrantAuditEntry[]; }
 export interface InitialPassword { temporaryPassword: string; expiresAtUtc: string; }
 
 @Injectable({ providedIn: 'root' })
@@ -52,6 +57,11 @@ export class AdminsService extends BaseService {
     const search = query.filters.find(f => f.filterBy === '__global')?.value ?? '';
     const params = new HttpParams().set('pageNumber', query.pageNumber).set('pageSize', query.pageSize).set('search', search);
     return this.http.get<GrantPage>(this.baseUrl + encodeURIComponent(id) + '/' + kind, { params });
+  }
+  grantAudit(query: GridQuery) {
+    const search = query.filters.find(f => f.filterBy === '__global')?.value ?? '';
+    const params = new HttpParams().set('pageNumber', query.pageNumber).set('pageSize', query.pageSize).set('search', search);
+    return this.http.get<GrantAuditPage>(this.baseUrl + 'grant-audit', { params });
   }
   setRole(id: string, roleId: string, assigned: boolean) {
     const url = this.baseUrl + encodeURIComponent(id) + '/roles/' + encodeURIComponent(roleId);

@@ -35,6 +35,11 @@ export default [
     data: { breadcrumb: 'ایجاد مدیر' },
   },
   {
+    path: 'grant-audit', canActivate: [systemSession, grantPageAccess],
+    loadComponent: () => import('./admin-grant-audit/admin-grant-audit.component').then(x => x.AdminGrantAuditComponent),
+    data: { breadcrumb: 'سوابق تغییر دسترسی', uiKey: 'system.admins.grant-audit' },
+  },
+  {
     path: ':userId/edit', canActivate: [systemSession], canDeactivate: [unsavedChangesGuard],
     loadComponent: () => import('./admin-form/admin-form.component').then(x => x.AdminFormComponent),
     data: { breadcrumb: 'مدیریت حساب مدیر' },

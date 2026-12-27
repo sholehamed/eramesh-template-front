@@ -1,5 +1,5 @@
 <app-page-header />
-@if (access === 'forbidden') { <p role="alert">دسترسی به صفحه تخصیص مجوز تأیید نشد.</p> }
+@if (access === 'forbidden') { <p role="alert">دسترسی به صفحه درخواستی تأیید نشد.</p> }
 @if (error()) { <p role="alert">{{ error() }}</p> }
 @if (issueError()) { <p role="alert">{{ issueError() }}</p> }
 @if (loading()) { <p role="status">در حال دریافت فهرست مدیران...</p> }
@@ -16,6 +16,9 @@
 <app-grid #grid [columns]="columns" [data]="list()" [enableActions]="true"
     (queryChange)="load($event)">
     <ng-template #HeaderActions>
+        @if (grantPages().has('system.admins.grant-audit')) {
+            <button mat-button type="button" routerLink="grant-audit" [disabled]="issuing() || !!reveal()">سوابق تغییر دسترسی</button>
+        }
         <button mat-button type="button" routerLink="create" [disabled]="loading() || !!error() || issuing() || !!reveal()">
             ایجاد مدیر
         </button>
