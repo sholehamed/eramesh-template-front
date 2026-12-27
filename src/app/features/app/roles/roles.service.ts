@@ -8,9 +8,11 @@ import { BffBrowserSessionService } from '../../../shared/services/bff-browser-s
 export interface RoleRow { id: string; name: string; description: string | null; isActive: boolean; isOwner: boolean; version: string; canModify?: boolean; }
 export interface RolePage { items: RoleRow[]; page: number; hasNext: boolean; totalCount: number; }
 export interface RoleWrite { name: string; description: string | null; }
-export interface RoleCapabilities { canViewRoles: boolean; canCreateRoles: boolean; canUpdateRoles: boolean; canChangeRoleState: boolean; }
-type Action = 'CREATE' | 'UPDATE' | 'CHANGE-STATE';
-const keys: Record<Action, keyof RoleCapabilities> = { CREATE: 'canCreateRoles', UPDATE: 'canUpdateRoles', 'CHANGE-STATE': 'canChangeRoleState' };
+export interface RoleCapabilities { canViewRoles: boolean; canCreateRoles: boolean; canUpdateRoles: boolean; canChangeRoleState: boolean; canAssignRolePermissions: boolean; }
+export interface RolePermissionItem { code: string; name: string; kind: 'PAGE' | 'ACTION'; route: string; registered: boolean; granted: boolean; }
+export interface RolePermissionMatrix { roleId: string; roleName: string; permissions: RolePermissionItem[]; version: string; canEdit: boolean; }
+type Action = 'CREATE' | 'UPDATE' | 'CHANGE-STATE' | 'ASSIGN-PERMISSIONS';
+const keys: Record<Action, keyof RoleCapabilities> = { CREATE: 'canCreateRoles', UPDATE: 'canUpdateRoles', 'CHANGE-STATE': 'canChangeRoleState', 'ASSIGN-PERMISSIONS': 'canAssignRolePermissions' };
 const route = '/dashboard/roles';
 const validId = (id: string) => typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) && id.length === 36 && id !== '00000000-0000-0000-0000-000000000000';
 const denied = () => new HttpErrorResponse({ status: 403 });
@@ -46,6 +48,37 @@ export class RolesService {
         throw new HttpErrorResponse({ status: 404 });
       return row;
     }));
+  }
+  permissionMatrix(id: string) {
+    if (!this.canRead() || !validId(id)) return throwError(denied);
+    return this.http.get<RolePermissionMatrix>(this.base + '/roles/' + encodeURIComponent(id) + '/permissions').pipe(map(matrix => {
+      if (!matrix || typeof matrix.roleId !== 'string' || matrix.roleId.toLowerCase() !== id.toLowerCase() ||
+          typeof matrix.roleName !== 'string' || typeof matrix.canEdit !== 'boolean' || !Array.isArray(matrix.permissions) ||
+          matrix.permissions.length === 0 || matrix.permissions.some(item => !item ||
+            typeof item.code !== 'string' || !item.code.startsWith('TENANT.') || typeof item.name !== 'string' ||
+            (item.kind !== 'PAGE' && item.kind !== 'ACTION') || typeof item.route !== 'string' ||
+            typeof item.registered !== 'boolean' || typeof item.granted !== 'boolean') ||
+          new Set(matrix.permissions.map(item => item.code)).size !== matrix.permissions.length)
+        throw new HttpErrorResponse({ status: 400 });
+      return matrix;
+    }));
+  }
+  canEditPermissions(matrix: RolePermissionMatrix | null, caps: RoleCapabilities | null): boolean {
+    return this.allows('ASSIGN-PERMISSIONS', caps) && this.editableMatrix(matrix);
+  }
+  private editableMatrix(matrix: RolePermissionMatrix | null): boolean {
+    return !!matrix && validId(matrix.roleId) && matrix.canEdit === true && versionValid(matrix.version) &&
+      Array.isArray(matrix.permissions) && matrix.permissions.length > 0 &&
+      matrix.permissions.every(item => item.registered === true) &&
+      new Set(matrix.permissions.map(item => item.code)).size === matrix.permissions.length;
+  }
+  replacePermissions(matrix: RolePermissionMatrix, codes: string[]) {
+    if (!this.editableMatrix(matrix) || !Array.isArray(codes) ||
+        new Set(codes).size !== codes.length || codes.some(code => !matrix.permissions.some(item => item.code === code)))
+      return throwError(denied);
+    const body = { expectedVersion: matrix.version, codes: [...codes] };
+    return this.mutate('ASSIGN-PERMISSIONS', () => this.http.put<{ version: string }>(
+      this.base + '/roles/' + encodeURIComponent(matrix.roleId) + '/permissions', body));
   }
   canTarget(row: RoleRow | null): boolean {
     return !!row && validId(row.id) && row.isOwner === false && row.canModify === true && versionValid(row.version);
