@@ -1,0 +1,14 @@
+<app-page-header />
+<p>سوابق ثبت‌شده تغییر نقش، گروه و مجوز؛ جستجو با شناسه کامل یا کد نوع/عملیات (مانند UserRole یا grant).</p>
+<button mat-button type="button" routerLink="/system/admins">بازگشت به مدیران</button>
+<button mat-button type="button" [disabled]="loading()" (click)="reload()">بازخوانی</button>
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (loading()) { <p role="status">در حال دریافت سوابق...</p> }
+<app-grid [columns]="columns" [data]="list()" [enableActions]="false"
+    [enableSelection]="false" [enableAddButton]="false" (queryChange)="load($event)">
+    <ng-template gridCellTemplate="occurredAtUtc" let-value="value">{{ dateLabel(value) }}</ng-template>
+    <ng-template gridCellTemplate="kind" let-value="value">{{ kindLabel(value) }}</ng-template>
+    <ng-template gridCellTemplate="action" let-value="value">{{ actionLabel(value) }}</ng-template>
+    <ng-template gridCellTemplate="previousGrant" let-value="value" let-row="row">{{ grantLabel(value, row.kind) }}</ng-template>
+    <ng-template gridCellTemplate="currentGrant" let-value="value" let-row="row">{{ grantLabel(value, row.kind) }}</ng-template>
+</app-grid>
