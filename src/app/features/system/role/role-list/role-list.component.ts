@@ -1,6 +1,5 @@
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { SystemUiAccessService } from '../../../../shared/services/system-ui-access.service';
-import { Component, inject, signal , DestroyRef, Input, OnInit } from '@angular/core';
+import { createSystemUiAccessState } from '../../../../shared/services/system-ui-access.service';
+import { Component, inject, signal , Input, OnInit } from '@angular/core';
 import { CellToggleComponent, GridCellTemplateDirective, GridColumn, GridComponent, GridHeaderFilterTemplateDirective, GridQuery, PagedList, PageHeaderComponent, TextFilterComponent } from '../../../../shared/components/grid-components';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -23,20 +22,11 @@ import { CustomizerSettingsService } from '../../../../shared/services/customize
 })
 export class RoleListComponent implements OnInit {
   @Input() access?: string;
-  private readonly uiAccess = inject(SystemUiAccessService);
-  private readonly destroyRef = inject(DestroyRef);
-  readonly canManagePermissions = signal(false);
-  ngOnInit(): void {
-    this.uiAccess.snapshot().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: snapshot => {
-        const entries = Array.isArray(snapshot?.entries) ? snapshot.entries : [];
-        this.canManagePermissions.set(['system.roles.permissions', 'system.roles.action.assign-permissions']
-          .every(key => entries.some(e => e.key === key && e.allowed === true)));
-      },
-      error: () => this.canManagePermissions.set(false),
-    });
+  readonly uiAccess = createSystemUiAccessState();
+  ngOnInit(): void { this.uiAccess.load(); }
+  canManagePermissions(): boolean {
+    return this.uiAccess.allows('system.roles.permissions', 'system.roles.action.assign-permissions');
   }
-
   themeService: CustomizerSettingsService = inject(CustomizerSettingsService);
   service:RolesService=inject(RolesService)
 
@@ -66,7 +56,8 @@ list = signal<PagedList | null>(null);
    modules=signal<any|null>([])
 
   
-changeState(id:string){
+changeState(id: string) {
+    if (!this.uiAccess.allows('system.roles.action.change-state')) return;
 this.service.changeState(id).subscribe({
   next:v=>{
     

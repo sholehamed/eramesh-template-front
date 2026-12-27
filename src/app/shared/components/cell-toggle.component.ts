@@ -21,6 +21,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
         [id]="id"
         [color]="color"
         [checked]="value"
+        [disabled]="disabled"
         [labelPosition]="labelPosition"
         (change)="onToggleChange($event.checked)">
         @if(check.checked){
@@ -46,6 +47,7 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 })
 export class CellToggleComponent {
   @Input() value:boolean=false
+  @Input() disabled = false;
   @Input() trueLabel: string = '';
   @Input() falseLabel: string = '';
   @Input() id: string = '';
@@ -58,7 +60,7 @@ export class CellToggleComponent {
 
 
   onToggleChange(checked: boolean): void {
-    this.toggleChanged.emit(checked);
+    if (!this.disabled) this.toggleChanged.emit(checked);
   }
 
   

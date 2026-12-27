@@ -14,9 +14,10 @@
   
 
 <ng-template [gridCellTemplate]="'isActive'" let-value="value" let-row="row">
-    <app-cell-toggle (toggleChanged)="changeState(row.id)"  [value]="value" ></app-cell-toggle>
+    <app-cell-toggle [disabled]="!(uiAccess.allows('system.groups.action.change-state'))" (toggleChanged)="changeState(row.id)"  [value]="value" ></app-cell-toggle>
 </ng-template>
  <ng-template #HeaderActions>
+          @if (uiAccess.allows('system.groups.create')) {
             <button
                     class="add-btn refined-add-btn"
                     type="button"
@@ -25,12 +26,14 @@
                     <i class="material-symbols-outlined">add</i>
                     جدید
                 </button>
+          }
         </ng-template>
         
 <ng-template #actionTemplate let-row>
         <button
             mat-button
             [matMenuTriggerFor]="actionMenu"
+            [disabled]="!((uiAccess.allows('system.groups.edit')) || canManageMembers() || canManageRoles())"
             class="dot-menu p-0 d-inline-block border-radius-0"
         >
             <i class="ri-more-fill"></i>
@@ -43,8 +46,9 @@
             @if (canManageMembers()) {
                 <button mat-menu-item [routerLink]="row.id+'/members'" type="button">مدیریت اعضای گروه</button>
             }
-            <button mat-menu-item [routerLink]="row.id+'/edit'" type="button">ویرایش</button>
-            <button mat-menu-item type="button">حذف</button>
+            @if (uiAccess.allows('system.groups.edit')) {
+                <button mat-menu-item [routerLink]="row.id+'/edit'" type="button">ویرایش</button>
+            }
         </mat-menu>
     </ng-template>
 </app-grid>
