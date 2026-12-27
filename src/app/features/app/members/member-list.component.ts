@@ -2,15 +2,16 @@ import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { EMPTY, filter, finalize, switchMap, Subscription, timer } from 'rxjs';
 import { ConfirmDialogComponent, GridColumn, GridComponent, GridQuery, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
-import { InitialPassword, MemberCapabilities, MemberRow, MembersService } from './members.service';
+import { MemberCapabilities, MemberRow, MembersService } from './members.service';
+import { MemberSecret, toMemberSecret } from './member-secret';
+import { MemberSecretComponent } from './member-secret.component';
 
 @Component({
   selector: 'app-workspace-member-list',
-  imports: [GridComponent, PageHeaderComponent, RouterLink, MatButtonModule, MatCardModule, MatDialogModule],
+  imports: [GridComponent, PageHeaderComponent, RouterLink, MatButtonModule, MatDialogModule, MemberSecretComponent],
   templateUrl: './member-list.component.html',
 })
 export class MemberListComponent implements OnInit {
@@ -26,7 +27,7 @@ export class MemberListComponent implements OnInit {
   readonly error = signal('');
   readonly operationError = signal('');
   readonly notice = signal('');
-  readonly secret = signal<(InitialPassword & { userName: string; expiryLabel: string }) | null>(null);
+  readonly secret = signal<MemberSecret | null>(null);
   readonly columns: GridColumn[] = [
     { key: 'userName', label: 'نام کاربری', type: 'text' },
     { key: 'firstName', label: 'نام', type: 'text' },
@@ -101,16 +102,14 @@ export class MemberListComponent implements OnInit {
       switchMap(() => this.canIssue(row) ? this.service.issue(row.id) : EMPTY),
       takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false))).subscribe({
       next: result => {
-        const expires = Date.parse(result?.expiresAtUtc ?? '');
-        if (!/^(?:[ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789]{6}-){3}[ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789]{6}$/.test(result?.temporaryPassword ?? '') ||
-            result.temporaryPassword.length !== 27 || !Number.isFinite(expires) || expires <= Date.now() ||
-            expires - Date.now() > 61 * 60 * 1000) {
+        const secret = toMemberSecret(result, row.userName);
+        if (!secret) {
           this.operationError.set('پاسخ رمز موقت معتبر نیست؛ صدور خودکار مجدد انجام نشد.');
           return;
         }
-        this.secret.set({ temporaryPassword: result.temporaryPassword, expiresAtUtc: result.expiresAtUtc,
-          userName: row.userName, expiryLabel: new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: 'short' }).format(expires) });
-        this.expiry = timer(expires - Date.now()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.dismissSecret());
+        this.secret.set(secret);
+        this.expiry = timer(Math.max(0, Date.parse(secret.expiresAtUtc) - Date.now()))
+          .pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.dismissSecret());
       },
       error: err => this.operationError.set(this.failure(err.status)),
     });
