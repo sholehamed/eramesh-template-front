@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { systemUiAccessGuard } from '../../shared/guards/system-ui-access.guard';
 import { PanelLayoutComponent } from '../../shared/layouts/dashboard-layout/panel-layout.component';
 import { SignInComponent } from '../../shared/pages/auth/sign-in/sign-in.component';
 
@@ -72,9 +73,10 @@ export default [
       },
       {
         path: 'menu-management',
+        canActivate: [systemUiAccessGuard],
         loadComponent: () =>
           import('./menu-management/menu-management.component').then((x) => x.MenuManagementPage),
-        data: { breadcrumb: 'مدیریت منو' },
+        data: { breadcrumb: 'مدیریت منو', uiKeys: ['system.menu-management'] },
       },
     ],
   },

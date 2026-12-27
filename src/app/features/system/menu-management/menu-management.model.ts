@@ -1,9 +1,3 @@
-export interface MenuCategoryReorderCommand {
-  items: {
-    id: string;
-    order: number;
-  }[];
-}
 export interface MenuReorderCommand {
   categoryId: string;
   items: MenuOrderItem[];

@@ -1,5 +1,6 @@
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, inject, signal } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -36,18 +37,21 @@ export type MenuDrawerMode = 'create-root' | 'create-child' | 'edit' | null;
 })
 export class MenuEditorDrawerComponent implements OnChanges,OnInit {
   ngOnInit(): void {
-this.searchPermission()
+this.searchPermission();
+    this.setupUrlMutualExclusion();
   }
   private readonly fb = inject(FormBuilder);
   private _permissionService=inject(PermissionsService)
   @Input({ required: true }) mode: MenuDrawerMode = null;
+  @Input() busy = false;
+  private readonly destroyRef = inject(DestroyRef);
   @Input() category: MenuCategoryDto | null = null;
   @Input() menu: MenuDto | null = null;
   @Output() saved = new EventEmitter<MenuCreateCommand>();
   @Output() cancelled = new EventEmitter<void>();
   permissions=signal<any|null>([])
 searchPermission(text?:string){
-this._permissionService.getLookup(text).subscribe({
+this._permissionService.getLookup(text).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next:x=>{this.permissions.set(x)}
     })
   }
@@ -55,8 +59,8 @@ this._permissionService.getLookup(text).subscribe({
     categoryId: this.fb.nonNullable.control('', [Validators.required]),
     parentId: this.fb.control<string | null>(null),
     title: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(200)]),
-    icon: this.fb.control<string | null>(null),
-    order: this.fb.nonNullable.control(1, [Validators.required, Validators.min(1)]),
+    icon: this.fb.control<string | null>(null, [Validators.maxLength(50)]),
+    order: this.fb.nonNullable.control(1, [Validators.required, Validators.min(0), Validators.max(32767), Validators.pattern(/^\d+$/)]),
     route: this.fb.control<string | null>(null),
     externalUrl: this.fb.control<string | null>(null),
     permissionId: this.fb.control<string | null>(null),
@@ -67,7 +71,7 @@ this._permissionService.getLookup(text).subscribe({
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['mode'] || changes['category'] || changes['menu']) {
       this.patchForm();
-      this.setupUrlMutualExclusion();
+
     }
   }
 
@@ -98,13 +102,13 @@ this._permissionService.getLookup(text).subscribe({
     const routeCtrl = this.form.controls.route;
     const externalUrlCtrl = this.form.controls.externalUrl;
 
-    routeCtrl.valueChanges.subscribe(route => {
+    routeCtrl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(route => {
       if (route && externalUrlCtrl.value) {
         externalUrlCtrl.setValue(null, { emitEvent: false });
       }
     });
 
-    externalUrlCtrl.valueChanges.subscribe(url => {
+    externalUrlCtrl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(url => {
       if (url && routeCtrl.value) {
         routeCtrl.setValue(null, { emitEvent: false });
       }
@@ -121,15 +125,16 @@ this._permissionService.getLookup(text).subscribe({
   }
 
   submit(): void {
+    if (this.busy) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     const rawValue = this.form.getRawValue();
-    this.saved.emit(rawValue as MenuCreateCommand);
+    this.saved.emit({ ...rawValue, order: Number(rawValue.order) } as MenuCreateCommand);
   }
 
   close(): void {
-    this.cancelled.emit();
+    if (!this.busy) this.cancelled.emit();
   }
 }

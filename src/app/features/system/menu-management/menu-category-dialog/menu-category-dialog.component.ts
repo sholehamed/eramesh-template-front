@@ -1,47 +1,28 @@
-import { Component, Inject, inject, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { finalize, Observable } from 'rxjs';
+import { CustomInputComponent, CustomToggleComponent } from '../../../../shared/components/form-components';
 import { MenuApiService } from '../menu-management.service';
 import { MenuCategoryDto } from '../menu-management.model';
-
 
 @Component({
   selector: 'app-menu-category-dialog',
   standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatSlideToggleModule
-  ],
+  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, CustomInputComponent, CustomToggleComponent],
   template: `
-    <h2 mat-dialog-title>{{ data! ? 'ویرایش دسته‌بندی' : 'دسته‌بندی جدید' }}</h2>
+    <h2 mat-dialog-title>{{ data ? 'ویرایش دسته‌بندی' : 'دسته‌بندی جدید' }}</h2>
     <mat-dialog-content [formGroup]="form">
-      <div style="display: flex; flex-direction: column; gap: 16px; margin-top: 8px;">
-        <mat-form-field appearance="outline">
-          <mat-label>عنوان دسته‌بندی</mat-label>
-          <input matInput formControlName="title" />
-        </mat-form-field>
-
-        <mat-form-field appearance="outline">
-          <mat-label>ترتیب نمایش</mat-label>
-          <input matInput type="number" formControlName="order" />
-        </mat-form-field>
-
-        <mat-slide-toggle formControlName="isActive">فعال</mat-slide-toggle>
-      </div>
+      @if (error()) { <p role="alert">{{ error() }}</p> }
+      <app-custom-input controlName="title" label="عنوان دسته‌بندی" [validationErrors]="[{type:'required',message:'عنوان الزامی است'},{type:'maxlength',message:'عنوان بیش از حد طولانی است'},{type:'pattern',message:'عنوان معتبر وارد کنید'}]" />
+      <app-custom-input controlName="order" type="number" label="ترتیب نمایش" [validationErrors]="[{type:'min',message:'ترتیب معتبر نیست'},{type:'max',message:'ترتیب بیش از حد مجاز است'},{type:'pattern',message:'عدد صحیح وارد کنید'}]" />
+      <app-custom-toggle controlName="isActive" label="فعال" />
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button (click)="cancel()">انصراف</button>
-      <button mat-flat-button color="primary" [disabled]="form.invalid" (click)="save()">ذخیره</button>
+      <button mat-button type="button" [disabled]="busy()" (click)="cancel()">انصراف</button>
+      <button mat-flat-button type="button" color="primary" [disabled]="form.invalid || busy()" (click)="save()">ذخیره</button>
     </mat-dialog-actions>
   `
 })
@@ -49,35 +30,32 @@ export class MenuCategoryDialogComponent {
   private readonly fb = inject(FormBuilder);
   private readonly api = inject(MenuApiService);
   private readonly dialogRef = inject(MatDialogRef<MenuCategoryDialogComponent>);
-   data=signal<MenuCategoryDto|undefined>(undefined )
-  constructor(@Inject(MAT_DIALOG_DATA)  data: MenuCategoryDto | null) {
-    this.data
-  }
-  form = this.fb.group({
-    title: [this.data()?.title ?? '', [Validators.required, Validators.maxLength(150)]],
-    order: [this.data()?.order ?? 1, [Validators.required, Validators.min(1)]],
-    isActive: [this.data()?.isActive ?? true]
+  private readonly destroyRef = inject(DestroyRef);
+  readonly data = inject<MenuCategoryDto | null>(MAT_DIALOG_DATA);
+  readonly busy = signal(false);
+  readonly error = signal('');
+  readonly form = this.fb.nonNullable.group({
+    title: [this.data?.title ?? '', [Validators.required, Validators.maxLength(150), Validators.pattern(/\S/)]],
+    order: [this.data?.order ?? 1, [Validators.required, Validators.min(0), Validators.max(32767), Validators.pattern(/^\d+$/)]],
+    isActive: [this.data?.isActive ?? true],
   });
 
-
-  save() {
-    if (this.form.invalid) return;
-
-    const val = this.form.value;
-    const payload = {
-      title: val.title!,
-      order: Number(val.order),
-      isActive: !!val.isActive
-    };
-
-    if (this.data) {
-      this.api.updateCategory(this.data()!.id, payload).subscribe(() => this.dialogRef.close(true));
-    } else {
-      this.api.createCategory(payload).subscribe(() => this.dialogRef.close(true));
-    }
+  save(): void {
+    this.form.markAllAsTouched();
+    if (this.form.invalid || this.busy()) return;
+    this.error.set('');
+    this.busy.set(true);
+    this.dialogRef.disableClose = true;
+    const payload = { ...this.form.getRawValue(), title: this.form.controls.title.value.trim(), order: Number(this.form.controls.order.value) };
+    const request: Observable<unknown> = this.data ? this.api.updateCategory(this.data.id, payload) : this.api.createCategory(payload);
+    request.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
+      this.busy.set(false);
+      this.dialogRef.disableClose = false;
+    })).subscribe({
+      next: () => this.dialogRef.close(true),
+      error: () => this.error.set('ذخیره دسته‌بندی تأیید نشد.'),
+    });
   }
 
-  cancel() {
-    this.dialogRef.close(false);
-  }
+  cancel(): void { if (!this.busy()) this.dialogRef.close(false); }
 }
