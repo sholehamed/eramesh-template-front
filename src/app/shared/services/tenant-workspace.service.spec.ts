@@ -51,7 +51,7 @@ describe('TenantWorkspaceService', () => {
     expect(service.summary()).toBeNull();
     reply();
     expect(service.summary()?.tenant.id).toBe(tenantId);
-    expect(service.navigation()[0].items.map(item => item.route)).toEqual(['/dashboard', '/dashboard/branches']);
+    expect(service.navigation()[0].items.map(item => item.route)).toEqual(['/dashboard', '/dashboard/members', '/dashboard/branches']);
     expect(service.allows('TENANT.MEMBERS.READ')).toBe(true);
     expect(service.allows('TENANT.MEMBERS.CREATE')).toBe(false);
     expect(service.allows('unknown')).toBe(false);

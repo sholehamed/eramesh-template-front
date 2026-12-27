@@ -1,0 +1,27 @@
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p><button mat-button type="button" (click)="loadPage(1)">تلاش مجدد</button> }
+@if (operationError()) { <p role="alert">{{ operationError() }}</p> }
+@if (notice()) { <p role="status">{{ notice() }}</p> }
+@if (loading()) { <p role="status">در حال دریافت اعضا...</p> }
+@if (secret(); as value) {
+  <mat-card class="mb-25 border-radius"><mat-card-content>
+    <p>رمز موقت حساب {{ value.userName }} — فقط یک بار قابل مشاهده است.</p>
+    <p dir="ltr"><code>{{ value.temporaryPassword }}</code></p>
+    <p>اعتبار تا {{ value.expiryLabel }}. رمز را به صورت امن به صاحب حساب تحویل دهید.</p>
+    <button mat-flat-button type="button" (click)="dismissSecret()">بستن و پاک کردن رمز</button>
+  </mat-card-content></mat-card>
+}
+@if (service.allows('CREATE', caps())) {
+  <button mat-flat-button routerLink="/dashboard/members/create" [disabled]="loading() || busy() || !!secret()">ایجاد عضو</button>
+}
+@if (list(); as data) {
+  @if (!secret()) {
+    <app-grid title="اعضای مستأجر" [columns]="columns" [data]="data" [autoLoad]="false" [enableSearch]="false"
+      [enableAddButton]="false" [enableActions]="true" [pageSize]="20" [pageSizeOptions]="[20]" (queryChange)="load($event)">
+      <ng-template #actionTemplate let-row>
+        @if (canInvite(row)) { <button mat-button type="button" [disabled]="loading() || busy()" (click)="invite(row)">دعوت ایمیلی</button> }
+        @if (canIssue(row)) { <button mat-button type="button" [disabled]="loading() || busy()" (click)="issue(row)">صدور رمز موقت</button> }
+      </ng-template>
+    </app-grid>
+  }
+}
