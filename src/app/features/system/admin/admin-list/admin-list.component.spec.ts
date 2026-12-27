@@ -16,16 +16,22 @@ describe('System credential issuance UI', () => {
     response = new Subject<InitialPassword>();
     calls = [];
     confirmed = true;
+    const dialog = { open: () => ({ afterClosed: () => of(confirmed) }) };
     await TestBed.configureTestingModule({
       imports: [AdminListComponent],
       providers: [
         provideRouter([]),
-        { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(confirmed) }) } },
         { provide: TokenStorageService, useValue: { getUserSub: () => 'self' } },
         { provide: AdminsService, useValue: { issueInitialPassword: (id: string) => { calls.push(id); return response; } } },
       ],
+    }).overrideComponent(AdminListComponent, {
+      // MatDialogModule provides its own service in the standalone injector.
+      // Override at the component boundary so the real dialog is never invoked
+      // by this isolated confirmation/state unit test.
+      add: { providers: [{ provide: MatDialog, useValue: dialog }] },
     }).compileComponents();
     fixture = TestBed.createComponent(AdminListComponent);
+    expect(fixture.debugElement.injector.get(MatDialog).open).toBe(dialog.open);
   });
 
   it('requires confirmation, prevents active/self and duplicate submissions, and clears the one-time reveal', () => {
@@ -48,7 +54,7 @@ describe('System credential issuance UI', () => {
     expect(component.reveal()).toBeNull();
   });
 
-  it('does not reveal malformed data or retry an uncertain call', () => {
+  it('does not reveal malformed data', () => {
     const component = fixture.componentInstance;
     component.issue(row);
     response.next({ temporaryPassword: 'bad', expiresAtUtc: new Date(Date.now() + 60_000).toISOString() });
@@ -56,5 +62,14 @@ describe('System credential issuance UI', () => {
     expect(component.reveal()).toBeNull();
     expect(component.issueError()).toBeTruthy();
     expect(calls.length).toBe(1);
+  });
+  it('does not retry or reveal a secret following a failed issuance request', () => {
+    const component = fixture.componentInstance;
+    component.issue(row);
+    response.error({ status: 503 });
+    expect(component.reveal()).toBeNull();
+    expect(component.issueError()).toBeTruthy();
+    expect(component.issuing()).toBe(false);
+    expect(calls).toEqual(['target']);
   });
 });
