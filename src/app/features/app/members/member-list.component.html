@@ -15,6 +15,7 @@
     <app-grid title="اعضای مستأجر" [columns]="columns" [data]="data" [autoLoad]="false" [enableSearch]="false"
       [enableAddButton]="false" [enableActions]="true" [pageSize]="20" [pageSizeOptions]="[20]" (queryChange)="load($event)">
       <ng-template #actionTemplate let-row>
+        @if (row.canUpdate === true && service.allows('UPDATE', caps())) { <button mat-button [routerLink]="['/dashboard/members', row.id, 'edit']" [disabled]="loading() || busy()">ویرایش مشخصات</button> }
         @if (service.canReadRoles()) { <button mat-button [routerLink]="['/dashboard/members', row.id, 'roles']" [disabled]="loading() || busy()">نقش‌ها</button> }
         @if (service.canViewEffectivePermissions(caps())) { <button mat-button [routerLink]="['/dashboard/members', row.id, 'effective-permissions']" [disabled]="loading() || busy()">دسترسی مؤثر</button> }
         @if (service.canViewAudit(caps())) { <button mat-button [routerLink]="['/dashboard/members', row.id, 'audit']" [disabled]="loading() || busy()">سوابق عضو</button> }
