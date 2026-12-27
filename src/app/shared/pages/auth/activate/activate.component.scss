@@ -1,0 +1,30 @@
+.activation-area {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: clamp(16px, 4vw, 40px);
+  background: var(--bodyBgColor);
+  color: var(--bodyColor);
+}
+
+.activation-card {
+  width: min(100%, 480px);
+  min-width: 0;
+  background: var(--cardBgColor);
+  color: var(--headingColor);
+  border: 1px solid var(--borderColor);
+}
+
+mat-card-content {
+  padding-block-start: 20px;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+mat-spinner {
+  margin-block: 16px;
+}

@@ -1,0 +1,43 @@
+<main class="activation-area" [class.dark-theme]="theme.isDarkTheme()" [attr.dir]="theme.isRTLEnabledTheme() ? 'rtl' : 'ltr'">
+  <mat-card class="activation-card">
+    <mat-card-header>
+      <mat-card-title>فعال‌سازی حساب کاربری</mat-card-title>
+      @if (tenantName()) {
+        <mat-card-subtitle>{{ tenantName() }}</mat-card-subtitle>
+      }
+    </mat-card-header>
+    <mat-card-content>
+      @if (status() === 'resolving') {
+        <mat-spinner diameter="32" aria-label="در حال شناسایی فضای کاری" />
+        <p role="status">در حال شناسایی فضای کاری...</p>
+      } @else if (status() === 'activated') {
+        <p role="status">حساب شما فعال شد. اکنون می‌توانید وارد شوید.</p>
+        <a mat-flat-button routerLink="/auth/login">ورود به حساب کاربری</a>
+      } @else if (status() === 'invalid' || status() === 'unavailable') {
+        <p role="alert">{{ message() }}</p>
+        @if (status() === 'unavailable') {
+          <button mat-flat-button type="button" (click)="resolveHost()">تلاش مجدد</button>
+        }
+        <a mat-button routerLink="/auth/login">بازگشت به ورود</a>
+      } @else {
+        <p>رمز عبور جدید خود را تعیین کنید.</p>
+        <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="status() === 'submitting'">
+          <app-custom-input controlName="password" label="رمز عبور جدید" type="password"
+            autocomplete="new-password" [validationErrors]="passwordErrors"/>
+          <app-custom-input controlName="confirmPassword" label="تکرار رمز عبور" type="password"
+            autocomplete="new-password" [validationErrors]="confirmationErrors"/>
+          @if (form.hasError('mismatch') && form.controls.confirmPassword.touched) {
+            <p role="alert" class="text-danger">رمز عبور و تکرار آن یکسان نیستند.</p>
+          }
+          @if (message()) {
+            <p role="alert">{{ message() }}</p>
+          }
+          <button mat-flat-button type="submit" [disabled]="status() === 'submitting'">
+            {{ status() === 'submitting' ? 'در حال فعال‌سازی...' : 'فعال‌سازی حساب' }}
+          </button>
+          <a mat-button routerLink="/auth/login">بازگشت به ورود</a>
+        </form>
+      }
+    </mat-card-content>
+  </mat-card>
+</main>
