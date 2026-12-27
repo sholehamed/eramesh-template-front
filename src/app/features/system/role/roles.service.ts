@@ -19,10 +19,11 @@ export class RolesService extends BaseService {
 
   updateRolePermissions(
     roleId: string,
-    permissionIds: string[]
+    permissionIds: string[],
+    expectedCurrentPermissionIds?: string[]
   ): Observable<void> {
     const request: UpdateRolePermissionsRequest = {
-      permissionIds
+      permissionIds, expectedCurrentPermissionIds
     };
 
     return this.http.put<void>(
@@ -37,15 +38,15 @@ export class RolesService extends BaseService {
   }> {
     return this.getRolePermissionTree(roleId).pipe(
       map(response => ({
-        nodes: this.buildTree(response.modules),
+        nodes: this.buildTree(response.modules, response.uncategorizedPermissions ?? []),
         selectedPermissionIds: response.selectedPermissionIds
       }))
     );
   }
 
-  private buildTree(modules: ModulePermissionDto[]): RolePermissionTreeNode[] {
+  private buildTree(modules: ModulePermissionDto[], uncategorized: PermissionDto[]): RolePermissionTreeNode[] {
     
-    return [...modules]
+    const nodes: RolePermissionTreeNode[] = [...modules]
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .map(module => ({
         id: module.id,
@@ -75,11 +76,18 @@ export class RolesService extends BaseService {
               }))
           }))
       }));
+    if (uncategorized.length) nodes.push({
+      id: 'uncategorized', type: 'module', code: '', title: 'مجوزهای بدون دسته‌بندی', isActive: true,
+      children: uncategorized.map(permission => ({ id: permission.id, type: 'permission',
+        code: permission.code, title: permission.name, description: permission.description, isActive: permission.isActive }))
+    });
+    return nodes;
   }
 }
 
 export interface RolePermissionTreeResponse {
   modules: ModulePermissionDto[];
+  uncategorizedPermissions?: PermissionDto[];
   selectedPermissionIds: string[];
 }
 
@@ -115,6 +123,7 @@ export interface PermissionDto {
 
 export interface UpdateRolePermissionsRequest {
   permissionIds: string[];
+  expectedCurrentPermissionIds?: string[];
 }
 
 export type RolePermissionNodeType = 'module' | 'resource' | 'permission';
