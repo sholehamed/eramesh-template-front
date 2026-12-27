@@ -1,5 +1,6 @@
+import { createSystemUiAccessState } from '../../../../shared/services/system-ui-access.service';
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, Input, OnInit } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -27,7 +28,16 @@ import { CellToggleComponent, PageHeaderComponent } from '../../../../shared/com
   templateUrl: './module-list.component.html',
   styleUrl: './module-list.component.scss',
 })
-export class ModuleListComponent {
+export class ModuleListComponent implements OnInit {
+  @Input() access?: string;
+  readonly uiAccess = createSystemUiAccessState();
+  ngOnInit(): void { this.uiAccess.load(); }
+  canEditPage(kind: 'create' | 'edit'): boolean {
+    return this.uiAccess.allows('system.modules.' + kind);
+  }
+  canChangeState(): boolean {
+    return this.uiAccess.allows('system.modules.action.change-state');
+  }
 
   themeService: CustomizerSettingsService = inject(CustomizerSettingsService);
   service: ModulesService = inject(ModulesService);
@@ -61,6 +71,7 @@ list = signal<PagedList | null>(null);
     },
   ];
 changeState(id:string){
+    if (!this.canChangeState()) return;
 this.service.changeState(id).subscribe({
   next:v=>{
     
