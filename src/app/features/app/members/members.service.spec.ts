@@ -5,21 +5,21 @@ import { of } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { BffBrowserSessionService } from '../../../shared/services/bff-browser-session.service';
 import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
-import { MemberRoleMatrix, MembersService, MemberWrite } from './members.service';
+import { EffectivePermissionReport, MemberRoleMatrix, MembersService, MemberWrite } from './members.service';
 
 describe('MembersService', () => {
   const base = environment.apiUrl + '/tenant/workspace';
   const id = 'c0d0e0f0-1234-4321-aaaa-123456789abc';
   const actor = 'a0b0c0d0-1234-4321-aaaa-123456789abc';
-  const caps = { canViewMembers: true, canCreateMembers: true, canInviteMembers: true, canIssueTemporaryPassword: true, canViewRoles: true, canAssignMemberRoles: true };
+  const caps = { canViewMembers: true, canCreateMembers: true, canInviteMembers: true, canIssueTemporaryPassword: true, canViewRoles: true, canAssignMemberRoles: true, canViewGroups: true, canViewMemberEffectivePermissions: true };
   const body: MemberWrite = { userName: ' staff ', firstName: ' A ', lastName: ' B ', email: ' ' };
-  let service: MembersService, http: HttpTestingController, csrf: number, allowed: boolean, afterRefresh: boolean, rolesPage: boolean, assignmentAction: boolean;
+  let service: MembersService, http: HttpTestingController, csrf: number, allowed: boolean, afterRefresh: boolean, rolesPage: boolean, groupsPage: boolean, assignmentAction: boolean;
   beforeEach(() => {
     csrf = 0;
-    allowed = afterRefresh = rolesPage = assignmentAction = true;
+    allowed = afterRefresh = rolesPage = groupsPage = assignmentAction = true;
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
       { provide: TenantWorkspaceService, useValue: { session: () => ({ user: { id: actor }, context: { tenantId: 'tenant' } }),
-        allows: (key: string) => allowed && (key !== 'TENANT.ROLES.READ' || rolesPage) &&
+        allows: (key: string) => allowed && (key !== 'TENANT.ROLES.READ' || rolesPage) && (key !== 'TENANT.GROUPS.READ' || groupsPage) &&
           (key !== 'TENANT.MEMBERS.ASSIGN-ROLES' || assignmentAction), load: () => { allowed = afterRefresh; return of(undefined); } } },
       { provide: BffBrowserSessionService, useValue: { csrf: () => { csrf++; return of(undefined); } } },
     ] });
@@ -131,5 +131,45 @@ describe('MembersService', () => {
     expect(status).toBe(403);
     http.expectNone(() => true);
     expect(csrf).toBe(0);
+  });
+  const effective: EffectivePermissionReport = { userId: id, userName: 'member', userActive: true, isOwner: false, items: [
+    { code: 'TENANT.MEMBERS.READ', name: 'Members', kind: 'PAGE', route: '/dashboard/members', registered: true,
+      allowed: false, decision: 'direct_deny', moreSources: false,
+      sources: [{ kind: 'direct_deny' }, { kind: 'role', roleId: activeRole, roleName: 'Staff' }] },
+  ] };
+  it('reads the exact report without a write or recomputing the effective decision', () => {
+    service.effectivePermissions(id, caps).subscribe(report => {
+      expect(report.items[0].allowed).toBe(false);
+      expect(report.items[0].sources.length).toBe(2);
+    });
+    const req = http.expectOne(base + '/members/' + id + '/effective-permissions');
+    expect(req.request.method).toBe('GET');
+    expect(req.request.params.keys()).toEqual([]);
+    req.flush(effective);
+    expect(csrf).toBe(0);
+  });
+  it('requires all three PAGEs plus the owner-only server capability', () => {
+    let status = 0;
+    const reject = (c: typeof caps) => service.effectivePermissions(id, c).subscribe({ error: err => status = err.status });
+    reject({ ...caps, canViewMemberEffectivePermissions: false });
+    expect(status).toBe(403);
+    groupsPage = false;
+    reject(caps);
+    expect(status).toBe(403);
+    groupsPage = true;
+    rolesPage = false;
+    reject(caps);
+    expect(status).toBe(403);
+    http.expectNone(() => true);
+  });
+  it('rejects mismatched target, duplicate permission and malformed source', () => {
+    const endpoint = base + '/members/' + id + '/effective-permissions';
+    let status = 0;
+    for (const bad of [{ ...effective, userId: actor }, { ...effective, items: [effective.items[0], effective.items[0]] },
+      { ...effective, items: [{ ...effective.items[0], sources: [{ kind: 'group_role', roleId: activeRole }] }] }]) {
+      service.effectivePermissions(id, caps).subscribe({ error: err => status = err.status });
+      http.expectOne(endpoint).flush(bad);
+      expect(status).toBe(400);
+    }
   });
 });
