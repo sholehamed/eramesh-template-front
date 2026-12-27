@@ -1,5 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
@@ -25,7 +25,15 @@ describe('MenuCategoryDialogComponent', () => {
     await fixture.whenStable();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  it('creates a new category and does not attempt update for null dialog data', () => {
+    component.form.setValue({ title: 'New', order: 1, isActive: true });
+    component.save();
+    component.save();
+    const http = TestBed.inject(HttpTestingController);
+    const req = http.expectOne(r => r.url.endsWith('/system/MenuCategories'));
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ title: 'New', order: 1, isActive: true });
+    req.flush('fixture');
+    http.verify();
   });
 });

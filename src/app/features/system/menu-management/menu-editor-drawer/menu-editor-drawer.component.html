@@ -8,7 +8,7 @@
       </div>
     </div>
 
-    <button mat-icon-button (click)="close()">
+    <button mat-icon-button [disabled]="busy" (click)="close()">
       <mat-icon>close</mat-icon>
     </button>
   </div>
@@ -20,7 +20,7 @@
         <app-custom-input controlName="title" [validationErrors]="[{type:'required',message:'عنوان الزامی است'}]" label="عنوان"/>
         <app-custom-input controlName="icon" placeholder="مثلاً home, settings, dashboard" label="آیکون"/>
         <app-custom-input [validationErrors]="[{type:'min',message:'ترتیب باید بزرگتر از صفر باشد'}]" type="number" controlName="order"  label="ترتیب"/>
-        <app-custom-select [validationErrors]="[{type:'required',message:'مجوز  الزامی میباشد'}]" [searchable]="true" (searchChanged)="searchPermission($event)" placeholder="منبع" [autoSelectFirst]="true"  [options]="permissions()" controlName="permissionId" label="مجوز"></app-custom-select>
+        <app-custom-select [validationErrors]="[{type:'required',message:'مجوز  الزامی میباشد'}]" [searchable]="true" (searchChanged)="searchPermission($event)" placeholder="منبع" [autoSelectFirst]="false"  [options]="permissions()" controlName="permissionId" label="مجوز"></app-custom-select>
         <app-custom-input  controlName="route" placeholder="/admin/users"  label="مسیر"/>
         <app-custom-input  controlName="externalUrl" class="full-width" placeholder="/admin/users" placeholder="https://example.com"  label="لینک خارجی"/>
     </div>
@@ -34,7 +34,7 @@
 
     <div class="drawer-footer">
       <button mat-button type="button" (click)="close()">انصراف</button>
-      <button mat-flat-button color="primary" type="submit">
+      <button mat-flat-button color="primary" type="submit" [disabled]="busy || form.invalid">
         ذخیره
       </button>
     </div>

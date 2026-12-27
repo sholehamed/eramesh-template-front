@@ -1,5 +1,5 @@
 import { inject, Injectable } from "@angular/core";
-import { MenuCategoryCreateCommand, MenuCategoryDto, MenuCategoryReorderCommand, MenuCreateCommand, MenuDto, MenuReorderCommand } from "./menu-management.model";
+import { MenuCategoryCreateCommand, MenuCategoryDto, MenuCreateCommand, MenuDto, MenuReorderCommand } from "./menu-management.model";
 import { HttpClient } from "@angular/common/http";
 import { environment } from "../../../../environments/environment";
 
@@ -16,12 +16,9 @@ export class MenuApiService {
   }
 
   updateCategory(id: string, command: Partial<MenuCategoryCreateCommand>) {
-    return this.http.put<void>(environment.apiUrl+`/system/MenuCategories/${id}`, command);
+    return this.http.put<void>(environment.apiUrl+'/system/MenuCategories', { ...command, id });
   }
 
-  reorderCategories(command: MenuCategoryReorderCommand) {
-    return this.http.put<void>(environment.apiUrl+'/system/MenuCategories/reorder', command);
-  }
 
   getMenusByCategory(categoryId: string) {
     return this.http.get<MenuDto[]>(environment.apiUrl+`/system/MenuCategories/${categoryId}/menus`);

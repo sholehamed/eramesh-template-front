@@ -1,4 +1,7 @@
-<mat-sidenav-container class="menu-shell bg-white" dir="rtl">
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (loading() || treeLoading()) { <p role="status">در حال دریافت اطلاعات منو...</p> }
+<mat-sidenav-container class="menu-shell bg-white">
   <mat-sidenav mode="side" opened class="category-panel">
     <div class="panel-header">
       <div>
@@ -6,29 +9,24 @@
         <span>مدیریت گروه‌های اصلی ناوبری</span>
       </div>
 
-      <button mat-icon-button color="primary" matTooltip="افزودن دسته‌بندی" (click)="openCategoryDialog()">
+      <button mat-icon-button color="primary" [disabled]="!allows('create') || busy()" matTooltip="افزودن دسته‌بندی" (click)="openCategoryDialog()">
         <mat-icon>add</mat-icon>
       </button>
     </div>
 
     <div
-      cdkDropList
-      [cdkDropListData]="categories()"
       class="category-list"
-      (cdkDropListDropped)="dropCategory($event)"
     >
       <div
-        cdkDrag
         class="category-item"
         *ngFor="let category of categories()"
         [class.active]="selectedCategory()?.id === category.id"
         (click)="selectCategory(category)"
       >
-        <mat-icon cdkDragHandle class="drag-handle">drag_indicator</mat-icon>
         <span class="category-title">{{ category.title }}</span>
         
         <div class="category-actions">
-          <button mat-icon-button (click)="openCategoryDialog(category); $event.stopPropagation()">
+          <button mat-icon-button [disabled]="!allows('update') || busy()" (click)="openCategoryDialog(category); $event.stopPropagation()">
             <mat-icon class="edit-cat-btn">edit</mat-icon>
           </button>
           <mat-icon class="state-icon" [class.inactive]="!category.isActive">
@@ -51,7 +49,7 @@
       <button
         mat-flat-button
         color="primary"
-        [disabled]="!selectedCategory()"
+        [disabled]="!selectedCategory() || !allows('create') || busy() || treeLoading() || !treeValid()"
         (click)="createRootMenu()"
       >
         <mat-icon>add</mat-icon>
@@ -62,6 +60,7 @@
     <section class="tree-surface">
       <div
         cdkDropList
+        [cdkDropListDisabled]="!canReorder()"
         class="menu-tree-drop-list"
         (cdkDropListDropped)="dropMenu($event)"
       >
@@ -74,6 +73,7 @@
             *matTreeNodeDef="let node"
             matTreeNodePadding
             cdkDrag
+            [cdkDragDisabled]="!canReorder()"
             class="menu-node"
             [style.padding-right.px]="node.level * 24"
           >
@@ -87,6 +87,7 @@
             *matTreeNodeDef="let node; when: hasChild"
             matTreeNodePadding
             cdkDrag
+            [cdkDragDisabled]="!canReorder()"
             class="menu-node"
             [style.padding-right.px]="node.level * 24"
           >
@@ -111,15 +112,19 @@
     position="end"
     class="editor-drawer"
     [opened]="drawerMode() !== null"
+    [disableClose]="busy()"
     (closedStart)="closeDrawer()"
   >
+    @if (drawerMode()) {
     <app-menu-editor-drawer
       [mode]="drawerMode()"
       [category]="selectedCategory()"
       [menu]="selectedMenu()"
+      [busy]="busy()"
       (saved)="onMenuSaved($event)"
       (cancelled)="closeDrawer()"
     />
+    }
   </mat-sidenav>
 </mat-sidenav-container>
 
@@ -156,15 +161,15 @@
     {{ node.original.isActive ? 'toggle_on' : 'toggle_off' }}
   </mat-icon>
 
-  <button mat-icon-button matTooltip="افزودن زیرمنو" (click)="createChildMenu(node)">
+  <button mat-icon-button [disabled]="!allows('create') || busy() || treeLoading()" matTooltip="افزودن زیرمنو" (click)="createChildMenu(node)">
     <mat-icon>subdirectory_arrow_left</mat-icon>
   </button>
 
-  <button mat-icon-button matTooltip="ویرایش" (click)="editMenu(node)">
+  <button mat-icon-button [disabled]="!allows('update') || busy() || treeLoading()" matTooltip="ویرایش" (click)="editMenu(node)">
     <mat-icon>edit</mat-icon>
   </button>
 
-  <button mat-icon-button color="warn" matTooltip="حذف" (click)="deleteMenu(node)">
+  <button mat-icon-button color="warn" [disabled]="!allows('delete') || busy() || treeLoading() || node.expandable" matTooltip="حذف" (click)="deleteMenu(node)">
     <mat-icon>delete</mat-icon>
   </button>
 </ng-template>
