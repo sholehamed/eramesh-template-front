@@ -1,9 +1,9 @@
 <app-page-header />
-<p>اعضای فعلی و حساب‌های سیستم قابل تخصیص به گروه؛ جستجو براساس نام کاربری.</p>
+<p>{{ kind === 'roles' ? 'نقش‌های مستقیم گروه؛ جستجو براساس نام نقش.' : 'اعضای فعلی و حساب‌های سیستم قابل تخصیص به گروه؛ جستجو براساس نام کاربری.' }}</p>
 <button mat-button type="button" routerLink="/system/groups" [disabled]="busy()">بازگشت به گروه‌ها</button>
 @if (error()) { <p role="alert">{{ error() }}</p> }
 @if (notice()) { <p role="status">{{ notice() }}</p> }
-@if (loading()) { <p role="status">در حال دریافت عضویت‌ها...</p> }
+@if (loading()) { <p role="status">در حال دریافت تخصیص‌ها...</p> }
 @if (needsReload()) {
     <button mat-button type="button" [disabled]="loading() || busy()" (click)="reload()">بازخوانی وضعیت</button>
 }
@@ -11,11 +11,12 @@
     [enableSelection]="false" [enableAddButton]="false" (queryChange)="load($event)">
     <ng-template gridCellTemplate="isActive" let-value="value">{{ value ? 'فعال' : 'غیرفعال' }}</ng-template>
     <ng-template gridCellTemplate="isMember" let-value="value">{{ value ? 'عضو گروه' : 'بدون عضویت' }}</ng-template>
+    <ng-template gridCellTemplate="isAssigned" let-value="value">{{ value ? 'تخصیص داده شده' : 'بدون تخصیص' }}</ng-template>
     <ng-template #actionTemplate let-row>
-        @if (row.isMember) {
-            <button mat-button type="button" [disabled]="!canChange(row, false)" (click)="change(row, false)">حذف عضو</button>
+        @if (isAssigned(row)) {
+            <button mat-button type="button" [disabled]="!canChange(row, false)" (click)="change(row, false)">{{ kind === 'roles' ? 'حذف نقش' : 'حذف عضو' }}</button>
         } @else {
-            <button mat-button type="button" [disabled]="!canChange(row, true)" (click)="change(row, true)">افزودن عضو</button>
+            <button mat-button type="button" [disabled]="!canChange(row, true)" (click)="change(row, true)">{{ kind === 'roles' ? 'تخصیص نقش' : 'افزودن عضو' }}</button>
         }
     </ng-template>
 </app-grid>
