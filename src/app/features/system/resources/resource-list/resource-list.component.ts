@@ -1,5 +1,6 @@
+import { createSystemUiAccessState } from '../../../../shared/services/system-ui-access.service';
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, inject, signal } from '@angular/core';
+import { AfterViewInit, Component, inject, signal, Input, OnInit } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -34,7 +35,16 @@ import { CustomizerSettingsService } from '../../../../shared/services/customize
   templateUrl: './resource-list.component.html',
   styleUrl: './resource-list.component.scss',
 })
-export class ResourceListComponent implements AfterViewInit {
+export class ResourceListComponent implements AfterViewInit, OnInit {
+  @Input() access?: string;
+  readonly uiAccess = createSystemUiAccessState();
+  ngOnInit(): void { this.uiAccess.load(); }
+  canEditPage(kind: 'create' | 'edit'): boolean {
+    return this.uiAccess.allows('system.resources.' + kind);
+  }
+  canChangeState(): boolean {
+    return this.uiAccess.allows('system.resources.action.change-state');
+  }
 
   themeService: CustomizerSettingsService = inject(CustomizerSettingsService);
   moduleService:ModulesService=inject(ModulesService)
@@ -90,6 +100,7 @@ this.moduleService.getLookup().subscribe({
     })
   }
 changeState(id:string){
+    if (!this.canChangeState()) return;
 this.service.changeState(id).subscribe({
   next:v=>{
     

@@ -1,4 +1,5 @@
-import { AfterViewInit, Component, inject, Input, signal } from '@angular/core';
+import { createSystemUiAccessState } from '../../../../../shared/services/system-ui-access.service';
+import { AfterViewInit, Component, inject, Input, signal, OnInit } from '@angular/core';
 import { ResourcesService } from '../../resources.service';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -35,7 +36,16 @@ import { CustomizerSettingsService } from '../../../../../shared/services/custom
   templateUrl: './ui-resource-list.component.html',
   styleUrl: './ui-resource-list.component.scss',
 })
-export class UiResourceListComponent implements AfterViewInit {
+export class UiResourceListComponent implements AfterViewInit, OnInit {
+  @Input() access?: string;
+  readonly uiAccess = createSystemUiAccessState();
+  ngOnInit(): void { this.uiAccess.load(); }
+  canEditPage(kind: 'create' | 'edit'): boolean {
+    return this.resourceId ? this.uiAccess.allows('system.resources', 'system.ui-resources.resource-list', 'system.ui-resources.resource-' + kind) : this.uiAccess.allows('system.ui-resources.' + kind);
+  }
+  canChangeState(): boolean {
+    return this.uiAccess.allows('system.ui-resources.action.change-state');
+  }
 @Input() resourceId?:string;
 
   themeService: CustomizerSettingsService = inject(CustomizerSettingsService);
@@ -80,6 +90,7 @@ this.resourceService.getLookup().subscribe({
     })
   }
 changeState(id:string){
+    if (!this.canChangeState()) return;
 this.service.changeState(id).subscribe({
   next:v=>{
     
@@ -88,7 +99,7 @@ this.service.changeState(id).subscribe({
 }
   loadList(query: GridQuery): void {
 
-    this.service.ChildpagedList(this.resourceId!,query).subscribe({
+    (this.resourceId ? this.service.ChildpagedList(this.resourceId, query) : this.service.pagedList(query)).subscribe({
       next: (res) => {
 
        this.list.set({
