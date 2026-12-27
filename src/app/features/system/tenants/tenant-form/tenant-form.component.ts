@@ -1,4 +1,4 @@
-import { Component, inject, Input, OnInit } from '@angular/core';
+import { Component, inject, Input, OnInit, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -29,25 +29,31 @@ import { CustomizerSettingsService } from '../../../../shared/services/customize
   styleUrl: './tenant-form.component.scss',
 })
 export class TenantFormComponent extends BaseFormComponent implements OnInit {
-  override backUrl?: any[]=['/admin/super/tenants'];
+  override backUrl?: any[]=['/system/tenants'];
   @Input() tenantId?:string
 themeService:CustomizerSettingsService=inject(CustomizerSettingsService)
 _loc:Location=inject(Location)
 service:TenantsService=inject(TenantsService)
 update:boolean=false;
+readonly editAllowed = signal(false);
+readonly error = signal('');
 
 ngOnInit() {
  
 
   if (this.tenantId) {
     this.update=true
+    this.form.disable();
     this.load();
-  }
+  } else { this.editAllowed.set(true); }
 }
  
 load(){
   this.service.getById(this.tenantId).subscribe({
      next: (item:any) => {
+      if (item?.isMaster !== false) { this.error.set('ویرایش مستأجر نصب مجاز نیست.'); return; }
+      this.form.enable();
+      this.editAllowed.set(true);
       
       this.form.patchValue({
         domain:item.domain,
@@ -58,6 +64,7 @@ load(){
         isActive: item.isActive,
       });
     },
+    error: () => this.error.set('دریافت اطلاعات مستأجر ناموفق بود.'),
   })
 }
   override form: FormGroup<any> = new FormGroup({
@@ -90,6 +97,7 @@ load(){
 );
  
   Submit(){
+    if (!this.editAllowed() || this.form.disabled || this.form.invalid) return;
     if(!this.update){
       this.service.create(this.form).subscribe({
         next:value=>{

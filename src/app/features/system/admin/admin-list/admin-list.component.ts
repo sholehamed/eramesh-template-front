@@ -7,7 +7,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { EMPTY, finalize, filter, switchMap, Subscription, timer } from 'rxjs';
 import { ConfirmDialogComponent, GridCellTemplateDirective, GridColumn, GridComponent, GridHeaderFilterTemplateDirective,
   GridQuery, PageHeaderComponent, PagedList, TextFilterComponent } from '../../../../shared/components/grid-components';
-import { SystemUiAccessService } from '../../../../shared/services/system-ui-access.service';
+import { createSystemUiAccessState } from '../../../../shared/services/system-ui-access.service';
 import { TokenStorageService } from '../../../../shared/services/token-storage.service';
 import { AdminRow, AdminsService, InitialPassword } from '../admins.service';
 
@@ -19,18 +19,11 @@ import { AdminRow, AdminsService, InitialPassword } from '../admins.service';
 })
 export class AdminListComponent implements OnInit {
   @Input() access?: string;
-  private readonly uiAccess = inject(SystemUiAccessService);
-  readonly grantPages = signal<Set<string>>(new Set());
-  ngOnInit(): void {
-    this.uiAccess.snapshot().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: snapshot => this.grantPages.set(new Set((Array.isArray(snapshot?.entries) ? snapshot.entries : []).filter(e => e.allowed === true).map(e => e.key))),
-      error: () => this.grantPages.set(new Set()),
-    });
-  }
+  readonly uiAccess = createSystemUiAccessState();
+  ngOnInit(): void { this.uiAccess.load(); }
   canManageGrant(row: AdminRow, kind: 'roles' | 'permissions'): boolean {
     const action = kind === 'roles' ? 'assign-role' : 'assign-permission';
-    return this.canEdit(row) && this.grantPages().has('system.admins.' + kind) &&
-      this.grantPages().has('system.admins.action.' + action);
+    return this.canTarget(row) && this.uiAccess.allows('system.admins.' + kind, 'system.admins.action.' + action);
   }
   private readonly service = inject(AdminsService);
   private readonly storage = inject(TokenStorageService);
@@ -72,14 +65,17 @@ export class AdminListComponent implements OnInit {
       });
   }
 
-  canEdit(row: AdminRow): boolean {
+  private canTarget(row: AdminRow): boolean {
     return !!row.id && row.id !== this.storage.getUserSub();
+  }
+  canEdit(row: AdminRow): boolean {
+    return this.canTarget(row) && this.uiAccess.allows('system.admins.edit');
   }
 
   canIssue(row: AdminRow): boolean {
     // This is advisory only. Inactive suspended/granted accounts are rejected
     // by the server, not inferred from grid fields.
-    return this.canEdit(row) && row.isActive === false;
+    return this.canTarget(row) && row.isActive === false && this.uiAccess.allows('system.admins.action.issue-temp-password');
   }
 
   issue(row: AdminRow): void {

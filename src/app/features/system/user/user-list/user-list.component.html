@@ -1,10 +1,11 @@
 <app-page-header/>
+@if (access === 'forbidden') { <p role="alert">مدیریت مستقیم این حساب از این صفحه مجاز نیست.</p> }
 
 <app-grid #grid
   [columns]="columns"
   [data]="list()"
-  [enableActions]="true"
-  [enableSelection]="true"
+  [enableActions]="false"
+  [enableSelection]="dialogData?.isModal === true"
   (selectedIdsChange)="idsChanged($event)"
   (queryChange)="loadUsers($event)"
 >
@@ -22,22 +23,13 @@
     <app-text-filter [grid]="grid" field="userName" label="جستجوی  نام کاربری"></app-text-filter>
 </ng-template>
 <ng-template [gridCellTemplate]="'isActive'" let-value="value" let-row="row">
-    <app-cell-toggle (toggleChanged)="changeState(row.id)"  [value]="value" ></app-cell-toggle>
+    {{ value ? 'فعال' : 'غیرفعال' }}
 </ng-template>
 <ng-template [gridCellTemplate]="'isLockedOut'" let-value="value" let-row="row">
-    <app-cell-toggle (toggleChanged)="changeLockState(row.id)"  [value]="value" ></app-cell-toggle>
+    {{ value ? 'قفل' : 'باز' }}
 </ng-template>
  <ng-template #HeaderActions>
-                 @if(dialogData&& dialogData.isModal==false){
-                 <button 
-                        class="add-btn refined-add-btn"
-                        type="button"
-                        routerLink="create"
-                        mat-button>
-                        <i class="material-symbols-outlined">add</i>
-                        جدید
-                    </button>
-             }
+                 
               @if(dialogData&& dialogData.isModal==true){
                  <button 
                         class="add-btn refined-add-btn"
@@ -53,27 +45,5 @@
       <app-avatar-upload   [value]="value" [refresh]="false"  [editable]="false"  [size]="60"> </app-avatar-upload>
             
     </ng-template>
-<ng-template #actionTemplate let-row>
-                 @if(dialogData&& dialogData.isModal==false){
-                     <button
-                         mat-button
-                         [matMenuTriggerFor]="actionMenu"
-                         class="dot-menu p-0 d-inline-block border-radius-0"
-                     >
-                         <i class="ri-more-fill"></i>
-                     </button>
-                 
-                }
 
-        <mat-menu #actionMenu="matMenu" class="card-header-menu" xPosition="before">
-
-            <button mat-menu-item [routerLink]="row.id+'/edit'" type="button" >
-                ویرایش
-            </button>
-
-            <button mat-menu-item type="button" >
-                حذف
-            </button>
-        </mat-menu>
-    </ng-template>
 </app-grid>

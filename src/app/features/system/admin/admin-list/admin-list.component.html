@@ -16,18 +16,20 @@
 <app-grid #grid [columns]="columns" [data]="list()" [enableActions]="true"
     (queryChange)="load($event)">
     <ng-template #HeaderActions>
-        @if (grantPages().has('system.admins.lifecycle-audit')) {
+        @if (uiAccess.allows('system.admins.lifecycle-audit')) {
             <button mat-button type="button" routerLink="lifecycle-audit" [disabled]="issuing() || !!reveal()">سوابق چرخه عمر حساب</button>
         }
-        @if (grantPages().has('system.admins.denial-audit')) {
+        @if (uiAccess.allows('system.admins.denial-audit')) {
             <button mat-button type="button" routerLink="denial-audit" [disabled]="issuing() || !!reveal()">سوابق رد دسترسی</button>
         }
-        @if (grantPages().has('system.admins.grant-audit')) {
+        @if (uiAccess.allows('system.admins.grant-audit')) {
             <button mat-button type="button" routerLink="grant-audit" [disabled]="issuing() || !!reveal()">سوابق تغییر دسترسی</button>
         }
+        @if (uiAccess.allows('system.admins.create')) {
         <button mat-button type="button" routerLink="create" [disabled]="loading() || !!error() || issuing() || !!reveal()">
             ایجاد مدیر
         </button>
+        }
     </ng-template>
     <ng-template gridHeaderFilterTemplate="userName">
         <app-text-filter [grid]="grid" field="userName" label="جستجوی نام کاربری" />

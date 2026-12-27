@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
+import { SystemUiAccessService } from '../../../../shared/services/system-ui-access.service';
 import { AdminLifecycle, AdminProfile, AdminsService } from '../admins.service';
 import { AdminFormComponent } from './admin-form.component';
 
@@ -15,15 +16,20 @@ describe('versioned System account form', () => {
   let locks: { id: string; locked: boolean; version: string }[];
   let result: Subject<AdminLifecycle>;
   let confirmed: boolean;
+  let allowActions: boolean;
 
   beforeEach(async () => {
     current = view;
     writes = []; states = []; locks = [];
     result = new Subject<AdminLifecycle>();
     confirmed = true;
+    allowActions = true;
     await TestBed.configureTestingModule({
       imports: [AdminFormComponent],
-      providers: [provideRouter([]), { provide: AdminsService, useValue: {
+      providers: [provideRouter([]), { provide: SystemUiAccessService, useValue: { snapshot: () => of({ schemaVersion: 2, entries: [
+          { key: 'system.admins.edit', type: 'PAGE', allowed: true },
+          ...['change-state', 'change-lock'].map(action => ({ key: 'system.admins.action.' + action, type: 'ACTION', allowed: allowActions })),
+        ] }) } }, { provide: AdminsService, useValue: {
         lifecycle: () => of(current),
         updateProfile: (id: string, input: AdminProfile) => { writes.push({ id, input }); return result; },
         setState: (id: string, active: boolean, version: string) => { states.push({ id, active, version }); return result; },
@@ -35,6 +41,7 @@ describe('versioned System account form', () => {
     fixture = TestBed.createComponent(AdminFormComponent);
     fixture.componentInstance.userId = view.id;
     fixture.componentInstance.ngOnChanges();
+    fixture.componentInstance.ngOnInit();
   });
 
   it('loads the version and saves only the profile, then uses the returned version for lock', () => {
@@ -59,6 +66,15 @@ describe('versioned System account form', () => {
     result.next({ ...view, firstName: 'Changed', version: 'v3', isLockedOut: true });
     result.complete();
     expect(component.account()?.isLockedOut).toBe(true);
+  });
+
+  it('keeps state and lock unavailable when the page is allowed but actions are denied', () => {
+    allowActions = false;
+    fixture.componentInstance.ngOnInit();
+    fixture.componentInstance.changeState();
+    fixture.componentInstance.changeLock();
+    expect(states).toEqual([]);
+    expect(locks).toEqual([]);
   });
 
   it('requires confirmation and reload after a conflict without automatically retrying', () => {

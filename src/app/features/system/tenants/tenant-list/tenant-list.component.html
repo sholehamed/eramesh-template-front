@@ -1,4 +1,6 @@
 <app-page-header/>
+@if (access === 'forbidden') { <p role="alert">دسترسی به صفحه درخواستی تأیید نشد.</p> }
+@if (error()) { <p role="alert">{{ error() }}</p> }
 
 <app-grid #grid
   [columns]="columns"
@@ -18,9 +20,12 @@
     <app-text-filter [grid]="grid" field="slug" label="جستجوی اسم مستعار"></app-text-filter>
 </ng-template>
 <ng-template [gridCellTemplate]="'isActive'" let-value="value" let-row="row">
-    <app-cell-toggle (toggleChanged)="changeState(row.id)"  [value]="value" ></app-cell-toggle>
+    @if (canChangeState(row)) {
+        <app-cell-toggle (toggleChanged)="changeState(row)" [value]="value" />
+    } @else { {{ value ? 'فعال' : 'غیرفعال' }} }
 </ng-template>
  <ng-template #HeaderActions>
+    @if (uiAccess.allows('system.tenants.create')) {
             <button
                     class="add-btn refined-add-btn"
                     type="button"
@@ -29,36 +34,18 @@
                     <i class="material-symbols-outlined">add</i>
                     جدید
                 </button>
+    }
         </ng-template>
         <ng-template gridCellTemplate="imageId" let-value="value">
       <app-avatar-upload   [value]="value" [refresh]="false"  [editable]="false"  [size]="60"> </app-avatar-upload>
             
     </ng-template>
 <ng-template #actionTemplate let-row>
-        <button
-            mat-button
-            [matMenuTriggerFor]="actionMenu"
-            class="dot-menu p-0 d-inline-block border-radius-0"
-        >
-            <i class="ri-more-fill"></i>
-        </button>
-
-        <mat-menu #actionMenu="matMenu" class="card-header-menu" xPosition="before">
-          
-             <button [routerLink]="row.id+'/users'" mat-menu-item type="button" >
-                مدیریت کاربران
-            </button>
-            <button [routerLink]="row.id+'/detail'" mat-menu-item type="button" >
-                جزئیات
-            </button>
-
-            <button mat-menu-item [routerLink]="row.id+'/edit'" type="button" >
-                ویرایش
-            </button>
-
-            <button mat-menu-item type="button" >
-                حذف
-            </button>
-        </mat-menu>
-    </ng-template>
+    @if (uiAccess.allows('system.tenants.overview')) {
+        <button mat-button [routerLink]="[row.id, 'overview']" type="button">جزئیات</button>
+    }
+    @if (row.isMaster === false && uiAccess.allows('system.tenants.edit')) {
+        <button mat-button [routerLink]="[row.id, 'edit']" type="button">ویرایش</button>
+    }
+</ng-template>
 </app-grid>
