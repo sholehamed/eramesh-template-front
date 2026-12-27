@@ -1,0 +1,32 @@
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (issueError()) { <p role="alert">{{ issueError() }}</p> }
+@if (loading()) { <p role="status">در حال دریافت فهرست مدیران...</p> }
+@if (reveal(); as secret) {
+    <mat-card class="mb-25 border-radius">
+        <mat-card-content>
+            <p>رمز موقت حساب {{ secret.userName }} — فقط یک بار قابل مشاهده است.</p>
+            <p dir="ltr"><code>{{ secret.temporaryPassword }}</code></p>
+            <p>اعتبار تا {{ secret.expiryLabel }}. رمز را به صورت امن به صاحب حساب تحویل دهید.</p>
+            <button mat-flat-button type="button" (click)="dismissSecret()">بستن و پاک کردن رمز</button>
+        </mat-card-content>
+    </mat-card>
+}
+<app-grid #grid [columns]="columns" [data]="list()" [enableActions]="true"
+    (queryChange)="load($event)">
+    <ng-template #HeaderActions>
+        <button mat-button type="button" routerLink="create" [disabled]="loading() || !!error() || issuing() || !!reveal()">
+            ایجاد مدیر
+        </button>
+    </ng-template>
+    <ng-template gridHeaderFilterTemplate="userName">
+        <app-text-filter [grid]="grid" field="userName" label="جستجوی نام کاربری" />
+    </ng-template>
+    <ng-template gridCellTemplate="isActive" let-value="value">{{ value ? 'فعال' : 'غیرفعال' }}</ng-template>
+    <ng-template gridCellTemplate="isLockedOut" let-value="value">{{ value ? 'قفل' : 'باز' }}</ng-template>
+    <ng-template #actionTemplate let-row>
+        @if (canIssue(row)) {
+            <button mat-button type="button" [disabled]="issuing() || !!reveal() || loading()" (click)="issue(row)">صدور رمز موقت</button>
+        }
+    </ng-template>
+</app-grid>
