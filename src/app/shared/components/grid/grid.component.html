@@ -168,7 +168,7 @@
                 </table>
             </div>
 
-            <mat-paginator
+            <mat-paginator *ngIf="enablePagination"
                 class="refined-paginator"
                 [length]="totalCount"
                 [pageSize]="pageSize"
