@@ -1,29 +1,40 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { finalize, Subscription } from 'rxjs';
 import { GridColumn, GridComponent, GridQuery, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
-import { RolesService } from './roles.service';
+import { RoleCapabilities, RoleRow, RolesService } from './roles.service';
 
 @Component({
   selector: 'app-workspace-role-list',
-  imports: [GridComponent, PageHeaderComponent, MatButtonModule],
+  imports: [GridComponent, PageHeaderComponent, MatButtonModule, RouterLink],
   templateUrl: './role-list.component.html',
 })
 export class RoleListComponent implements OnInit {
-  private readonly service = inject(RolesService);
+  readonly service = inject(RolesService);
   private readonly destroyRef = inject(DestroyRef);
   private request?: Subscription;
   readonly list = signal<PagedList | null>(null);
   readonly loading = signal(false);
   readonly error = signal('');
+  readonly caps = signal<RoleCapabilities | null>(null);
   readonly columns: GridColumn[] = [
     { key: 'name', label: 'نام نقش', type: 'text' },
     { key: 'description', label: 'توضیحات', type: 'text' },
     { key: 'roleType', label: 'نوع نقش', type: 'text' },
     { key: 'status', label: 'وضعیت', type: 'text' },
   ];
-  ngOnInit(): void { this.loadPage(1); }
+  ngOnInit(): void {
+    this.service.capabilities().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: caps => this.caps.set(caps), error: () => this.caps.set(null),
+    });
+    this.loadPage(1);
+  }
+  canManage(row: RoleRow): boolean {
+    return row.isOwner === false && !!row.version &&
+      (this.service.allows('UPDATE', this.caps()) || this.service.allows('CHANGE-STATE', this.caps()));
+  }
   load(query: GridQuery): void { this.loadPage(query.pageNumber); }
   loadPage(page: number): void {
     this.request?.unsubscribe();
