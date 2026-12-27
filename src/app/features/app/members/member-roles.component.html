@@ -1,0 +1,17 @@
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (loading()) { <p role="status">در حال دریافت نقش‌های عضو...</p> }
+@if (matrix(); as data) {
+  <mat-card class="mb-25 border-radius"><mat-card-content>
+    <h3>{{ data.userName }}</h3>
+    <p>نقش‌های مستقیم عادی عضو؛ نقش مالک و نقش‌های به‌ارث‌رسیده از گروه‌ها در این فهرست نیستند.</p>
+    @if (!canEdit() && !busy()) { <p role="status">فقط قابل مشاهده است. مجوز تغییر نقش‌های این عضو تأیید نشده است.</p> }
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      @for (role of data.roles; track role.id; let i = $index) {
+        <app-custom-checkbox [controlName]="controlKey(i)" [id]="controlKey(i)" [label]="label(role)" />
+      } @empty { <p>هنوز نقش عادی برای این مستأجر تعریف نشده است.</p> }
+      @if (canEdit()) { <button mat-flat-button type="submit" [disabled]="busy() || !form.dirty">ذخیره نقش‌ها</button> }
+      <button mat-button type="button" [disabled]="busy()" (click)="back()">بازگشت</button>
+    </form>
+  </mat-card-content></mat-card>
+} @else { <button mat-button type="button" (click)="back()">بازگشت</button> }
