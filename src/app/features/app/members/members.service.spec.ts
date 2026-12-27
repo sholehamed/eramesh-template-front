@@ -13,14 +13,14 @@ describe('MembersService', () => {
   const actor = 'a0b0c0d0-1234-4321-aaaa-123456789abc';
   const caps = { canViewMembers: true, canCreateMembers: true, canInviteMembers: true, canIssueTemporaryPassword: true, canViewRoles: true, canAssignMemberRoles: true, canViewGroups: true, canViewMemberEffectivePermissions: true };
   const body: MemberWrite = { userName: ' staff ', firstName: ' A ', lastName: ' B ', email: ' ' };
-  let service: MembersService, http: HttpTestingController, csrf: number, allowed: boolean, afterRefresh: boolean, rolesPage: boolean, groupsPage: boolean, assignmentAction: boolean;
+  let service: MembersService, http: HttpTestingController, csrf: number, allowed: boolean, afterRefresh: boolean, rolesPage: boolean, groupsPage: boolean, assignmentAction: boolean, issueAction: boolean;
   beforeEach(() => {
     csrf = 0;
-    allowed = afterRefresh = rolesPage = groupsPage = assignmentAction = true;
+    allowed = afterRefresh = rolesPage = groupsPage = assignmentAction = issueAction = true;
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
       { provide: TenantWorkspaceService, useValue: { session: () => ({ user: { id: actor }, context: { tenantId: 'tenant' } }),
         allows: (key: string) => allowed && (key !== 'TENANT.ROLES.READ' || rolesPage) && (key !== 'TENANT.GROUPS.READ' || groupsPage) &&
-          (key !== 'TENANT.MEMBERS.ASSIGN-ROLES' || assignmentAction), load: () => { allowed = afterRefresh; return of(undefined); } } },
+          (key !== 'TENANT.MEMBERS.ISSUE-TEMP-PASSWORD' || issueAction) && (key !== 'TENANT.MEMBERS.ASSIGN-ROLES' || assignmentAction), load: () => { allowed = afterRefresh; return of(undefined); } } },
       { provide: BffBrowserSessionService, useValue: { csrf: () => { csrf++; return of(undefined); } } },
     ] });
     service = TestBed.inject(MembersService);
@@ -171,5 +171,30 @@ describe('MembersService', () => {
       http.expectOne(endpoint).flush(bad);
       expect(status).toBe(400);
     }
+  });
+  it('creates member and initial credential using one exact endpoint after both live capabilities and CSRF', () => {
+    service.createWithInitialPassword(body).subscribe();
+    http.expectOne(base + '/admin-capabilities').flush(caps);
+    const req = http.expectOne(base + '/members/with-initial-password');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ userName: 'staff', firstName: 'A', lastName: 'B', email: null });
+    expect(req.request.headers.has('Authorization')).toBe(false);
+    expect(csrf).toBe(1);
+    req.flush({ member: { id, userName: 'staff', isActive: false }, temporaryPassword: 'AAAAAA-AAAAAA-AAAAAA-AAAAAA', expiresAtUtc: '2030-01-01' });
+    http.expectNone(base + '/members');
+  });
+  it('blocks atomic creation when the issue grant or live feature capability is absent; no fallback write', () => {
+    let status = 0;
+    issueAction = false;
+    service.createWithInitialPassword(body).subscribe({ error: err => status = err.status });
+    expect(status).toBe(403);
+    http.expectNone(() => true);
+    issueAction = true;
+    expect(service.canCreateWithInitialPassword({ ...caps, canIssueTemporaryPassword: false })).toBe(false);
+    service.createWithInitialPassword(body).subscribe({ error: err => status = err.status });
+    http.expectOne(base + '/admin-capabilities').flush({ ...caps, canIssueTemporaryPassword: false });
+    expect(status).toBe(403);
+    expect(csrf).toBe(0);
+    http.expectNone(() => true);
   });
 });
