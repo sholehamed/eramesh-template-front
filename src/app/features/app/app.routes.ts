@@ -1,6 +1,8 @@
 import { unsavedChangesGuard } from '../../shared/guards/can-deactivate.guard';
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { tenantWorkspaceGuard } from '../../shared/guards/tenant-workspace.guard';
+import { TenantWorkspaceService } from '../../shared/services/tenant-workspace.service';
 import { PanelLayoutComponent } from '../../shared/layouts/dashboard-layout/panel-layout.component';
 
 export default [
@@ -22,6 +24,9 @@ export default [
         data: { breadcrumb: 'اعضا' } },
       { path: 'members/create', canDeactivate: [unsavedChangesGuard], loadComponent: () => import('./members/member-form.component').then(x => x.MemberFormComponent),
         data: { breadcrumb: 'ایجاد عضو' } },
+      { path: 'roles', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles') || inject(Router).createUrlTree(['/dashboard'])],
+        loadComponent: () => import('./roles/role-list.component').then(x => x.RoleListComponent),
+        data: { breadcrumb: 'نقش‌ها' } },
       { path: 'business', loadComponent: () => import('./overview/workspace-business.component').then(x => x.WorkspaceBusinessComponent),
         data: { breadcrumb: 'اطلاعات کسب‌وکار' } },
     ],
