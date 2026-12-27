@@ -1,0 +1,14 @@
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p><button mat-button type="button" (click)="loadPage(1)">تلاش مجدد</button> }
+@if (loading()) { <p role="status">در حال دریافت گروه‌ها...</p> }
+@if (service.allows('CREATE', caps())) {
+  <button mat-flat-button routerLink="/dashboard/groups/create" [disabled]="loading()">ایجاد گروه</button>
+}
+@if (list(); as data) {
+  <app-grid title="گروه‌های مستأجر" [columns]="columns" [data]="data" [autoLoad]="false" [enableSearch]="false"
+    [enableAddButton]="false" [enableActions]="true" [pageSize]="20" [pageSizeOptions]="[20]" (queryChange)="load($event)">
+    <ng-template #actionTemplate let-row>
+      @if (canManage(row)) { <button mat-button [routerLink]="['/dashboard/groups', row.id, 'edit']" [disabled]="loading()">مدیریت گروه</button> }
+    </ng-template>
+  </app-grid>
+}

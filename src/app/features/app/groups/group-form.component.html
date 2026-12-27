@@ -1,0 +1,18 @@
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (ready()) {
+  <mat-card class="mb-25 border-radius"><mat-card-content>
+    @if (row(); as item) { <p>وضعیت گروه: {{ item.isActive ? 'فعال' : 'غیرفعال' }}</p> }
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <app-custom-input controlName="name" label="نام گروه" [validationErrors]="errors" />
+      <app-custom-input controlName="description" label="توضیحات (اختیاری)" [validationErrors]="errors" />
+      @if (canSave() || busy()) {
+        <button mat-flat-button type="submit" [disabled]="busy() || form.invalid || !canSave()">ذخیره</button>
+      }
+      @if (canChangeState()) {
+        <button mat-button type="button" [disabled]="busy() || form.dirty" (click)="changeState()">{{ row()?.isActive ? 'غیرفعال کردن' : 'فعال کردن' }}</button>
+      }
+      <button mat-button type="button" [disabled]="busy()" (click)="back()">بازگشت</button>
+    </form>
+  </mat-card-content></mat-card>
+} @else { <button mat-button type="button" [disabled]="busy()" (click)="back()">بازگشت</button> }
