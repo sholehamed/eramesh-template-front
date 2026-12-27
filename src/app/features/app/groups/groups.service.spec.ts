@@ -5,24 +5,26 @@ import { BffBrowserSessionService } from '../../../shared/services/bff-browser-s
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
-import { GroupsService } from './groups.service';
+import { GroupMembersPage, GroupsService } from './groups.service';
 
 describe('Workspace GroupsService', () => {
   const url = environment.apiUrl + '/tenant/workspace/groups';
   const id = 'c0d0e0f0-1234-4321-aaaa-123456789abc';
   const row = { id, name: 'Staff', description: null, isActive: true, version: 'AAAAAAAAAAA=', canModify: true };
-  const caps = { canViewGroups: true, canCreateGroups: true, canUpdateGroups: true, canChangeGroupState: true };
+  const caps = { canViewGroups: true, canCreateGroups: true, canUpdateGroups: true, canChangeGroupState: true, canViewMembers: true, canAssignGroupMembers: true };
+  let memberRead: boolean;
   let service: GroupsService, http: HttpTestingController, allowed: boolean, afterRefresh: boolean, csrf: number;
   beforeEach(() => {
-    allowed = afterRefresh = true;
+    allowed = afterRefresh = memberRead = true;
     csrf = 0;
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
       { provide: TenantWorkspaceService, useValue: {
         session: () => ({ user: { id: 'actor' }, context: { tenantId: 'tenant' } }),
         load: () => { allowed = afterRefresh; return of(undefined); },
         allows: (key: string, kind: string, route: string) =>
-          allowed && route === '/dashboard/groups' && (kind === 'PAGE' ? key === 'TENANT.GROUPS.READ' :
-            kind === 'ACTION' && ['TENANT.GROUPS.CREATE', 'TENANT.GROUPS.UPDATE', 'TENANT.GROUPS.CHANGE-STATE'].includes(key)),
+          allowed && ((memberRead && route === '/dashboard/members' && kind === 'PAGE' && key === 'TENANT.MEMBERS.READ') ||
+            (route === '/dashboard/groups' && (kind === 'PAGE' ? key === 'TENANT.GROUPS.READ' :
+            kind === 'ACTION' && ['TENANT.GROUPS.CREATE', 'TENANT.GROUPS.UPDATE', 'TENANT.GROUPS.CHANGE-STATE', 'TENANT.GROUPS.ASSIGN-MEMBERS'].includes(key)))),
       } },
       { provide: BffBrowserSessionService, useValue: { csrf: () => { csrf++; return of(undefined); } } },
     ] });
@@ -91,5 +93,53 @@ describe('Workspace GroupsService', () => {
     expect(status).toBe(403);
     http.expectNone(() => true);
     expect(csrf).toBe(0);
+  });
+  const memberId = 'a0b0c0d0-1234-4321-aaaa-123456789abc';
+  const memberPage: GroupMembersPage = { groupId: id, groupName: 'Staff', groupIsActive: true, canEdit: true,
+    version: row.version, page: 1, totalCount: 1, hasNext: false, items: [{ id: memberId, userName: 'member', assigned: false }] };
+  it('requires both PAGE grants and validates the paged group response', () => {
+    const endpoint = url + '/' + id + '/members?page=1';
+    service.memberPage(id, 1).subscribe(data => expect(data).toEqual(memberPage));
+    http.expectOne(endpoint).flush(memberPage);
+    let status = 0;
+    service.memberPage(id, 1).subscribe({ error: err => status = err.status });
+    http.expectOne(endpoint).flush({ ...memberPage, items: [memberPage.items[0], memberPage.items[0]] });
+    expect(status).toBe(400);
+    memberRead = false;
+    service.memberPage(id, 1).subscribe({ error: err => status = err.status });
+    expect(status).toBe(403);
+  });
+  it('sends only one reviewed membership change after fresh capabilities and CSRF', () => {
+    service.changeMember(memberPage, memberId, true).subscribe();
+    http.expectOne(environment.apiUrl + '/tenant/workspace/admin-capabilities').flush(caps);
+    const req = http.expectOne(url + '/' + id + '/members/' + memberId);
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ assigned: true, expectedVersion: row.version });
+    req.flush({ version: 'AQAAAAAAAAA=' });
+    expect(csrf).toBe(1);
+  });
+  it('blocks unlisted, inactive-group additions, invalid version and revoked capability', () => {
+    let status = 0;
+    const reject = (data: GroupMembersPage, target = memberId) => service.changeMember(data, target, true)
+      .subscribe({ error: err => status = err.status });
+    reject(memberPage, id);
+    expect(status).toBe(403);
+    reject({ ...memberPage, groupIsActive: false });
+    expect(status).toBe(403);
+    reject({ ...memberPage, version: '' });
+    expect(status).toBe(403);
+    reject(memberPage);
+    http.expectOne(environment.apiUrl + '/tenant/workspace/admin-capabilities').flush({ ...caps, canAssignGroupMembers: false });
+    expect(status).toBe(403);
+    expect(csrf).toBe(0);
+    http.expectNone(() => true);
+  });
+  it('allows explicit removal of an existing membership in an inactive group', () => {
+    const inactive = { ...memberPage, groupIsActive: false, items: [{ ...memberPage.items[0], assigned: true }] };
+    service.changeMember(inactive, memberId, false).subscribe();
+    http.expectOne(environment.apiUrl + '/tenant/workspace/admin-capabilities').flush(caps);
+    const req = http.expectOne(url + '/' + id + '/members/' + memberId);
+    expect(req.request.body).toEqual({ assigned: false, expectedVersion: row.version });
+    req.flush({ version: 'AQAAAAAAAAA=' });
   });
 });

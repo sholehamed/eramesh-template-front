@@ -8,9 +8,11 @@ import { BffBrowserSessionService } from '../../../shared/services/bff-browser-s
 export interface GroupRow { id: string; name: string; description: string | null; isActive: boolean; version: string; canModify?: boolean; }
 export interface GroupPage { items: GroupRow[]; page: number; hasNext: boolean; totalCount: number; }
 export interface GroupWrite { name: string; description: string | null; }
-export interface GroupCapabilities { canViewGroups: boolean; canCreateGroups: boolean; canUpdateGroups: boolean; canChangeGroupState: boolean; }
-type Action = 'CREATE' | 'UPDATE' | 'CHANGE-STATE';
-const keys: Record<Action, keyof GroupCapabilities> = { CREATE: 'canCreateGroups', UPDATE: 'canUpdateGroups', 'CHANGE-STATE': 'canChangeGroupState' };
+export interface GroupCapabilities { canViewGroups: boolean; canCreateGroups: boolean; canUpdateGroups: boolean; canChangeGroupState: boolean; canViewMembers: boolean; canAssignGroupMembers: boolean; }
+export interface GroupMemberItem { id: string; userName: string; assigned: boolean; }
+export interface GroupMembersPage { groupId: string; groupName: string; version: string; groupIsActive: boolean; canEdit: boolean; items: GroupMemberItem[]; page: number; hasNext: boolean; totalCount: number; }
+type Action = 'CREATE' | 'UPDATE' | 'CHANGE-STATE' | 'ASSIGN-MEMBERS';
+const keys: Record<Action, keyof GroupCapabilities> = { CREATE: 'canCreateGroups', UPDATE: 'canUpdateGroups', 'CHANGE-STATE': 'canChangeGroupState', 'ASSIGN-MEMBERS': 'canAssignGroupMembers' };
 const route = '/dashboard/groups';
 const validId = (id: string) => typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) && id.length === 36 && id !== '00000000-0000-0000-0000-000000000000';
 const denied = () => new HttpErrorResponse({ status: 403 });
@@ -23,9 +25,16 @@ export class GroupsService {
   private readonly bff = inject(BffBrowserSessionService);
   private readonly base = environment.apiUrl + '/tenant/workspace';
   canRead(): boolean { return this.workspace.allows('TENANT.GROUPS.READ', 'PAGE', route); }
-  hasAction(action: Action): boolean { return this.canRead() && this.workspace.allows('TENANT.GROUPS.' + action, 'ACTION', route); }
+  canReadMembers(): boolean {
+    return this.canRead() && this.workspace.allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members');
+  }
+  hasAction(action: Action): boolean {
+    return this.canRead() && this.workspace.allows('TENANT.GROUPS.' + action, 'ACTION', route) &&
+      (action !== 'ASSIGN-MEMBERS' || this.canReadMembers());
+  }
   allows(action: Action, caps: GroupCapabilities | null): boolean {
-    return this.hasAction(action) && caps?.canViewGroups === true && caps[keys[action]] === true;
+    return this.hasAction(action) && caps?.canViewGroups === true && caps[keys[action]] === true &&
+      (action !== 'ASSIGN-MEMBERS' || caps.canViewMembers === true);
   }
   capabilities() {
     return this.canRead() ? this.http.get<GroupCapabilities>(this.base + '/admin-capabilities') : throwError(denied);
@@ -46,6 +55,41 @@ export class GroupsService {
         throw new HttpErrorResponse({ status: 404 });
       return row;
     }));
+  }
+  memberPage(id: string, page: number) {
+    if (!this.canReadMembers() || !validId(id)) return throwError(denied);
+    if (!Number.isInteger(page) || page < 1 || page > 1000)
+      return throwError(() => new HttpErrorResponse({ status: 400 }));
+    return this.http.get<GroupMembersPage>(this.base + '/groups/' + encodeURIComponent(id) + '/members', { params: { page } }).pipe(map(data => {
+      if (!data || !validId(data.groupId) || data.groupId.toLowerCase() !== id.toLowerCase() ||
+          typeof data.groupName !== 'string' || typeof data.groupIsActive !== 'boolean' ||
+          typeof data.canEdit !== 'boolean' || data.page !== page || typeof data.hasNext !== 'boolean' ||
+          !Number.isInteger(data.totalCount) || data.totalCount < 0 ||
+          !Array.isArray(data.items) || data.items.length > 20 ||
+          data.items.some(item => !item || !validId(item.id) || typeof item.userName !== 'string' ||
+            typeof item.assigned !== 'boolean') ||
+          new Set(data.items.map(item => item.id.toLowerCase())).size !== data.items.length)
+        throw new HttpErrorResponse({ status: 400 });
+      return data;
+    }));
+  }
+  private memberTarget(data: GroupMembersPage | null, id: string, assigned: boolean): boolean {
+    const actor = this.workspace.session()?.user.id;
+    return !!data && !!actor && validId(data.groupId) && validId(id) && id.toLowerCase() !== actor.toLowerCase() &&
+      data.canEdit === true && versionValid(data.version) && typeof assigned === 'boolean' &&
+      (assigned === false || data.groupIsActive === true) &&
+      Array.isArray(data.items) && data.items.every(item => !!item && validId(item.id) && typeof item.assigned === 'boolean') &&
+      data.items.filter(item => item.id.toLowerCase() === id.toLowerCase()).length === 1 &&
+      data.items.some(item => item.id.toLowerCase() === id.toLowerCase() && item.assigned === !assigned);
+  }
+  canChangeMember(data: GroupMembersPage | null, id: string, assigned: boolean, caps: GroupCapabilities | null): boolean {
+    return this.allows('ASSIGN-MEMBERS', caps) && this.memberTarget(data, id, assigned);
+  }
+  changeMember(data: GroupMembersPage, id: string, assigned: boolean) {
+    if (!this.memberTarget(data, id, assigned)) return throwError(denied);
+    return this.mutate('ASSIGN-MEMBERS', () => this.http.put<{ version: string }>(
+      this.base + '/groups/' + encodeURIComponent(data.groupId) + '/members/' + encodeURIComponent(id),
+      { assigned, expectedVersion: data.version }));
   }
   canTarget(row: GroupRow | null): boolean {
     return !!row && validId(row.id) && row.canModify === true && versionValid(row.version);
