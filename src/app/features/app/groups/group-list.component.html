@@ -10,6 +10,7 @@
     <ng-template #actionTemplate let-row>
       @if (service.canReadMembers()) { <button mat-button [routerLink]="['/dashboard/groups', row.id, 'members']" [disabled]="loading()">اعضای گروه</button> }
       @if (service.canReadRoles()) { <button mat-button [routerLink]="['/dashboard/groups', row.id, 'roles']" [disabled]="loading()">نقش‌های گروه</button> }
+      @if (service.canViewAudit(caps())) { <button mat-button [routerLink]="['/dashboard/groups', row.id, 'audit']" [disabled]="loading()">سوابق گروه</button> }
       @if (canManage(row)) { <button mat-button [routerLink]="['/dashboard/groups', row.id, 'edit']" [disabled]="loading()">مدیریت گروه</button> }
     </ng-template>
   </app-grid>

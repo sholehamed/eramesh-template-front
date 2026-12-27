@@ -1,0 +1,27 @@
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (loading()) { <p role="status">در حال دریافت سوابق امنیتی...</p> }
+<button mat-button type="button" [disabled]="loading()" (click)="reload()">دریافت مجدد</button>
+<button mat-button [routerLink]="backUrl">بازگشت</button>
+@if (selectedMember(); as id) {
+  <p>سوابق عضو با شناسه {{ id }}</p>
+  <button mat-button routerLink="/dashboard/members/audit">سوابق همه اعضا</button>
+}
+@if (group(); as data) {
+  <mat-card class="mb-25 border-radius"><mat-card-content>
+    <h3>{{ data.groupName }}</h3>
+    <h4>وضعیت فعلی رابطه‌های گروه</h4>
+    <p>پیوند اعضا: {{ data.integrity.memberLinks }} — پیوند نقش‌ها: {{ data.integrity.roleLinks }}</p>
+    <p>پیوند با مالک: {{ data.integrity.ownerMemberLinks }}</p>
+    <p>پیوند نامعتبر عضو: {{ data.integrity.invalidMemberLinks }} — پیوند نامعتبر نقش: {{ data.integrity.invalidRoleLinks }}</p>
+    <p>پیوند عضو بدون سابقه تخصیص: {{ data.integrity.unattributedMemberLinks }} — پیوند نقش بدون سابقه تخصیص: {{ data.integrity.unattributedRoleLinks }}</p>
+    <p>پیوند بدون سابقه ممکن است مربوط به داده‌های قدیمی‌تر از سامانه ثبت رویداد باشد؛ به‌تنهایی دلیل تخلف نیست. این گزارش فقط خواندنی است.</p>
+  </mat-card-content></mat-card>
+}
+@if (list(); as data) {
+  <app-grid [title]="title" [columns]="columns" [data]="data" [autoLoad]="false" [enableSearch]="false"
+    [enableAddButton]="false" [enableActions]="false" [enablePagination]="false" />
+}
+<button mat-button type="button" [disabled]="loading() || page() <= 1" (click)="previous()">صفحه قبل</button>
+<span>صفحه {{ page() }}</span>
+<button mat-button type="button" [disabled]="loading() || !report()?.hasNext || page() >= 1000" (click)="next()">صفحه بعد</button>

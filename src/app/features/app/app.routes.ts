@@ -24,6 +24,14 @@ export default [
         data: { breadcrumb: 'اعضا' } },
       { path: 'members/create', canDeactivate: [unsavedChangesGuard], loadComponent: () => import('./members/member-form.component').then(x => x.MemberFormComponent),
         data: { breadcrumb: 'ایجاد عضو' } },
+      { path: 'members/audit', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members') ||
+        inject(Router).createUrlTree(['/dashboard'])],
+        loadComponent: () => import('./audit/workspace-audit.component').then(x => x.WorkspaceAuditComponent),
+        data: { breadcrumb: 'سوابق امنیتی اعضا', auditKind: 'members' } },
+      { path: 'members/:memberId/audit', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members') ||
+        inject(Router).createUrlTree(['/dashboard'])],
+        loadComponent: () => import('./audit/workspace-audit.component').then(x => x.WorkspaceAuditComponent),
+        data: { breadcrumb: 'سوابق امنیتی عضو', auditKind: 'members' } },
       { path: 'members/:memberId/effective-permissions', canActivate: [() => {
         const workspace = inject(TenantWorkspaceService);
         return (workspace.allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members') &&
@@ -66,6 +74,13 @@ export default [
       }], canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./groups/group-form.component').then(x => x.GroupFormComponent),
         data: { breadcrumb: 'ایجاد گروه' } },
+      { path: 'groups/:groupId/audit', canActivate: [() => {
+        const workspace = inject(TenantWorkspaceService);
+        return (workspace.allows('TENANT.GROUPS.READ', 'PAGE', '/dashboard/groups') &&
+          workspace.allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members') &&
+          workspace.allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles')) || inject(Router).createUrlTree(['/dashboard/groups']);
+      }], loadComponent: () => import('./audit/workspace-audit.component').then(x => x.WorkspaceAuditComponent),
+        data: { breadcrumb: 'سوابق امنیتی گروه', auditKind: 'groups' } },
       { path: 'groups/:groupId/members', canActivate: [() => {
         const workspace = inject(TenantWorkspaceService);
         return (workspace.allows('TENANT.GROUPS.READ', 'PAGE', '/dashboard/groups') &&
