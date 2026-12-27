@@ -1,0 +1,15 @@
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (loading()) { <p role="status">در حال دریافت دسترسی مؤثر...</p> }
+<button mat-button type="button" [disabled]="loading()" (click)="reload()">دریافت مجدد</button>
+<button mat-button routerLink="/dashboard/members">بازگشت</button>
+@if (report(); as item) {
+  <h3>{{ item.userName }}</h3>
+  <p>حساب: {{ item.userActive ? 'فعال' : 'غیرفعال' }} — {{ item.isOwner ? 'مالک' : 'عضو عادی' }}</p>
+  <p>{{ allowedCount() }} از {{ item.items.length }} مجوز صفحه یا عملیات مجاز است.</p>
+  <p>این گزارش فقط تصمیم مجوزهای مستأجر را نشان می‌دهد. مجوز یک عملیات به معنی امکان اجرای قطعی آن نیست؛ شرایط هدف، مالکیت و تنظیمات سرویس نیز بررسی می‌شوند. منابع احتمالی ممکن است با منع مستقیم بی‌اثر شده باشند.</p>
+}
+@if (list(); as data) {
+  <app-grid title="دسترسی مؤثر عضو" [columns]="columns" [data]="data" [autoLoad]="false" [enableSearch]="false"
+    [enableAddButton]="false" [enableActions]="false" [pageSize]="20" [pageSizeOptions]="[20]" (queryChange)="load($event)" />
+}
