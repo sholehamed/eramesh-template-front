@@ -1,0 +1,7 @@
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p><button mat-button type="button" (click)="loadPage(1)">تلاش مجدد</button> }
+@if (loading()) { <p role="status">در حال دریافت نقش‌ها...</p> }
+@if (list(); as data) {
+  <app-grid title="نقش‌های مستأجر" [columns]="columns" [data]="data" [autoLoad]="false" [enableSearch]="false"
+    [enableAddButton]="false" [enableActions]="false" [pageSize]="20" [pageSizeOptions]="[20]" (queryChange)="load($event)" />
+}
