@@ -5,21 +5,22 @@ import { of } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { BffBrowserSessionService } from '../../../shared/services/bff-browser-session.service';
 import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
-import { MembersService, MemberWrite } from './members.service';
+import { MemberRoleMatrix, MembersService, MemberWrite } from './members.service';
 
 describe('MembersService', () => {
   const base = environment.apiUrl + '/tenant/workspace';
   const id = 'c0d0e0f0-1234-4321-aaaa-123456789abc';
   const actor = 'a0b0c0d0-1234-4321-aaaa-123456789abc';
-  const caps = { canViewMembers: true, canCreateMembers: true, canInviteMembers: true, canIssueTemporaryPassword: true };
+  const caps = { canViewMembers: true, canCreateMembers: true, canInviteMembers: true, canIssueTemporaryPassword: true, canViewRoles: true, canAssignMemberRoles: true };
   const body: MemberWrite = { userName: ' staff ', firstName: ' A ', lastName: ' B ', email: ' ' };
-  let service: MembersService, http: HttpTestingController, csrf: number, allowed: boolean, afterRefresh: boolean;
+  let service: MembersService, http: HttpTestingController, csrf: number, allowed: boolean, afterRefresh: boolean, rolesPage: boolean, assignmentAction: boolean;
   beforeEach(() => {
     csrf = 0;
-    allowed = afterRefresh = true;
+    allowed = afterRefresh = rolesPage = assignmentAction = true;
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
       { provide: TenantWorkspaceService, useValue: { session: () => ({ user: { id: actor }, context: { tenantId: 'tenant' } }),
-        allows: () => allowed, load: () => { allowed = afterRefresh; return of(undefined); } } },
+        allows: (key: string) => allowed && (key !== 'TENANT.ROLES.READ' || rolesPage) &&
+          (key !== 'TENANT.MEMBERS.ASSIGN-ROLES' || assignmentAction), load: () => { allowed = afterRefresh; return of(undefined); } } },
       { provide: BffBrowserSessionService, useValue: { csrf: () => { csrf++; return of(undefined); } } },
     ] });
     service = TestBed.inject(MembersService);
@@ -63,6 +64,72 @@ describe('MembersService', () => {
     service.create(body).subscribe({ error: e => status = e.status });
     expect(status).toBe(403);
     http.expectNone(base + '/members');
+    expect(csrf).toBe(0);
+  });
+  const activeRole = '11111111-2222-3333-4444-555555555555';
+  const inactiveRole = '22222222-2222-3333-4444-555555555555';
+  const retainedRole = '33333333-2222-3333-4444-555555555555';
+  const rolesUrl = base + '/members/' + id + '/roles';
+  const matrix: MemberRoleMatrix = { userId: id, userName: 'staff', version: 'AAAAAAAAAAA=', canEdit: true,
+    roles: [
+      { id: activeRole, name: 'Staff', assigned: false, isActive: true },
+      { id: inactiveRole, name: 'No longer active', assigned: false, isActive: false },
+      { id: retainedRole, name: 'Old assignment', assigned: true, isActive: false },
+    ] };
+  it('requires both PAGEs for read and rejects mismatched or duplicate role matrix data', () => {
+    service.roleMatrix(id).subscribe(value => expect(value).toEqual(matrix));
+    http.expectOne(rolesUrl).flush(matrix);
+    let status = 0;
+    service.roleMatrix(id).subscribe({ error: err => status = err.status });
+    http.expectOne(rolesUrl).flush({ ...matrix, userId: actor });
+    expect(status).toBe(400);
+    service.roleMatrix(id).subscribe({ error: err => status = err.status });
+    http.expectOne(rolesUrl).flush({ ...matrix, roles: [matrix.roles[0], matrix.roles[0]] });
+    expect(status).toBe(400);
+    rolesPage = false;
+    service.roleMatrix(id).subscribe({ error: err => status = err.status });
+    expect(status).toBe(403);
+    http.expectNone(() => true);
+  });
+  it('replaces direct roles with original version, permits retaining/revoking inactive existing links', () => {
+    service.replaceRoles(matrix, [activeRole, retainedRole]).subscribe();
+    http.expectOne(base + '/admin-capabilities').flush(caps);
+    const save = http.expectOne(rolesUrl);
+    expect(save.request.method).toBe('PUT');
+    expect(save.request.body).toEqual({ expectedVersion: matrix.version, roleIds: [activeRole, retainedRole] });
+    save.flush({ version: 'AQAAAAAAAAA=' });
+    service.replaceRoles({ ...matrix, version: 'AQAAAAAAAAA=' }, []).subscribe();
+    http.expectOne(base + '/admin-capabilities').flush(caps);
+    const revoke = http.expectOne(rolesUrl);
+    expect(revoke.request.body).toEqual({ expectedVersion: 'AQAAAAAAAAA=', roleIds: [] });
+    revoke.flush({ version: 'AgAAAAAAAAA=' });
+    expect(csrf).toBe(2);
+  });
+  it('denies protected target, new inactive/foreign/duplicate roles, missing ACTION and revoked capability', () => {
+    let status = 0;
+    const reject = (m: MemberRoleMatrix, ids: string[]) =>
+      service.replaceRoles(m, ids).subscribe({ error: err => status = err.status });
+    reject({ ...matrix, canEdit: false }, []);
+    expect(status).toBe(403);
+    reject({ ...matrix, userId: actor }, []);
+    expect(status).toBe(403);
+    reject(matrix, [inactiveRole]);
+    expect(status).toBe(403);
+    reject(matrix, [actor]);
+    expect(status).toBe(403);
+    reject(matrix, [activeRole, activeRole]);
+    expect(status).toBe(403);
+    assignmentAction = false;
+    reject(matrix, [activeRole]);
+    expect(status).toBe(403);
+    assignmentAction = true;
+    reject(matrix, [activeRole]);
+    http.expectOne(base + '/admin-capabilities').flush({ ...caps, canAssignMemberRoles: false });
+    expect(status).toBe(403);
+    rolesPage = false;
+    reject(matrix, [activeRole]);
+    expect(status).toBe(403);
+    http.expectNone(() => true);
     expect(csrf).toBe(0);
   });
 });
