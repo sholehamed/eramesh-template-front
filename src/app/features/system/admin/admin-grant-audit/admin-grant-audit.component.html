@@ -1,5 +1,7 @@
 <app-page-header />
-<p>سوابق ثبت‌شده تغییر نقش، گروه و مجوز؛ جستجو با شناسه کامل یا کد نوع/عملیات (مانند UserRole یا grant).</p>
+@if (kind === 'lifecycle') { <p>سوابق چرخه عمر حساب؛ جستجو با شناسه کامل یا کد عملیات (مانند locked).</p> }
+@else if (kind === 'denial') { <p>سوابق رد دسترسی ثبت‌شده؛ جستجو با شناسه کامل، متد، الگوی مسیر یا نتیجه.</p> }
+@else { <p>سوابق تغییر نقش، گروه و مجوز؛ جستجو با شناسه کامل یا کد نوع/عملیات (مانند UserRole یا grant).</p> }
 <button mat-button type="button" routerLink="/system/admins">بازگشت به مدیران</button>
 <button mat-button type="button" [disabled]="loading()" (click)="reload()">بازخوانی</button>
 @if (error()) { <p role="alert">{{ error() }}</p> }
@@ -11,4 +13,10 @@
     <ng-template gridCellTemplate="action" let-value="value">{{ actionLabel(value) }}</ng-template>
     <ng-template gridCellTemplate="previousGrant" let-value="value" let-row="row">{{ grantLabel(value, row.kind) }}</ng-template>
     <ng-template gridCellTemplate="currentGrant" let-value="value" let-row="row">{{ grantLabel(value, row.kind) }}</ng-template>
+    <ng-template gridCellTemplate="previousIsActive" let-value="value">{{ stateLabel(value) }}</ng-template>
+    <ng-template gridCellTemplate="currentIsActive" let-value="value">{{ stateLabel(value) }}</ng-template>
+    <ng-template gridCellTemplate="previousIsLockedOut" let-value="value">{{ stateLabel(value) }}</ng-template>
+    <ng-template gridCellTemplate="currentIsLockedOut" let-value="value">{{ stateLabel(value) }}</ng-template>
+    <ng-template gridCellTemplate="outcome" let-value="value">{{ outcomeLabel(value) }}</ng-template>
+    <ng-template gridCellTemplate="actorUserId" let-value="value">{{ value ?? 'نامشخص' }}</ng-template>
 </app-grid>

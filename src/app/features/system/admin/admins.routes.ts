@@ -37,7 +37,17 @@ export default [
   {
     path: 'grant-audit', canActivate: [systemSession, grantPageAccess],
     loadComponent: () => import('./admin-grant-audit/admin-grant-audit.component').then(x => x.AdminGrantAuditComponent),
-    data: { breadcrumb: 'سوابق تغییر دسترسی', uiKey: 'system.admins.grant-audit' },
+    data: { breadcrumb: 'سوابق تغییر دسترسی', uiKey: 'system.admins.grant-audit', kind: 'grant' },
+  },
+  {
+    path: 'lifecycle-audit', canActivate: [systemSession, grantPageAccess],
+    loadComponent: () => import('./admin-grant-audit/admin-grant-audit.component').then(x => x.AdminGrantAuditComponent),
+    data: { breadcrumb: 'سوابق چرخه عمر حساب', uiKey: 'system.admins.lifecycle-audit', kind: 'lifecycle' },
+  },
+  {
+    path: 'denial-audit', canActivate: [systemSession, grantPageAccess],
+    loadComponent: () => import('./admin-grant-audit/admin-grant-audit.component').then(x => x.AdminGrantAuditComponent),
+    data: { breadcrumb: 'سوابق رد دسترسی', uiKey: 'system.admins.denial-audit', kind: 'denial' },
   },
   {
     path: ':userId/edit', canActivate: [systemSession], canDeactivate: [unsavedChangesGuard],
