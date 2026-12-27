@@ -1,24 +1,28 @@
+<app-page-header />
 @if (access === 'forbidden') {
   <p role="alert">دسترسی به صفحه یا عملیات درخواستی تأیید نشد. از منوی سامانه یک صفحه مجاز را انتخاب کنید.</p>
 } @else {
-<div class="row">
-
-    <div class="col-xxl-2 col-sm-4">
-        <app-count-widget class="col-xxl-2 col-sm-4" Icon="business" Title="کل مستاجرها" [Value]="_dashboardCards()!.totalTenants"></app-count-widget>
+  @if (loading()) { <p role="status">در حال دریافت اطلاعات داشبورد...</p> }
+  @if (error()) { <p role="alert">{{ error() }}</p> <button mat-button type="button" (click)="loadDashboard()">تلاش مجدد</button> }
+  @if (dashboard(); as data) {
+    <div class="row">
+      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="business" Title="کل مستأجرها" [Value]="data.totalTenants" /></div>
+      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="check_circle" Title="مستأجرهای فعال" [Value]="data.activeTenants" /></div>
+      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="group" Title="کل کاربران" [Value]="data.totalUsers" /></div>
+      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="admin_panel_settings" Title="کل نقش‌ها" [Value]="data.totalRoles" /></div>
+      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="key" Title="کل مجوزها" [Value]="data.totalPermissions" /></div>
+      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="inventory_2" Title="نسخه‌های منتشرشده پلن" [Value]="data.publishedPlanVersions" /></div>
+      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="pending" Title="سفارش‌های در انتظار" [Value]="data.pendingPlanOrders" /></div>
+      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="event_available" Title="دوره‌های اشتراک فعال ثبت‌شده" [Value]="data.activeSubscriptionPeriods" /></div>
     </div>
-<div class="col-xxl-2 col-sm-4">
-    <app-count-widget class="col-xxl-2 col-sm-4" Icon="check_circle" Title="مستاجرهای فعال" [Value]="_dashboardCards()!.activeTenants"></app-count-widget>
-</div>
-<div class="col-xxl-2 col-sm-4">
-    <app-count-widget class="col-xxl-2 col-sm-4" Icon="group" Title="کل کاربران" [Value]="_dashboardCards()!.totalUsers"></app-count-widget>
-</div>
-<div class="col-xxl-2 col-sm-4">
-    <app-count-widget class="col-xxl-2 col-sm-4" Icon="admin_panel_settings" Title="کل نقش ها" [Value]="_dashboardCards()!.totalUsers"></app-count-widget>
-</div>
-<div class="col-xxl-2 col-sm-4">
-    <app-count-widget class="col-xxl-2 col-sm-4" Icon="key" Title="کل  دسترسی ها" [Value]="_dashboardCards()!.totalPermissions"></app-count-widget>
-</div>
-</div>
-
-
+    @if (recent(); as list) {
+      <mat-card class="mb-25 border-radius">
+        <mat-card-content>
+          @if (canOpenTenants()) { <button mat-button routerLink="/system/tenants" type="button">فهرست مستأجرها</button> }
+          @if (list.totalCount === 0) { <p>مستأجر جدیدی ثبت نشده است.</p> }
+          @else { <app-grid title="مستأجرهای اخیر" [columns]="columns" [data]="list" [autoLoad]="false" [enableSearch]="false" [enableAddButton]="false" [pageSize]="6" [pageSizeOptions]="[6]" /> }
+        </mat-card-content>
+      </mat-card>
+    }
+  }
 }

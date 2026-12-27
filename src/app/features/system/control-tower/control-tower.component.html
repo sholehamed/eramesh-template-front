@@ -1,0 +1,26 @@
+<app-page-header />
+<mat-card class="mb-25 border-radius">
+  <mat-card-content>
+    @if (!canSearch()) { <p role="status">مجوز مشاهده ردیابی فعال یا تأیید نشده است.</p> }
+    <form [formGroup]="form" (ngSubmit)="search()">
+      <app-custom-input controlName="traceId" label="شناسه ردیابی (Trace ID)" [validationErrors]="validationErrors" />
+      <button mat-flat-button type="submit" [disabled]="!canSearch() || loading() || form.invalid">جستجو</button>
+      <button mat-button type="button" [disabled]="loading()" (click)="clear()">پاک کردن</button>
+    </form>
+    @if (loading()) { <p role="status">در حال دریافت ردیابی...</p> }
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+  </mat-card-content>
+</mat-card>
+@if (result(); as trace) {
+  <mat-card class="mb-25 border-radius">
+    <mat-card-content>
+      <p>سرویس: {{ trace.service }}</p>
+      <p>شروع (UTC): {{ dateLabel(trace.startedAtUtc) }}</p>
+      <p>مدت مشاهده‌شده: {{ trace.durationMs }} ms</p>
+      @if (trace.truncated) { <p role="status">ردیابی ناقص است؛ حداکثر ۲۵۶ Span نمایش داده می‌شود.</p> }
+      <p>فقط اطلاعات پالایش‌شده نمایش داده می‌شوند؛ متن SQL، پارامترها و محتوای درخواست/پاسخ در دسترس نیستند.</p>
+    </mat-card-content>
+  </mat-card>
+  <app-grid [columns]="columns" [data]="rows()" [autoLoad]="false" [enableSearch]="false" [enableAddButton]="false"
+    [pageSize]="256" [pageSizeOptions]="[256]" selectionKey="spanId" />
+}

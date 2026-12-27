@@ -36,6 +36,7 @@ export default [
       },
       {
         path: 'dashboard',
+        data: { breadcrumb: 'داشبورد سیستم' },
         loadComponent: () =>
           import('./system-dashboard/system-dashboard.component').then(
             (x) => x.SystemDashboardComponent,
@@ -70,6 +71,12 @@ export default [
         path: 'resources',
         loadChildren: () => import('./resources/resources.routes'),
         data: { breadcrumb: 'مدیریت منابع' },
+      },
+      {
+        path: 'control-tower',
+        canActivate: [systemUiAccessGuard],
+        loadComponent: () => import('./control-tower/control-tower.component').then(x => x.ControlTowerComponent),
+        data: { breadcrumb: 'مرکز پایش', uiKeys: ['system.control-tower'] },
       },
       {
         path: 'menu-management',
