@@ -1,5 +1,18 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanActivateFn, Router, Routes } from '@angular/router';
+import { catchError, forkJoin, map, of } from 'rxjs';
+import { SystemUiAccessService } from '../../../shared/services/system-ui-access.service';
 import { unsavedChangesGuard } from '../../../shared/guards/can-deactivate.guard';
+
+const memberAccess: CanActivateFn = () => {
+  const router = inject(Router);
+  const service = inject(SystemUiAccessService);
+  const keys = ['system.groups.members', 'system.groups.action.manage-members'];
+  const denied = router.createUrlTree(['/system/groups'], { queryParams: { access: 'forbidden' } });
+  return forkJoin(keys.map(key => service.decision(key))).pipe(
+    map(results => results.every((result, i) => result?.key === keys[i] && result.allowed === true) ? true : denied),
+    catchError(() => of(denied)));
+};
 
 export default [
   {
@@ -21,7 +34,7 @@ export default [
     data: { breadcrumb: 'ویرایش گروه کاربری' }
   },
  {
-    path: ':groupId/members',
+    path: ':groupId/members', canActivate: [memberAccess],
     loadComponent: () =>
       import('./group-users/user-group-members.component').then(x => x.UserGroupMembersComponent),
     data: { breadcrumb: 'ویرایش اعضای گروه کاربری' }
