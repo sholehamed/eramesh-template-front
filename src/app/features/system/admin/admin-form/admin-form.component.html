@@ -1,19 +1,45 @@
 <app-page-header />
+@if (loading()) { <p role="status">در حال دریافت اطلاعات حساب...</p> }
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (notice()) { <p role="status">{{ notice() }}</p> }
+@if (editing && needsReload()) {
+    <button mat-button type="button" [disabled]="loading() || busy()" (click)="reload()">بازخوانی حساب و حذف تغییرات ذخیره نشده</button>
+}
 <form [formGroup]="form" (ngSubmit)="submit()">
     <mat-card class="mb-25 border-radius d-block bg-white border-0 shadow-none">
         <mat-card-content>
-            <p>حساب جدید غیرفعال و بدون دسترسی ایجاد می‌شود. رمز موقت را بعداً از فهرست مدیران صادر کنید.</p>
+            @if (!editing) {
+                <p>حساب جدید غیرفعال و بدون دسترسی ایجاد می‌شود. رمز موقت را بعداً از فهرست مدیران صادر کنید.</p>
+            } @else {
+                <p>نام کاربری، رمز عبور و مجوزها از طریق ویرایش پروفایل تغییر نمی‌کنند.</p>
+            }
             <div class="row">
                 <app-custom-input class="col-sm-6" label="نام کاربری" controlName="userName" [validationErrors]="requiredErrors" />
                 <app-custom-input class="col-sm-6" type="email" label="ایمیل" controlName="email" [validationErrors]="emailErrors" />
                 <app-custom-input class="col-sm-6" label="نام" controlName="firstName" [validationErrors]="requiredErrors" />
                 <app-custom-input class="col-sm-6" label="نام خانوادگی" controlName="lastName" [validationErrors]="requiredErrors" />
             </div>
-            @if (error()) { <p role="alert">{{ error() }}</p> }
             <div class="form-btn-box">
-                <button mat-flat-button type="submit" [disabled]="isSaving">{{ isSaving ? 'در حال ایجاد...' : 'ایجاد حساب غیرفعال' }}</button>
-                <button mat-button type="button" [disabled]="isSaving" (click)="back()">لغو</button>
+                <button mat-flat-button type="submit" [disabled]="busy() || loading() || form.disabled || needsReload()">
+                    {{ busy() ? 'در حال انجام...' : editing ? 'ذخیره پروفایل' : 'ایجاد حساب غیرفعال' }}
+                </button>
+                <button mat-button type="button" [disabled]="busy()" (click)="back()">بازگشت</button>
             </div>
         </mat-card-content>
     </mat-card>
 </form>
+@if (account(); as current) {
+    <mat-card class="mb-25 border-radius">
+        <mat-card-content>
+            <p>وضعیت حساب: {{ current.isActive ? 'فعال' : 'غیرفعال' }}</p>
+            <p>وضعیت قفل: {{ current.isLockedOut ? 'قفل' : 'باز' }}</p>
+            @if (form.dirty) { <p>پیش از تغییر وضعیت، تغییرات پروفایل را ذخیره کنید.</p> }
+            <button mat-button type="button" [disabled]="!canChangeLifecycle" (click)="changeState()">
+                {{ current.isActive ? 'تعلیق حساب' : 'فعال‌سازی مجدد حساب' }}
+            </button>
+            <button mat-button type="button" [disabled]="!canChangeLifecycle || !current.isActive" (click)="changeLock()">
+                {{ current.isLockedOut ? 'باز کردن قفل' : 'قفل حساب' }}
+            </button>
+        </mat-card-content>
+    </mat-card>
+}

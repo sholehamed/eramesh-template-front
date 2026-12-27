@@ -57,10 +57,14 @@ export class AdminListComponent {
       });
   }
 
+  canEdit(row: AdminRow): boolean {
+    return !!row.id && row.id !== this.storage.getUserSub();
+  }
+
   canIssue(row: AdminRow): boolean {
     // This is advisory only. Inactive suspended/granted accounts are rejected
     // by the server, not inferred from grid fields.
-    return !!row.id && row.isActive === false && row.id !== this.storage.getUserSub();
+    return this.canEdit(row) && row.isActive === false;
   }
 
   issue(row: AdminRow): void {
