@@ -1,0 +1,22 @@
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (loading()) { <p role="status">در حال دریافت اعضای گروه...</p> }
+@if (data(); as group) {
+  <h3>{{ group.groupName }}</h3>
+  <p>وضعیت گروه: {{ group.groupIsActive ? 'فعال' : 'غیرفعال' }}</p>
+  <p>فقط اعضای فعال و عادی قابل مدیریت نمایش داده می‌شوند؛ مالک در این فهرست نیست.</p>
+  @if (!service.allows('ASSIGN-MEMBERS', caps()) || !group.canEdit) { <p role="status">عضویت‌ها فقط قابل مشاهده هستند.</p> }
+  @if (!group.groupIsActive) { <p>در گروه غیرفعال فقط حذف عضویت موجود امکان‌پذیر است.</p> }
+}
+<button mat-button type="button" [disabled]="busy() || loading()" (click)="reload()">دریافت مجدد</button>
+<button mat-button routerLink="/dashboard/groups" [disabled]="busy()">بازگشت</button>
+@if (list(); as page) {
+  <app-grid title="اعضای گروه" [columns]="columns" [data]="page" [autoLoad]="false" [enableSearch]="false"
+    [enableAddButton]="false" [enableActions]="true" [pageSize]="20" [pageSizeOptions]="[20]" (queryChange)="load($event)">
+    <ng-template #actionTemplate let-row>
+      @if (canChange(row)) {
+        <button mat-button type="button" (click)="change(row)">{{ row.assigned ? 'حذف عضویت' : 'افزودن به گروه' }}</button>
+      }
+    </ng-template>
+  </app-grid>
+}
