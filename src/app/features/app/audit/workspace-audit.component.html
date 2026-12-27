@@ -18,6 +18,7 @@
     <p>پیوند بدون سابقه ممکن است مربوط به داده‌های قدیمی‌تر از سامانه ثبت رویداد باشد؛ به‌تنهایی دلیل تخلف نیست. این گزارش فقط خواندنی است.</p>
   </mat-card-content></mat-card>
 }
+@if (role(); as data) { <h3>{{ data.roleName }}</h3> }
 @if (list(); as data) {
   <app-grid [title]="title" [columns]="columns" [data]="data" [autoLoad]="false" [enableSearch]="false"
     [enableAddButton]="false" [enableActions]="false" [enablePagination]="false" />
