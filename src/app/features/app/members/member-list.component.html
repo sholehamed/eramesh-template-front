@@ -3,14 +3,7 @@
 @if (operationError()) { <p role="alert">{{ operationError() }}</p> }
 @if (notice()) { <p role="status">{{ notice() }}</p> }
 @if (loading()) { <p role="status">در حال دریافت اعضا...</p> }
-@if (secret(); as value) {
-  <mat-card class="mb-25 border-radius"><mat-card-content>
-    <p>رمز موقت حساب {{ value.userName }} — فقط یک بار قابل مشاهده است.</p>
-    <p dir="ltr"><code>{{ value.temporaryPassword }}</code></p>
-    <p>اعتبار تا {{ value.expiryLabel }}. رمز را به صورت امن به صاحب حساب تحویل دهید.</p>
-    <button mat-flat-button type="button" (click)="dismissSecret()">بستن و پاک کردن رمز</button>
-  </mat-card-content></mat-card>
-}
+@if (secret(); as value) { <app-member-secret [value]="value" (dismiss)="dismissSecret()" /> }
 @if (service.allows('CREATE', caps())) {
   <button mat-flat-button routerLink="/dashboard/members/create" [disabled]="loading() || busy() || !!secret()">ایجاد عضو</button>
 }

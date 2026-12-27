@@ -11,6 +11,7 @@ export interface MemberPage { items: MemberRow[]; page: number; hasNext: boolean
 export interface MemberCapabilities { canViewMembers: boolean; canCreateMembers: boolean; canInviteMembers: boolean; canIssueTemporaryPassword: boolean; canViewRoles: boolean; canAssignMemberRoles: boolean; canViewGroups: boolean; canViewMemberEffectivePermissions: boolean; canViewMemberAudit?: boolean; }
 export interface InviteReceipt { expiresAtUtc: string; status: string; }
 export interface InitialPassword { temporaryPassword: string; expiresAtUtc: string; }
+export interface CreatedWithInitialPassword extends InitialPassword { member: MemberRow; }
 export interface MemberRoleItem { id: string; name: string; isActive: boolean; assigned: boolean; }
 export interface MemberRoleMatrix { userId: string; userName: string; version: string; canEdit: boolean; roles: MemberRoleItem[]; }
 export const effectiveDecisions = ['account_inactive', 'duplicate_definition', 'definition_inactive', 'direct_conflict',
@@ -77,6 +78,9 @@ export class MembersService {
       capabilities?.canViewMembers === true && capabilities[capabilityKey[action]] === true &&
       (action !== 'ASSIGN-ROLES' || (this.canReadRoles() && capabilities.canViewRoles === true));
   }
+  canCreateWithInitialPassword(caps: MemberCapabilities | null): boolean {
+    return this.allows('CREATE', caps) && this.allows('ISSUE-TEMP-PASSWORD', caps);
+  }
   capabilities() {
     return this.canRead() ? this.http.get<MemberCapabilities>(this.base + '/admin-capabilities') : throwError(denied);
   }
@@ -121,10 +125,11 @@ export class MembersService {
     const session = this.workspace.session();
     return !!session && validId(row.id) && row.id.toLowerCase() !== session.user.id.toLowerCase() && row.isActive === false;
   }
-  private mutate<T>(action: Action, send: () => Observable<T>, id?: string): Observable<T> {
+  private mutate<T>(action: Action, send: () => Observable<T>, id?: string, additional?: Action): Observable<T> {
     const previous = this.workspace.session();
     if (!previous || !this.canRead() || !this.workspace.allows('TENANT.MEMBERS.' + action, 'ACTION', route) ||
         (action === 'ASSIGN-ROLES' && !this.canReadRoles()) ||
+        (additional !== undefined && !this.workspace.allows('TENANT.MEMBERS.' + additional, 'ACTION', route)) ||
         (id !== undefined && (!validId(id) || id.toLowerCase() === previous.user.id.toLowerCase()))) return throwError(denied);
     return this.workspace.load().pipe(
       switchMap(() => {
@@ -133,7 +138,8 @@ export class MembersService {
           return throwError(denied);
         return this.capabilities();
       }),
-      switchMap(caps => this.allows(action, caps) ? this.bff.csrf() : throwError(denied)),
+      switchMap(caps => this.allows(action, caps) && (additional === undefined || this.allows(additional, caps)) ?
+        this.bff.csrf() : throwError(denied)),
       switchMap(send),
     );
   }
@@ -141,6 +147,12 @@ export class MembersService {
     const body: MemberWrite = { userName: value.userName.trim(), email: value.email?.trim() || null,
       firstName: value.firstName.trim(), lastName: value.lastName.trim() };
     return this.mutate('CREATE', () => this.http.post<MemberRow>(this.base + '/members', body));
+  }
+  createWithInitialPassword(value: MemberWrite) {
+    const body: MemberWrite = { userName: value.userName.trim(), email: value.email?.trim() || null,
+      firstName: value.firstName.trim(), lastName: value.lastName.trim() };
+    return this.mutate('CREATE', () => this.http.post<CreatedWithInitialPassword>(
+      this.base + '/members/with-initial-password', body), undefined, 'ISSUE-TEMP-PASSWORD');
   }
   invite(id: string) {
     return this.mutate('INVITE', () => this.http.post<InviteReceipt>(this.base + '/members/' + encodeURIComponent(id) + '/invitations', {}), id);
