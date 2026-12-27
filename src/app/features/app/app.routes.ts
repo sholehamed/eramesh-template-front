@@ -59,6 +59,13 @@ export default [
       }], canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./groups/group-form.component').then(x => x.GroupFormComponent),
         data: { breadcrumb: 'ایجاد گروه' } },
+      { path: 'groups/:groupId/members', canActivate: [() => {
+        const workspace = inject(TenantWorkspaceService);
+        return (workspace.allows('TENANT.GROUPS.READ', 'PAGE', '/dashboard/groups') &&
+          workspace.allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members')) || inject(Router).createUrlTree(['/dashboard/groups']);
+      }], canDeactivate: [(component: { busy: () => boolean }) => !component.busy()],
+        loadComponent: () => import('./groups/group-members.component').then(x => x.GroupMembersComponent),
+        data: { breadcrumb: 'اعضای گروه' } },
       { path: 'groups/:groupId/edit', canActivate: [() => {
         const workspace = inject(TenantWorkspaceService);
         return (workspace.allows('TENANT.GROUPS.READ', 'PAGE', '/dashboard/groups') &&
