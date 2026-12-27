@@ -27,6 +27,21 @@ export default [
       { path: 'roles', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles') || inject(Router).createUrlTree(['/dashboard'])],
         loadComponent: () => import('./roles/role-list.component').then(x => x.RoleListComponent),
         data: { breadcrumb: 'نقش‌ها' } },
+      { path: 'roles/create', canActivate: [() => {
+        const workspace = inject(TenantWorkspaceService);
+        return (workspace.allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles') &&
+          workspace.allows('TENANT.ROLES.CREATE', 'ACTION', '/dashboard/roles')) || inject(Router).createUrlTree(['/dashboard/roles']);
+      }], canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./roles/role-form.component').then(x => x.RoleFormComponent),
+        data: { breadcrumb: 'ایجاد نقش' } },
+      { path: 'roles/:roleId/edit', canActivate: [() => {
+        const workspace = inject(TenantWorkspaceService);
+        return (workspace.allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles') &&
+          (workspace.allows('TENANT.ROLES.UPDATE', 'ACTION', '/dashboard/roles') ||
+           workspace.allows('TENANT.ROLES.CHANGE-STATE', 'ACTION', '/dashboard/roles'))) || inject(Router).createUrlTree(['/dashboard/roles']);
+      }], canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./roles/role-form.component').then(x => x.RoleFormComponent),
+        data: { breadcrumb: 'مدیریت نقش' } },
       { path: 'business', loadComponent: () => import('./overview/workspace-business.component').then(x => x.WorkspaceBusinessComponent),
         data: { breadcrumb: 'اطلاعات کسب‌وکار' } },
     ],
