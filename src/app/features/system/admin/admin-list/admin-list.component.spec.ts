@@ -12,17 +12,19 @@ describe('System credential issuance UI', () => {
   let response: Subject<InitialPassword>;
   let calls: string[];
   let confirmed: boolean;
+  let allowed: boolean;
   const row: AdminRow = { id: 'target', userName: 'target', firstName: 'First', lastName: 'Last', email: 'fixture@example.test', isActive: false, isLockedOut: false };
   beforeEach(async () => {
     response = new Subject<InitialPassword>();
     calls = [];
     confirmed = true;
+    allowed = true;
     const dialog = { open: () => ({ afterClosed: () => of(confirmed) }) };
     await TestBed.configureTestingModule({
       imports: [AdminListComponent],
       providers: [
         provideRouter([]),
-        { provide: SystemUiAccessService, useValue: { snapshot: () => of({ entries: [] }) } },
+        { provide: SystemUiAccessService, useValue: { snapshot: () => of({ schemaVersion: 2, entries: [{ key: 'system.admins.action.issue-temp-password', type: 'ACTION', route: null, allowed }] }) } },
         { provide: TokenStorageService, useValue: { getUserSub: () => 'self' } },
         { provide: AdminsService, useValue: { issueInitialPassword: (id: string) => { calls.push(id); return response; } } },
       ],
@@ -33,6 +35,7 @@ describe('System credential issuance UI', () => {
       add: { providers: [{ provide: MatDialog, useValue: dialog }] },
     }).compileComponents();
     fixture = TestBed.createComponent(AdminListComponent);
+    fixture.componentInstance.ngOnInit();
     expect(fixture.debugElement.injector.get(MatDialog).open).toBe(dialog.open);
   });
 
@@ -54,6 +57,13 @@ describe('System credential issuance UI', () => {
     expect(calls.length).toBe(1);
     component.dismissSecret();
     expect(component.reveal()).toBeNull();
+  });
+
+  it('does not issue without an explicit action decision', () => {
+    allowed = false;
+    fixture.componentInstance.ngOnInit();
+    fixture.componentInstance.issue(row);
+    expect(calls).toEqual([]);
   });
 
   it('does not reveal malformed data', () => {

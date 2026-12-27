@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, Input, OnChanges, signal } from '@angular/core';
+import { Component, DestroyRef, inject, Input, OnChanges, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +8,7 @@ import { BaseFormComponent } from '../../../../shared/components/base-form.compo
 import { ConfirmDialogComponent } from '../../../../shared/components/confirm-dialog.component';
 import { CustomInputComponent } from '../../../../shared/components/input-string.component';
 import { PageHeaderComponent } from '../../../../shared/components/grid-components';
+import { createSystemUiAccessState } from '../../../../shared/services/system-ui-access.service';
 import { AdminLifecycle, AdminsService } from '../admins.service';
 
 @Component({
@@ -15,7 +16,12 @@ import { AdminLifecycle, AdminsService } from '../admins.service';
   imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, CustomInputComponent, PageHeaderComponent],
   templateUrl: './admin-form.component.html',
 })
-export class AdminFormComponent extends BaseFormComponent implements OnChanges {
+export class AdminFormComponent extends BaseFormComponent implements OnChanges, OnInit {
+  readonly uiAccess = createSystemUiAccessState();
+  ngOnInit(): void { this.uiAccess.load(); }
+  get canSubmit(): boolean { return this.uiAccess.allows(this.editing ? 'system.admins.edit' : 'system.admins.create'); }
+  get canChangeState(): boolean { return this.canChangeLifecycle && this.uiAccess.allows('system.admins.action.change-state'); }
+  get canChangeLock(): boolean { return this.canChangeLifecycle && this.uiAccess.allows('system.admins.action.change-lock'); }
   override backUrl = ['/system/admins'];
   @Input() userId?: string;
   private readonly service = inject(AdminsService);
@@ -102,7 +108,7 @@ export class AdminFormComponent extends BaseFormComponent implements OnChanges {
   }
 
   submit(): void {
-    if (this.busy() || this.loading() || this.needsReload()) return;
+    if (!this.canSubmit || this.busy() || this.loading() || this.needsReload()) return;
     this.form.markAllAsTouched();
     if (this.form.invalid || this.form.pending || this.form.disabled) return;
     const id = this.userId;
@@ -139,12 +145,12 @@ export class AdminFormComponent extends BaseFormComponent implements OnChanges {
   }
 
   get canChangeLifecycle(): boolean {
-    return !!this.account() && !this.busy() && !this.loading() && !this.needsReload() && !this.form.dirty;
+    return this.canSubmit && !!this.account() && !this.busy() && !this.loading() && !this.needsReload() && !this.form.dirty;
   }
 
   changeState(): void {
     const current = this.account();
-    if (!this.canChangeLifecycle || !current || !this.userId) return;
+    if (!this.canChangeState || !current || !this.userId) return;
     const id = this.userId;
     const desired = !current.isActive;
     this.confirmMutation(id, desired ? 'فعال‌سازی مجدد حساب' : 'تعلیق حساب',
@@ -154,7 +160,7 @@ export class AdminFormComponent extends BaseFormComponent implements OnChanges {
 
   changeLock(): void {
     const current = this.account();
-    if (!this.canChangeLifecycle || !current?.isActive || !this.userId) return;
+    if (!this.canChangeLock || !current?.isActive || !this.userId) return;
     const id = this.userId;
     const desired = !current.isLockedOut;
     this.confirmMutation(id, desired ? 'قفل حساب' : 'باز کردن قفل حساب',

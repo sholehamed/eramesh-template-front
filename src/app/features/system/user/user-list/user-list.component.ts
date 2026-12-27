@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, Input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -12,7 +12,6 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
-import { CellToggleComponent } from '../../../../shared/components/cell-toggle.component';
 import { AvatarUploadComponent } from '../../../../shared/components/form-components';
 import {
   TextFilterComponent,
@@ -49,7 +48,6 @@ import { CustomizerSettingsService } from '../../../../shared/services/customize
     AvatarUploadComponent,
     MatExpansionModule,
     TextFilterComponent,
-    CellToggleComponent,
     MatIconModule,
     PageHeaderComponent,
     GridComponent,
@@ -58,6 +56,7 @@ import { CustomizerSettingsService } from '../../../../shared/services/customize
   styleUrl: './user-list.component.scss',
 })
 export class UserListComponent {
+  @Input() access?: string;
   themeService: CustomizerSettingsService = inject(CustomizerSettingsService);
   service: UsersService = inject(UsersService);
   _selectedIds: string[] = [];
@@ -110,16 +109,6 @@ export class UserListComponent {
       sortable: true,
     },
   ];
-  changeState(id: string) {
-    this.service.changeState(id).subscribe({
-      next: (v) => {},
-    });
-  }
-  changeLockState(id: string) {
-    this.service.changeLockState(id).subscribe({
-      next: (v) => {},
-    });
-  }
   loadUsers(query: GridQuery): void {
     this.service.pagedList(query).subscribe({
       next: (res) => {

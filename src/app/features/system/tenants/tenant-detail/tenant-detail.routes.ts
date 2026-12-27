@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { systemUiAccessGuard } from '../../../../shared/guards/system-ui-access.guard';
 
 export default [
   {
@@ -9,41 +10,16 @@ export default [
       { path: '', redirectTo: 'overview', pathMatch: 'full' },
 
       {
-        path: 'overview',
+        path: 'overview', canActivate: [systemUiAccessGuard],
         loadComponent: () =>
           import('./tenant-overview/tenant-overview.component').then(x => x.TenantOverviewComponent),
-        data: { breadcrumb: 'نمای کلی' }
+        data: { breadcrumb: 'نمای کلی', uiKeys: ['system.tenants.overview'], deniedList: '/system/tenants', rootUiKey: 'system.tenants' }
       },
-      {
-        path: 'users',
-        loadComponent: () =>
-          import('./tenant-users/tenant-users.component').then(x => x.TenantUsersComponent),
-        data: { breadcrumb: 'کاربران' }
-      },
-      {
-        path: 'roles',
-        loadComponent: () =>
-          import('./tenant-roles/tenant-roles.component').then(x => x.TenantRolesComponent),
-        data: { breadcrumb: 'نقش‌ها' }
-      },
-      {
-        path: 'groups',
-        loadComponent: () =>
-          import('./tenant-groups/tenant-groups.component').then(x => x.TenantGroupsComponent),
-        data: { breadcrumb: 'گروه‌ها' }
-      },
-      {
-        path: 'permissions',
-        loadComponent: () =>
-          import('./tenant-permissions/tenant-permissions.component').then(x => x.TenantPermissionsComponent),
-        data: { breadcrumb: 'مجوزها' }
-      },
-      {
-        path: 'settings',
-        loadComponent: () =>
-          import('./tenant-settings/tenant-settings.component').then(x => x.TenantSettingsComponent),
-        data: { breadcrumb: 'تنظیمات' }
-      }
+      { path: 'users', redirectTo: 'overview' },
+      { path: 'roles', redirectTo: 'overview' },
+      { path: 'groups', redirectTo: 'overview' },
+      { path: 'permissions', redirectTo: 'overview' },
+      { path: 'settings', redirectTo: 'overview' }
     ]
   }
 ] as Routes;

@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, Input, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -11,6 +11,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
+import { createSystemUiAccessState } from '../../../../shared/services/system-ui-access.service';
 import { TenantsService } from '../tenants.service';
 import { MatIconModule } from "@angular/material/icon";
 import { PageHeaderComponent,CellToggleComponent,TextFilterComponent,GridComponent, PagedList, GridColumn, GridQuery ,GridHeaderFilterTemplateDirective,GridCellTemplateDirective} from '../../../../shared/components/grid-components';
@@ -24,7 +25,13 @@ import { CustomizerSettingsService } from '../../../../shared/services/customize
   templateUrl: './tenant-list.component.html',
   styleUrl: './tenant-list.component.scss',
 })
-export class TenantListComponent {
+export class TenantListComponent implements OnInit {
+  @Input() access?: string;
+  readonly uiAccess = createSystemUiAccessState();
+  ngOnInit(): void { this.uiAccess.load(); }
+  canChangeState(row: { isMaster?: boolean }): boolean {
+    return row.isMaster === false && this.uiAccess.allows('system.tenants.action.change-state');
+  }
 
   themeService: CustomizerSettingsService = inject(CustomizerSettingsService);
   service: TenantsService = inject(TenantsService);
@@ -55,14 +62,17 @@ list = signal<PagedList | null>(null);
       sortable: true
     },
   ];
-changeState(id:string){
-this.service.changeState(id).subscribe({
-  next:v=>{
-    
-  }
-})
+changeState(row: { id: string; isMaster?: boolean }) {
+  if (!this.canChangeState(row)) return;
+  this.service.changeState(row.id).subscribe({
+    next: () => { if (this.lastQuery) this.loadUsers(this.lastQuery); },
+    error: () => { this.error.set('تغییر وضعیت مستأجر تأیید نشد.'); if (this.lastQuery) this.loadUsers(this.lastQuery); },
+  });
 }
+  private lastQuery?: GridQuery;
+  readonly error = signal('');
   loadUsers(query: GridQuery): void {
+    this.lastQuery = query;
 
     this.service.pagedList(query).subscribe({
       next: (res) => {
