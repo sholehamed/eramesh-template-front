@@ -25,6 +25,9 @@
     <ng-template gridCellTemplate="isActive" let-value="value">{{ value ? 'فعال' : 'غیرفعال' }}</ng-template>
     <ng-template gridCellTemplate="isLockedOut" let-value="value">{{ value ? 'قفل' : 'باز' }}</ng-template>
     <ng-template #actionTemplate let-row>
+        @if (canEdit(row)) {
+            <button mat-button type="button" [routerLink]="[row.id, 'edit']" [disabled]="issuing() || !!reveal() || loading()">مدیریت حساب</button>
+        }
         @if (canIssue(row)) {
             <button mat-button type="button" [disabled]="issuing() || !!reveal() || loading()" (click)="issue(row)">صدور رمز موقت</button>
         }

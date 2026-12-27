@@ -38,4 +38,25 @@ describe('System admin API contract', () => {
     expect(issue.request.body).toEqual({});
     issue.flush({ temporaryPassword: 'fixture', expiresAtUtc: new Date().toISOString() });
   });
+  it('uses the dedicated versioned lifecycle endpoints and exact allowed fields', () => {
+    service.lifecycle('fixture').subscribe();
+    const read = http.expectOne('/api/system/Admins/fixture/lifecycle');
+    expect(read.request.method).toBe('GET');
+    read.flush({ id: 'fixture', version: 'v1' });
+    service.updateProfile('fixture', { firstName: 'First', lastName: 'Last', email: 'fixture@example.test', expectedVersion: 'v1' }).subscribe();
+    const profile = http.expectOne('/api/system/Admins/fixture/profile');
+    expect(profile.request.method).toBe('PUT');
+    expect(profile.request.body).toEqual({ firstName: 'First', lastName: 'Last', email: 'fixture@example.test', expectedVersion: 'v1' });
+    profile.flush({ id: 'fixture', version: 'v2' });
+    service.setState('fixture', false, 'v2').subscribe();
+    const state = http.expectOne('/api/system/Admins/fixture/state');
+    expect(state.request.method).toBe('PUT');
+    expect(state.request.body).toEqual({ isActive: false, expectedVersion: 'v2' });
+    state.flush({ id: 'fixture', version: 'v3' });
+    service.setLock('fixture', true, 'v3').subscribe();
+    const lock = http.expectOne('/api/system/Admins/fixture/lock');
+    expect(lock.request.method).toBe('PUT');
+    expect(lock.request.body).toEqual({ isLockedOut: true, expectedVersion: 'v3' });
+    lock.flush({ id: 'fixture', version: 'v4' });
+  });
 });

@@ -22,4 +22,9 @@ export default [
     loadComponent: () => import('./admin-form/admin-form.component').then(x => x.AdminFormComponent),
     data: { breadcrumb: 'ایجاد مدیر' },
   },
+  {
+    path: ':userId/edit', canActivate: [systemSession], canDeactivate: [unsavedChangesGuard],
+    loadComponent: () => import('./admin-form/admin-form.component').then(x => x.AdminFormComponent),
+    data: { breadcrumb: 'مدیریت حساب مدیر' },
+  },
 ] as Routes;
