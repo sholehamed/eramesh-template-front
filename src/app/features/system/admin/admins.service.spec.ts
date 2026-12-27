@@ -59,4 +59,25 @@ describe('System admin API contract', () => {
     expect(lock.request.body).toEqual({ isLockedOut: true, expectedVersion: 'v3' });
     lock.flush({ id: 'fixture', version: 'v4' });
   });
+  it('uses the bounded direct grant list and exact single-pair mutation routes', () => {
+    service.grantPage('fixture', 'roles', { pageNumber: 2, pageSize: 10,
+      filters: [{ filterBy: '__global', value: 'operator', operatorType: 'contains' }] }).subscribe();
+    const page = http.expectOne(req => req.url === '/api/system/Admins/fixture/roles');
+    expect(page.request.method).toBe('GET');
+    expect(page.request.params.get('pageNumber')).toBe('2');
+    expect(page.request.params.get('search')).toBe('operator');
+    page.flush({ data: [], pageNumber: 2, totalCount: 0, totalPages: 0 });
+    service.setRole('fixture', 'role', true).subscribe();
+    const assign = http.expectOne('/api/system/Admins/fixture/roles/role');
+    expect(assign.request.method).toBe('PUT'); assign.flush(null);
+    service.setRole('fixture', 'role', false).subscribe();
+    const revoke = http.expectOne('/api/system/Admins/fixture/roles/role');
+    expect(revoke.request.method).toBe('DELETE'); revoke.flush(null);
+    for (const granted of [true, false, null]) {
+      service.setPermission('fixture', 'permission', granted).subscribe();
+      const request = http.expectOne('/api/system/Admins/fixture/permissions/permission' + (granted === null ? '' : granted ? '/allow' : '/deny'));
+      expect(request.request.method).toBe(granted === null ? 'DELETE' : 'PUT');
+      request.flush(null);
+    }
+  });
 });

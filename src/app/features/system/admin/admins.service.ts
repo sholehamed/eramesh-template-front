@@ -1,4 +1,6 @@
 import { Injectable } from '@angular/core';
+import { HttpParams } from '@angular/common/http';
+import { GridQuery, PagedList } from '../../../shared/components/grid-components';
 import { FormGroup } from '@angular/forms';
 import { BaseService } from '../../../shared/services/base.service';
 
@@ -14,6 +16,10 @@ export interface AdminRow {
 export type CreatedAdmin = Omit<AdminRow, 'isLockedOut'>;
 export interface AdminLifecycle extends AdminRow { version: string; }
 export interface AdminProfile { firstName: string; lastName: string; email: string; expectedVersion: string; }
+export interface RoleGrantRow { id: string; name: string; isActive: boolean; isAssigned: boolean; canAssign: boolean; }
+export interface PermissionGrantRow { id: string; name: string; code: string; isActive: boolean; isGranted: boolean | null; canAssign: boolean; }
+export type GrantRow = RoleGrantRow | PermissionGrantRow;
+export interface GrantPage extends PagedList { data: GrantRow[]; }
 export interface InitialPassword { temporaryPassword: string; expiresAtUtc: string; }
 
 @Injectable({ providedIn: 'root' })
@@ -41,6 +47,19 @@ export class AdminsService extends BaseService {
   }
   setLock(id: string, isLockedOut: boolean, expectedVersion: string) {
     return this.http.put<AdminLifecycle>(this.baseUrl + encodeURIComponent(id) + '/lock', { isLockedOut, expectedVersion });
+  }
+  grantPage(id: string, kind: 'roles' | 'permissions', query: GridQuery) {
+    const search = query.filters.find(f => f.filterBy === '__global')?.value ?? '';
+    const params = new HttpParams().set('pageNumber', query.pageNumber).set('pageSize', query.pageSize).set('search', search);
+    return this.http.get<GrantPage>(this.baseUrl + encodeURIComponent(id) + '/' + kind, { params });
+  }
+  setRole(id: string, roleId: string, assigned: boolean) {
+    const url = this.baseUrl + encodeURIComponent(id) + '/roles/' + encodeURIComponent(roleId);
+    return assigned ? this.http.put<void>(url, {}) : this.http.delete<void>(url);
+  }
+  setPermission(id: string, permissionId: string, granted: boolean | null) {
+    const url = this.baseUrl + encodeURIComponent(id) + '/permissions/' + encodeURIComponent(permissionId);
+    return granted === null ? this.http.delete<void>(url) : this.http.put<void>(url + (granted ? '/allow' : '/deny'), {});
   }
   issueInitialPassword(id: string) {
     return this.http.post<InitialPassword>(this.baseUrl + encodeURIComponent(id) + '/temporary-password', {});
