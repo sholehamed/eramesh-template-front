@@ -64,8 +64,15 @@ export default [
         return (workspace.allows('TENANT.GROUPS.READ', 'PAGE', '/dashboard/groups') &&
           workspace.allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members')) || inject(Router).createUrlTree(['/dashboard/groups']);
       }], canDeactivate: [(component: { busy: () => boolean }) => !component.busy()],
-        loadComponent: () => import('./groups/group-members.component').then(x => x.GroupMembersComponent),
-        data: { breadcrumb: 'اعضای گروه' } },
+        loadComponent: () => import('./groups/group-assignments.component').then(x => x.GroupAssignmentsComponent),
+        data: { breadcrumb: 'اعضای گروه', assignment: 'members' } },
+      { path: 'groups/:groupId/roles', canActivate: [() => {
+        const workspace = inject(TenantWorkspaceService);
+        return (workspace.allows('TENANT.GROUPS.READ', 'PAGE', '/dashboard/groups') &&
+          workspace.allows('TENANT.ROLES.READ', 'PAGE', '/dashboard/roles')) || inject(Router).createUrlTree(['/dashboard/groups']);
+      }], canDeactivate: [(component: { busy: () => boolean }) => !component.busy()],
+        loadComponent: () => import('./groups/group-assignments.component').then(x => x.GroupAssignmentsComponent),
+        data: { breadcrumb: 'نقش‌های گروه', assignment: 'roles' } },
       { path: 'groups/:groupId/edit', canActivate: [() => {
         const workspace = inject(TenantWorkspaceService);
         return (workspace.allows('TENANT.GROUPS.READ', 'PAGE', '/dashboard/groups') &&
