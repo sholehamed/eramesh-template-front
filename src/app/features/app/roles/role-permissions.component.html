@@ -1,0 +1,18 @@
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (loading()) { <p role="status">در حال دریافت دسترسی‌ها...</p> }
+@if (matrix(); as data) {
+  <mat-card class="mb-25 border-radius"><mat-card-content>
+    <h3>{{ data.roleName }}</h3>
+    <p>این فهرست دسترسی‌های مستقیم نقش است؛ دسترسی مؤثر کاربران را نشان نمی‌دهد.</p>
+    @if (!canEdit() && !busy()) { <p role="status">فقط قابل مشاهده است. مجوز تغییر نقش یا آمادگی کاتالوگ تأیید نشده است.</p> }
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      @for (item of data.permissions; track item.code; let i = $index) {
+        <app-custom-checkbox [controlName]="controlKey(i)" [id]="controlKey(i)" [label]="label(item)" />
+        <p>{{ item.code }}</p>
+      }
+      @if (canEdit()) { <button mat-flat-button type="submit" [disabled]="busy() || !form.dirty">ذخیره دسترسی‌ها</button> }
+      <button mat-button type="button" [disabled]="busy()" (click)="back()">بازگشت</button>
+    </form>
+  </mat-card-content></mat-card>
+} @else { <button mat-button type="button" (click)="back()">بازگشت</button> }
