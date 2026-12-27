@@ -59,6 +59,14 @@ export class AuthService {
     );
   }
 
+  resolveSystemFirstLogin(input: { userName: string; temporaryPassword: string }): Observable<InteractiveLoginResponse> {
+    return this._http.post<InteractiveLoginResponse>(environment.apiUrl + '/system/Auth/system-first-login/resolve', input);
+  }
+
+  completeSystemFirstLogin(input: { challenge: string; newPassword: string }): Observable<FirstLoginCompletion> {
+    return this._http.post<FirstLoginCompletion>(environment.apiUrl + '/system/Auth/system-first-login/complete', input);
+  }
+
   login(
     username: string,
     password: string,

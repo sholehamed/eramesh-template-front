@@ -57,6 +57,8 @@
                         <a mat-flat-button [href]="bff.tenantLoginUrl">ورود امن به فضای کاری</a>
                     } @else if (invalidContinuation) {
                         <p role="alert">درخواست ورود معتبر نیست. از نشانی اصلی فضای کاری ورود را دوباره آغاز کنید.</p>
+                    } @else if (canOpenSystemFirstLogin && systemFirstLoginOpen()) {
+                        <app-system-first-login (closed)="closeSystemFirstLogin()" />
                     } @else if (firstLoginState() === 'change') {
                         <p role="status">برای فعال‌سازی حساب، یک رمز جدید تعیین کنید. پس از تغییر رمز باید دوباره وارد شوید.</p>
                         <form [formGroup]="changeForm" (ngSubmit)="completeFirstLogin()">
@@ -165,6 +167,9 @@
                         </button>
 
 
+                        @if (canOpenSystemFirstLogin) {
+                            <button mat-button type="button" [disabled]="busy" (click)="openSystemFirstLogin()">ورود اولیه با رمز موقت</button>
+                        }
                         @if (!continuation) {
                         <!-- Register -->
                         <div class="register-area">

@@ -1,0 +1,24 @@
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (state() === 'resolve') {
+    <p>برای فعال‌سازی حساب سیستمی، نام کاربری و رمز موقت را وارد کنید.</p>
+    <form [formGroup]="resolveForm" (ngSubmit)="resolve()">
+        <app-custom-input type="text" autocomplete="username" label="نام کاربری" controlName="userName" />
+        <app-custom-input type="password" autocomplete="current-password" label="رمز موقت" controlName="temporaryPassword" />
+        <button mat-flat-button type="submit" [disabled]="busy()">بررسی رمز موقت</button>
+        <button mat-button type="button" [disabled]="busy()" (click)="close()">بازگشت به ورود</button>
+    </form>
+} @else if (state() === 'change') {
+    <p role="status">رمز دائمی تعیین کنید. پس از تغییر رمز باید دوباره وارد شوید.</p>
+    <form [formGroup]="changeForm" (ngSubmit)="complete()">
+        <app-custom-input type="password" autocomplete="new-password" label="رمز جدید" controlName="newPassword" [validationErrors]="passwordErrors" />
+        <app-custom-input type="password" autocomplete="new-password" label="تکرار رمز جدید" controlName="confirmPassword" />
+        @if (changeForm.touched && changeForm.hasError('mismatch')) {
+            <mat-error>رمز جدید و تکرار آن یکسان نیست.</mat-error>
+        }
+        <button mat-flat-button type="submit" [disabled]="busy()">تغییر رمز</button>
+        <button mat-button type="button" [disabled]="busy()" (click)="close()">انصراف</button>
+    </form>
+} @else {
+    <p role="status">رمز عبور تغییر کرد. با رمز جدید و کد امنیتی تازه وارد شوید.</p>
+    <button mat-flat-button type="button" (click)="close()">ورود با رمز جدید</button>
+}
