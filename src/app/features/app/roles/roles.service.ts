@@ -8,7 +8,7 @@ import { BffBrowserSessionService } from '../../../shared/services/bff-browser-s
 export interface RoleRow { id: string; name: string; description: string | null; isActive: boolean; isOwner: boolean; version: string; canModify?: boolean; }
 export interface RolePage { items: RoleRow[]; page: number; hasNext: boolean; totalCount: number; }
 export interface RoleWrite { name: string; description: string | null; }
-export interface RoleCapabilities { canViewRoles: boolean; canCreateRoles: boolean; canUpdateRoles: boolean; canChangeRoleState: boolean; canAssignRolePermissions: boolean; }
+export interface RoleCapabilities { canViewRoles: boolean; canCreateRoles: boolean; canUpdateRoles: boolean; canChangeRoleState: boolean; canAssignRolePermissions: boolean; canViewMembers?: boolean; canViewGroups?: boolean; canViewRoleAudit?: boolean; }
 export interface RolePermissionItem { code: string; name: string; kind: 'PAGE' | 'ACTION'; route: string; registered: boolean; granted: boolean; }
 export interface RolePermissionMatrix { roleId: string; roleName: string; permissions: RolePermissionItem[]; version: string; canEdit: boolean; }
 type Action = 'CREATE' | 'UPDATE' | 'CHANGE-STATE' | 'ASSIGN-PERMISSIONS';
@@ -25,6 +25,11 @@ export class RolesService {
   private readonly bff = inject(BffBrowserSessionService);
   private readonly base = environment.apiUrl + '/tenant/workspace';
   canRead(): boolean { return this.workspace.allows('TENANT.ROLES.READ', 'PAGE', route); }
+  canViewAudit(caps: RoleCapabilities | null): boolean {
+    return this.canRead() && this.workspace.allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members') &&
+      this.workspace.allows('TENANT.GROUPS.READ', 'PAGE', '/dashboard/groups') &&
+      caps?.canViewRoles === true && caps.canViewMembers === true && caps.canViewGroups === true && caps.canViewRoleAudit === true;
+  }
   hasAction(action: Action): boolean { return this.canRead() && this.workspace.allows('TENANT.ROLES.' + action, 'ACTION', route); }
   allows(action: Action, caps: RoleCapabilities | null): boolean {
     return this.hasAction(action) && caps?.canViewRoles === true && caps[keys[action]] === true;
