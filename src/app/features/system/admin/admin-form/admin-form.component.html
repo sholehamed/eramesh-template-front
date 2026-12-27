@@ -1,0 +1,19 @@
+<app-page-header />
+<form [formGroup]="form" (ngSubmit)="submit()">
+    <mat-card class="mb-25 border-radius d-block bg-white border-0 shadow-none">
+        <mat-card-content>
+            <p>حساب جدید غیرفعال و بدون دسترسی ایجاد می‌شود. رمز موقت را بعداً از فهرست مدیران صادر کنید.</p>
+            <div class="row">
+                <app-custom-input class="col-sm-6" label="نام کاربری" controlName="userName" [validationErrors]="requiredErrors" />
+                <app-custom-input class="col-sm-6" type="email" label="ایمیل" controlName="email" [validationErrors]="emailErrors" />
+                <app-custom-input class="col-sm-6" label="نام" controlName="firstName" [validationErrors]="requiredErrors" />
+                <app-custom-input class="col-sm-6" label="نام خانوادگی" controlName="lastName" [validationErrors]="requiredErrors" />
+            </div>
+            @if (error()) { <p role="alert">{{ error() }}</p> }
+            <div class="form-btn-box">
+                <button mat-flat-button type="submit" [disabled]="isSaving">{{ isSaving ? 'در حال ایجاد...' : 'ایجاد حساب غیرفعال' }}</button>
+                <button mat-button type="button" [disabled]="isSaving" (click)="back()">لغو</button>
+            </div>
+        </mat-card-content>
+    </mat-card>
+</form>

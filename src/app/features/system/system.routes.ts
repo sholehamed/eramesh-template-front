@@ -14,6 +14,11 @@ export default [
         redirectTo: 'dashboard',
       },
       {
+        path: 'admins',
+        loadChildren: () => import('./admin/admins.routes'),
+        data: { breadcrumb: 'مدیران سیستم' },
+      },
+      {
         path: 'users',
         loadChildren: () => import('./user/users.routes'),
         data: { breadcrumb: 'مدیریت کاربران' },

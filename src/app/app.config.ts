@@ -1,4 +1,5 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { systemApiAuthInterceptor } from './shared/services/system-api-auth.interceptor';
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withRouterConfig } from '@angular/router';
 import { routes } from './app.routes';
@@ -13,7 +14,7 @@ moment.locale('fa');
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideHttpClient(),
+    provideHttpClient(withInterceptors([systemApiAuthInterceptor])),
     // Capture and remove the email fragment before initial router navigation.
     provideAppInitializer(() => inject(InvitationActivationService).captureFromLocation()),
     provideAppInitializer(() => inject(ProductConfigurationService).load()),
