@@ -1,4 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SystemUiAccessService } from '../../../../shared/services/system-ui-access.service';
+import { Component, inject, signal , DestroyRef, Input, OnInit } from '@angular/core';
 import { CellToggleComponent, GridCellTemplateDirective, GridColumn, GridComponent, GridHeaderFilterTemplateDirective, GridQuery, PagedList, PageHeaderComponent, TextFilterComponent } from '../../../../shared/components/grid-components';
 import { CommonModule } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
@@ -19,7 +21,21 @@ import { CustomizerSettingsService } from '../../../../shared/services/customize
   templateUrl: './role-list.component.html',
   styleUrl: './role-list.component.scss',
 })
-export class RoleListComponent {
+export class RoleListComponent implements OnInit {
+  @Input() access?: string;
+  private readonly uiAccess = inject(SystemUiAccessService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly canManagePermissions = signal(false);
+  ngOnInit(): void {
+    this.uiAccess.snapshot().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: snapshot => {
+        const entries = Array.isArray(snapshot?.entries) ? snapshot.entries : [];
+        this.canManagePermissions.set(['system.roles.permissions', 'system.roles.action.assign-permissions']
+          .every(key => entries.some(e => e.key === key && e.allowed === true)));
+      },
+      error: () => this.canManagePermissions.set(false),
+    });
+  }
 
   themeService: CustomizerSettingsService = inject(CustomizerSettingsService);
   service:RolesService=inject(RolesService)
