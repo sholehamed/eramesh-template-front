@@ -1,4 +1,5 @@
 <app-page-header />
+@if (access === 'forbidden') { <p role="alert">دسترسی به صفحه تخصیص مجوز تأیید نشد.</p> }
 @if (error()) { <p role="alert">{{ error() }}</p> }
 @if (issueError()) { <p role="alert">{{ issueError() }}</p> }
 @if (loading()) { <p role="status">در حال دریافت فهرست مدیران...</p> }
@@ -27,6 +28,12 @@
     <ng-template #actionTemplate let-row>
         @if (canEdit(row)) {
             <button mat-button type="button" [routerLink]="[row.id, 'edit']" [disabled]="issuing() || !!reveal() || loading()">مدیریت حساب</button>
+        }
+        @if (canManageGrant(row, 'roles')) {
+            <button mat-button type="button" [routerLink]="[row.id, 'roles']" [disabled]="issuing() || !!reveal() || loading()">نقش‌ها</button>
+        }
+        @if (canManageGrant(row, 'permissions')) {
+            <button mat-button type="button" [routerLink]="[row.id, 'permissions']" [disabled]="issuing() || !!reveal() || loading()">مجوزهای مستقیم</button>
         }
         @if (canIssue(row)) {
             <button mat-button type="button" [disabled]="issuing() || !!reveal() || loading()" (click)="issue(row)">صدور رمز موقت</button>

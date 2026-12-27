@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { provideRouter } from '@angular/router';
 import { of, Subject } from 'rxjs';
+import { SystemUiAccessService } from '../../../../shared/services/system-ui-access.service';
 import { TokenStorageService } from '../../../../shared/services/token-storage.service';
 import { AdminRow, AdminsService, InitialPassword } from '../admins.service';
 import { AdminListComponent } from './admin-list.component';
@@ -21,6 +22,7 @@ describe('System credential issuance UI', () => {
       imports: [AdminListComponent],
       providers: [
         provideRouter([]),
+        { provide: SystemUiAccessService, useValue: { snapshot: () => of({ entries: [] }) } },
         { provide: TokenStorageService, useValue: { getUserSub: () => 'self' } },
         { provide: AdminsService, useValue: { issueInitialPassword: (id: string) => { calls.push(id); return response; } } },
       ],

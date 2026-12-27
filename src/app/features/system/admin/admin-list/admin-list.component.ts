@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, Input, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,6 +7,7 @@ import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { EMPTY, finalize, filter, switchMap, Subscription, timer } from 'rxjs';
 import { ConfirmDialogComponent, GridCellTemplateDirective, GridColumn, GridComponent, GridHeaderFilterTemplateDirective,
   GridQuery, PageHeaderComponent, PagedList, TextFilterComponent } from '../../../../shared/components/grid-components';
+import { SystemUiAccessService } from '../../../../shared/services/system-ui-access.service';
 import { TokenStorageService } from '../../../../shared/services/token-storage.service';
 import { AdminRow, AdminsService, InitialPassword } from '../admins.service';
 
@@ -16,7 +17,21 @@ import { AdminRow, AdminsService, InitialPassword } from '../admins.service';
     GridHeaderFilterTemplateDirective, GridCellTemplateDirective, TextFilterComponent],
   templateUrl: './admin-list.component.html',
 })
-export class AdminListComponent {
+export class AdminListComponent implements OnInit {
+  @Input() access?: string;
+  private readonly uiAccess = inject(SystemUiAccessService);
+  readonly grantPages = signal<Set<string>>(new Set());
+  ngOnInit(): void {
+    this.uiAccess.snapshot().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: snapshot => this.grantPages.set(new Set((Array.isArray(snapshot?.entries) ? snapshot.entries : []).filter(e => e.allowed === true).map(e => e.key))),
+      error: () => this.grantPages.set(new Set()),
+    });
+  }
+  canManageGrant(row: AdminRow, kind: 'roles' | 'permissions'): boolean {
+    const action = kind === 'roles' ? 'assign-role' : 'assign-permission';
+    return this.canEdit(row) && this.grantPages().has('system.admins.' + kind) &&
+      this.grantPages().has('system.admins.action.' + action);
+  }
   private readonly service = inject(AdminsService);
   private readonly storage = inject(TokenStorageService);
   private readonly dialog = inject(MatDialog);

@@ -1,0 +1,28 @@
+<app-page-header />
+<p>{{ kind === 'roles' ? 'نقش‌های مستقیم حساب' : 'مجوز مستقیم مستقل از نقش و گروه است. حذف مجوز مستقیم، ارث‌بری را برقرار می‌کند.' }}</p>
+<button mat-button type="button" routerLink="/system/admins" [disabled]="busy()">بازگشت به مدیران</button>
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (notice()) { <p role="status">{{ notice() }}</p> }
+@if (loading()) { <p role="status">در حال دریافت تخصیص‌ها...</p> }
+@if (needsReload()) {
+    <button mat-button type="button" [disabled]="loading() || busy()" (click)="reload()">بازخوانی وضعیت</button>
+}
+<app-grid [columns]="kind === 'roles' ? rolesColumns : permissionsColumns" [data]="list()"
+    [enableActions]="true" [enableSelection]="false" [enableAddButton]="false" (queryChange)="load($event)">
+    <ng-template gridCellTemplate="isActive" let-value="value">{{ value ? 'فعال' : 'غیرفعال' }}</ng-template>
+    <ng-template gridCellTemplate="isAssigned" let-value="value">{{ value ? 'تخصیص داده شده' : 'بدون تخصیص مستقیم' }}</ng-template>
+    <ng-template gridCellTemplate="isGranted" let-value="value">{{ value === true ? 'مجاز' : value === false ? 'رد شده' : 'ارث‌بری' }}</ng-template>
+    <ng-template #actionTemplate let-row>
+        @if (kind === 'roles') {
+            @if (row.isAssigned) {
+                <button mat-button type="button" [disabled]="!canChange(row, false)" (click)="change(row, false)">حذف نقش</button>
+            } @else {
+                <button mat-button type="button" [disabled]="!canChange(row, true)" (click)="change(row, true)">تخصیص نقش</button>
+            }
+        } @else {
+            <button mat-button type="button" [disabled]="!canChange(row, true)" (click)="change(row, true)">مجاز</button>
+            <button mat-button type="button" [disabled]="!canChange(row, false)" (click)="change(row, false)">رد</button>
+            <button mat-button type="button" [disabled]="!canChange(row, null)" (click)="change(row, null)">ارث‌بری</button>
+        }
+    </ng-template>
+</app-grid>
