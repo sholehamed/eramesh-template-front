@@ -13,6 +13,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { environment } from '../../../../../environments/environment';
 import { CaptchaComponent } from '../../../components/share-captcha/share-captcha.component';
 import { AuthService, InteractiveLoginResponse } from '../../../services/auth.service';
+import { SystemFirstLoginComponent } from './system-first-login.component';
 import { CustomInputComponent } from '../../../components/input-string.component';
 import { CustomizerSettingsService } from '../../../services/customizer-settings.service';
 
@@ -31,6 +32,7 @@ import { CustomizerSettingsService } from '../../../services/customizer-settings
     MatInputModule,
     CustomInputComponent,
     CaptchaComponent,
+    SystemFirstLoginComponent,
     
 ],
   templateUrl: './sign-in.component.html',
@@ -50,6 +52,20 @@ router:Router=inject(Router)
   private readonly document = inject(DOCUMENT);
   readonly bff = inject(BffBrowserSessionService);
   busy = false;
+  readonly systemFirstLoginOpen = signal(false);
+  get canOpenSystemFirstLogin(): boolean { return this.login_context === 'system' && !this.returnUrl; }
+  openSystemFirstLogin(): void {
+    if (!this.canOpenSystemFirstLogin || this.busy) return;
+    this.closeSystemFirstLogin();
+    this.systemFirstLoginOpen.set(true);
+  }
+  closeSystemFirstLogin(): void {
+    this.systemFirstLoginOpen.set(false);
+    this.loginForm.reset();
+    this.captchaToken = '';
+    this.submitted = false;
+    this.loginError = '';
+  }
   readonly firstLoginState = signal<'login' | 'change' | 'changed'>('login');
   readonly changeBusy = signal(false);
   private restrictedChallenge: { token: string; tenantSlug: string; continuationUrl: string; expiresAt: number } | null = null;
@@ -147,6 +163,7 @@ private getRedirectUrl(): string {
   }
 
   ngOnChanges(): void {
+    if (this.systemFirstLoginOpen() && !this.canOpenSystemFirstLogin) this.closeSystemFirstLogin();
     if (this.restrictedChallenge && this.continuation?.url !== this.restrictedChallenge.continuationUrl) {
       this.restartFirstLogin('درخواست ورود تغییر کرده است. دوباره وارد شوید.');
     }
@@ -230,7 +247,7 @@ private getRedirectUrl(): string {
   }
 
   GetToken(): void {
-    if (this.busy || this.firstLoginState() !== 'login' || this.workspaceEntry || this.invalidContinuation) return;
+    if (this.busy || this.systemFirstLoginOpen() || this.firstLoginState() !== 'login' || this.workspaceEntry || this.invalidContinuation) return;
     this.loginError = '';
     this.submitted = true;
     this.loginForm.markAllAsTouched();
