@@ -1,5 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { of } from 'rxjs';
+import { BffBrowserSessionService } from '../../../shared/services/bff-browser-session.service';
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../../environments/environment';
 import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
@@ -7,12 +9,22 @@ import { RolesService } from './roles.service';
 
 describe('Workspace RolesService', () => {
   const url = environment.apiUrl + '/tenant/workspace/roles';
-  let service: RolesService, http: HttpTestingController, allowed: boolean;
+  const id = 'c0d0e0f0-1234-4321-aaaa-123456789abc';
+  const row = { id, name: 'Staff', description: null, isOwner: false, isActive: true, version: 'AAAAAAAAAAA=', canModify: true };
+  const caps = { canViewRoles: true, canCreateRoles: true, canUpdateRoles: true, canChangeRoleState: true };
+  let service: RolesService, http: HttpTestingController, allowed: boolean, afterRefresh: boolean, csrf: number;
   beforeEach(() => {
-    allowed = true;
+    allowed = afterRefresh = true;
+    csrf = 0;
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
-      { provide: TenantWorkspaceService, useValue: { allows: (key: string, kind: string, route: string) =>
-        allowed && key === 'TENANT.ROLES.READ' && kind === 'PAGE' && route === '/dashboard/roles' } },
+      { provide: TenantWorkspaceService, useValue: {
+        session: () => ({ user: { id: 'actor' }, context: { tenantId: 'tenant' } }),
+        load: () => { allowed = afterRefresh; return of(undefined); },
+        allows: (key: string, kind: string, route: string) =>
+          allowed && route === '/dashboard/roles' && (kind === 'PAGE' ? key === 'TENANT.ROLES.READ' :
+            kind === 'ACTION' && ['TENANT.ROLES.CREATE', 'TENANT.ROLES.UPDATE', 'TENANT.ROLES.CHANGE-STATE'].includes(key)),
+      } },
+      { provide: BffBrowserSessionService, useValue: { csrf: () => { csrf++; return of(undefined); } } },
     ] });
     service = TestBed.inject(RolesService);
     http = TestBed.inject(HttpTestingController);
@@ -35,5 +47,49 @@ describe('Workspace RolesService', () => {
     service.list(1001).subscribe({ error: err => status = err.status });
     expect(status).toBe(400);
     http.expectNone(() => true);
+  });
+  it('reads one scoped role using exact role id and rejects a different returned id', () => {
+    let status = 0;
+    service.detail(id).subscribe({ error: err => status = err.status });
+    http.expectOne(url + '?page=1&roleId=' + id).flush({ items: [{ ...row, id: 'other' }], totalCount: 1, page: 1, hasNext: false });
+    expect(status).toBe(404);
+  });
+  it('whitelists create, versioned edit and state requests after capability and CSRF', () => {
+    const value = { name: ' Staff ', description: ' ', tenantId: 'foreign', isOwner: true };
+    const capUrl = environment.apiUrl + '/tenant/workspace/admin-capabilities';
+    service.save(value).subscribe();
+    http.expectOne(capUrl).flush(caps);
+    const create = http.expectOne(url);
+    expect(create.request.method).toBe('POST');
+    expect(create.request.body).toEqual({ name: 'Staff', description: null });
+    create.flush(row);
+    service.save(value, row).subscribe();
+    http.expectOne(capUrl).flush(caps);
+    const edit = http.expectOne(url + '/' + id);
+    expect(edit.request.method).toBe('PUT');
+    expect(edit.request.body).toEqual({ name: 'Staff', description: null, expectedVersion: row.version });
+    edit.flush(row);
+    service.changeState(row, false).subscribe();
+    http.expectOne(capUrl).flush(caps);
+    const state = http.expectOne(url + '/' + id + '/state');
+    expect(state.request.method).toBe('PATCH');
+    expect(state.request.body).toEqual({ isActive: false, expectedVersion: row.version });
+    state.flush({ ...row, isActive: false });
+    expect(csrf).toBe(3);
+  });
+  it('denies protected roles, invalid versions, revoked access and missing capability', () => {
+    let status = 0;
+    service.changeState({ ...row, isOwner: true }, false).subscribe({ error: e => status = e.status });
+    expect(status).toBe(403);
+    service.save({ name: 'Staff', description: null }, { ...row, version: '' }).subscribe({ error: e => status = e.status });
+    expect(status).toBe(403);
+    service.changeState(row, false).subscribe({ error: e => status = e.status });
+    http.expectOne(environment.apiUrl + '/tenant/workspace/admin-capabilities').flush({ ...caps, canChangeRoleState: false });
+    expect(status).toBe(403);
+    afterRefresh = false;
+    service.save({ name: 'Staff', description: null }).subscribe({ error: e => status = e.status });
+    expect(status).toBe(403);
+    http.expectNone(() => true);
+    expect(csrf).toBe(0);
   });
 });
