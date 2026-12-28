@@ -434,3 +434,8 @@ Backend PR #25 exact head `6c054e31c21d82d5df0933608c4a990d91b4c61d`: 8/8 succes
 ### F07 — Tenant order and settlement history paging
 
 - Backend #84 must merge first. Owner subscription PAGE uses the shared paginated grid with server-side 10/25/50 rows and historical immutable plan title, status, amounts, recorded settlement method and date. The recent pending-order read remains independent for checkout and cancellation; no payment credentials are included in the history response. Actor/tenant and PAGE rechecked on response; invalid pagination, malformed/foreign responses and revoked access tested. This is order/settlement history, not formal invoices or new refund/gateway integration. CI pending; no local runtime or live HTTPS testing.
+
+
+### F07.02 — Intrinsic personal profile
+
+- Backend #85 must merge first. Tenant header account control opens lazy /dashboard/profile beneath existing authenticated workspace guard; intrinsic self-service (not a grantable sidebar menu/permission) for ordinary member and Owner. Own username/email are read-only; names use shared BaseFormComponent, input and unsaved guard. Scope bound to current browser session, exact ID/Tenant and concurrency version validation, CSRF, conflict reload, no target IDs or billing information. Session display-name claim may remain stale until authentication renewal; profile data is authoritative. Password changes/email verification/avatar and System self profile remain separate open work. CI pending; no local runtime or live HTTPS testing.
