@@ -5,7 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { EMPTY, filter, finalize, switchMap, Subscription, timer } from 'rxjs';
 import { ConfirmDialogComponent, GridColumn, GridComponent, GridQuery, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
-import { MemberCapabilities, MemberRow, MembersService } from './members.service';
+import { MemberCapabilities, MemberRow, MembersService, memberLifecycleLabel } from './members.service';
 import { MemberSecret, toMemberSecret } from './member-secret';
 import { MemberSecretComponent } from './member-secret.component';
 
@@ -58,7 +58,7 @@ export class MemberListComponent implements OnInit {
         }
         // The API contract is fixed at 20 rows; do not pretend it supports arbitrary filters.
         const count = Math.min(data.totalCount, 20000);
-        this.list.set({ data: data.items.map(row => ({ ...row, status: row.isActive ? 'فعال' : 'غیرفعال' })),
+        this.list.set({ data: data.items.map(row => ({ ...row, status: memberLifecycleLabel(row) })),
           pageNumber: page, totalPages: Math.max(1, Math.ceil(count / 20)), totalCount: count });
       },
       error: err => {
