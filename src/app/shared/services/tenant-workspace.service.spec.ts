@@ -3,6 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { environment } from '../../../environments/environment';
 import { TenantWorkspaceService } from './tenant-workspace.service';
+import { BffBrowserSessionService } from './bff-browser-session.service';
 
 describe('TenantWorkspaceService', () => {
   let service: TenantWorkspaceService;
@@ -119,6 +120,26 @@ describe('TenantWorkspaceService', () => {
     expect(service.branchContext()).toBeNull();
     expect(service.summary()?.tenant.id).toBe(tenantId);
     expect(service.allows('TENANT.MEMBERS.READ')).toBe(true);
+  });
+
+  it('revokes all browser tickets only after CSRF and rejects a changed session', () => {
+    const bff = TestBed.inject(BffBrowserSessionService);
+    const endpoint = environment.bffUrl + '/auth/logout-all';
+    let current = true;
+    bff.logoutAll(() => current).subscribe();
+    http.expectNone(endpoint);
+    http.expectOne(environment.bffUrl + '/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    const req = http.expectOne({ method: 'POST', url: endpoint });
+    expect(req.request.body).toEqual({});
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    bff.logoutAll(() => current).subscribe({ error: err => expect(err.status).toBe(403) });
+    current = false;
+    http.expectOne(environment.bffUrl + '/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    http.expectNone(endpoint);
+    current = true;
+    bff.logoutAll(() => current).subscribe({ error: err => expect(err.status).toBe(503) });
+    http.expectOne(environment.bffUrl + '/auth/csrf').flush(null, { status: 204, statusText: 'No Content' });
+    http.expectOne(endpoint).flush(null, { status: 503, statusText: 'Unavailable' });
   });
 
   it('bootstraps CSRF before logout, and clears state only on success', () => {

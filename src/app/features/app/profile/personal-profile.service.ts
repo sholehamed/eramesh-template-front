@@ -43,6 +43,26 @@ export class PersonalProfileService {
     return this.http.get<PersonalProfile>(this.url).pipe(map(row => this.validate(row, session)));
   }
 
+  changePassword(session: TenantBrowserSession, currentPassword: string, newPassword: string): Observable<void> {
+    if (!session || this.context() !== session) return throwError(denied);
+    if (!currentPassword || currentPassword.length > 128 || newPassword.length < 15 || newPassword.length > 128 ||
+        !newPassword.trim() || /\p{Cc}/u.test(newPassword) || currentPassword === newPassword) return throwError(invalid);
+    return this.bff.csrf().pipe(
+      switchMap(() => this.context() === session ?
+        this.http.post<void>(this.url + '/password', { currentPassword, newPassword }, { observe: 'response' }) :
+        throwError(denied)),
+      map(response => {
+        if (this.context() !== session) throw denied();
+        if (response.status !== 204) throw invalid();
+      }),
+    );
+  }
+
+  logoutAll(session: TenantBrowserSession): Observable<void> {
+    if (!session || this.context() !== session) return throwError(denied);
+    return this.bff.logoutAll(() => this.context() === session);
+  }
+
   update(session: TenantBrowserSession, profile: PersonalProfile, names: Names): Observable<PersonalProfile> {
     if (!session || this.context() !== session) return throwError(denied);
     try { this.validate(profile, session); } catch (error) { return throwError(() => error); }
