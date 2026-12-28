@@ -6,12 +6,13 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
 import { Observable } from 'rxjs';
+import { PlanCatalogBillingComponent } from './plan-catalog-billing.component';
 import { GridColumn, GridComponent, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
 import { CatalogOperation, CommercialModule, DraftDetails, DraftPreview, PlanCatalogService, PlanRow } from './plan-catalog.service';
 
 @Component({
   selector: 'app-plan-catalog',
-  imports: [PageHeaderComponent, GridComponent, MatCardModule, MatButtonModule, RouterLink],
+  imports: [PageHeaderComponent, GridComponent, MatCardModule, MatButtonModule, RouterLink, PlanCatalogBillingComponent],
   template: `
     <app-page-header />
     <div class="d-flex align-items-center justify-content-between mb-3">
@@ -95,6 +96,7 @@ import { CatalogOperation, CommercialModule, DraftDetails, DraftPreview, PlanCat
       <app-grid title="سفارش‌های در انتظار پرداخت" [columns]="orderColumns" [data]="orders()"
         [autoLoad]="false" [enableSearch]="false" [enablePagination]="false" [enableAddButton]="false" />
       @if (orders()?.totalCount === 100) { <p>حداکثر ۱۰۰ سفارش توسط سرویس برگردانده می‌شود.</p> }
+      <app-plan-catalog-billing [planOptions]="publishedPlanOptions()" />
     }
   `,
 })
@@ -111,6 +113,7 @@ export class PlanCatalogComponent {
   readonly reviewing = signal(false);
   readonly error = signal('');
   readonly plans = signal<PagedList | null>(null);
+  readonly publishedPlanOptions = signal<{ id: string; name: string }[]>([]);
   readonly orders = signal<PagedList | null>(null);
   readonly modules = signal<CommercialModule[]>([]);
   readonly selected = signal<{ draft: DraftDetails; preview: DraftPreview; canPublish: boolean } | null>(null);
@@ -138,6 +141,8 @@ export class PlanCatalogComponent {
           statusLabel: plan.latestVersionStatus === 'Draft' ? 'پیش‌نویس' :
             plan.latestVersionStatus === 'Published' ? 'منتشرشده' : plan.latestVersionStatus === 'Retired' ? 'بازنشسته' : plan.latestVersionStatus ?? '—',
         }))));
+        this.publishedPlanOptions.set(result.plans.filter(x => !!x.latestPublishedVersionId)
+          .map(x => ({ id: x.latestPublishedVersionId!, name: x.name })));
         this.modules.set(result.modules);
         this.canCreate.set(result.canCreate); this.canEdit.set(result.canEdit); this.canRevise.set(result.canRevise);
         this.orders.set(this.page(result.orders.map(order => ({ ...order,
