@@ -27,6 +27,33 @@ describe('BranchesService', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
+  it('previews both branches and sends only identifiers and versions after live permission and CSRF', () => {
+    const mainId = 'c0d0e0f0-1234-4321-aaaa-123456789abd';
+    const currentMain = { id: mainId, name: 'Main', version };
+    const target = { id, name: 'North', version };
+    service.previewMain(id).subscribe(preview => {
+      service.changeMain(id, preview).subscribe(result => expect(result.id).toBe(id));
+    });
+    http.expectOne({ method: 'GET', url: base + '/' + id + '/main-change' }).flush({ currentMain, target });
+    const mutation = http.expectOne({ method: 'PUT', url: base + '/' + id + '/main-change' });
+    expect(mutation.request.body).toEqual({ expectedMainId: mainId, expectedMainVersion: version, expectedTargetVersion: version });
+    expect(csrfCalls).toBe(1);
+    mutation.flush({ ...target, version: 'AgAAAAAAAAA=' });
+  });
+  it('blocks a stale session or revoked permission before changing the main branch', () => {
+    const preview = { currentMain: { id: 'c0d0e0f0-1234-4321-aaaa-123456789abd', name: 'Main', version },
+      target: { id, name: 'North', version }, actorId: 'actor', tenantId: 'tenant' };
+    let status = 0;
+    session.context.tenantId = 'other';
+    service.changeMain(id, preview).subscribe({ error: err => status = err.status });
+    expect(status).toBe(403);
+    session.context.tenantId = 'tenant';
+    afterRefresh = false;
+    service.changeMain(id, preview).subscribe({ error: err => status = err.status });
+    expect(status).toBe(403);
+    expect(csrfCalls).toBe(0);
+    http.expectNone(base + '/' + id + '/main-change');
+  });
   it('uses bounded server page/search, including clamped pages, without requiring manage rights', () => {
     allowed = false;
     service.page(2, 25, '  100% تهران  ').subscribe(page => {
