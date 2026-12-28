@@ -444,3 +444,8 @@ Backend PR #25 exact head `6c054e31c21d82d5df0933608c4a990d91b4c61d`: 8/8 succes
 ### F07.02 — Personal password and browser-session security
 
 - Backend #86 must merge first. Lazy authenticated /dashboard/profile/security from own profile uses shared form controls/unsaved guard, current/new/confirmation, 15–128 characters for new password, no client target ID, CSRF, 204-only success, cleared credentials and fresh login after stamp rotation. Wrong/policy/429/unknown outcome states are explicit; no automatic retry. Also wire existing BFF /auth/logout-all via shared session service and fresh CSRF; confirms browser-ticket revocation only, does not claim native refresh/Identity-provider logout or enumerate devices. Server-side 503 is surfaced if revoker unavailable. Added Persian audit label and login feedback. CI pending; no local runtime/live HTTPS testing.
+
+
+### F07.02 — Owner dashboard subscription summary
+
+- Backend #87 merges first. Workspace overview uses only protected /subscription/me, reads after the subscription PAGE gate, clears on scope change, cancels stale reads and hides card on 401/403. Real status, immutable plan title (not currently marketed offers), expiry and estimated remaining days use the same presentation as subscription settings. Ordinary members have no billing card/requests. Generic summary compatibility fields are nullable. Backend remains entitlement authority; no new gates or quotas. CI pending; no local runtime or live HTTPS testing.

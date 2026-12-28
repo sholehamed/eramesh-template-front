@@ -9,7 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { catchError, EMPTY, finalize, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { ConfirmDialogComponent, GridColumn, GridComponent, GridQuery, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
 import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, OrderHistoryPage, PlanOrder, SubscriptionSnapshot,
-  UsageProjection, usageForSubscription, WorkspaceSubscriptionService } from './workspace-subscription.service';
+  UsageProjection, usageForSubscription, subscriptionLabel, remainingDays, subscriptionDate, WorkspaceSubscriptionService } from './workspace-subscription.service';
 
 @Component({
   selector: 'app-workspace-subscription',
@@ -22,7 +22,7 @@ import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, OrderHi
         <mat-card-content>
           <p role="status">{{ subscriptionLabel(current) }}</p>
           @if (current.planVersionId) {
-            <p>پلن: {{ planTitle(current.planVersionId) }}</p>
+            <p>پلن: {{ current.planTitle ?? 'نام پلن در دسترس نیست' }}</p>
           }
           @if (current.startsAtUtc && current.endsAtUtc) {
             <p>شروع اعتبار: {{ date(current.startsAtUtc) }}</p>
@@ -236,21 +236,8 @@ export class WorkspaceSubscriptionComponent implements OnInit {
       !!current && (['NotSubscribed', 'Pending'].includes(current.status) ||
         (current.status === 'Inactive' && current.reason === 'subscription_expired'));
   }
-  subscriptionLabel(current: SubscriptionSnapshot): string {
-    if (current.status === 'Inactive' && current.reason === 'subscription_expired') return 'منقضی‌شده';
-    return ({
-      Active: 'اشتراک معتبر (اعتبار تجاری تأییدشده)',
-      Inactive: 'اشتراک غیرفعال یا خارج از دوره اعتبار',
-      Pending: 'در انتظار تسویه',
-      NotSubscribed: 'اشتراک فعال ندارید',
-      Invalid: 'اعتبار اشتراک تأیید نشد',
-      Unavailable: 'اطلاعات اعتبار تجاری در دسترس نیست',
-    })[current.status];
-  }
-  remainingDays(end: string): string {
-    // Display estimate only: checkout authorization is based on server status.
-    return new Intl.NumberFormat('fa-IR').format(Math.max(0, Math.ceil((Date.parse(end) - Date.now()) / 86400000)));
-  }
+  readonly subscriptionLabel = subscriptionLabel;
+  readonly remainingDays = remainingDays;
   quotaNumber(value: string | null): string {
     return value === null ? 'نامشخص' : new Intl.NumberFormat('fa-IR').format(BigInt(value));
   }
@@ -271,10 +258,7 @@ export class WorkspaceSubscriptionComponent implements OnInit {
       PeriodConflict: 'مصرف ثبت‌شده با دوره فعلی منطبق نیست.',
     })[item.state];
   }
-  planTitle(version: string): string { return this.offers().find(x => x.versionId === version)?.title ?? version; }
-  date(value: string): string {
-    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
-  }
+  readonly date = subscriptionDate;
   private clearCodes(): void { this.couponForm.reset(); this.paymentForm.reset(); }
   readonly columns: GridColumn[] = [
     { key: 'id', label: 'شناسه سفارش', type: 'text' },
