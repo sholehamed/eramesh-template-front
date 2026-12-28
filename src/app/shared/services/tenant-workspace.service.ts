@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { catchError, forkJoin, map, Observable, switchMap, tap, throwError } from 'rxjs';
+import { catchError, forkJoin, map, Observable, of, switchMap, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { BffBrowserSessionService, TenantBrowserSession } from './bff-browser-session.service';
 
@@ -20,11 +20,34 @@ export interface WorkspaceMenuItem {
 export interface WorkspaceMenuCategory { title: string; items: WorkspaceMenuItem[]; }
 export interface WorkspaceUiAccess { key: string; kind: string; route: string; allowed: boolean; }
 
+export interface BranchOption { id: string; name: string; isMain: boolean; }
+export interface WorkspaceBranchContext { actorId: string; tenantId: string; items: BranchOption[]; selectedBranchId: string | null; }
+const branchGuid = (id: unknown): id is string => typeof id === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) &&
+  id !== '00000000-0000-0000-0000-000000000000';
+
+function validatedBranches(value: WorkspaceBranchContext, session: TenantBrowserSession): WorkspaceBranchContext {
+  if (!value || !branchGuid(value.actorId) || !branchGuid(value.tenantId) ||
+      value.actorId.toLowerCase() !== session.user.id.toLowerCase() ||
+      value.tenantId.toLowerCase() !== session.context.tenantId.toLowerCase() ||
+      !Array.isArray(value.items) || value.items.length > 1000 ||
+      value.items.some(item => !item || !branchGuid(item.id) || typeof item.name !== 'string' || !item.name.trim() ||
+        typeof item.isMain !== 'boolean') ||
+      new Set(value.items.map(item => item.id.toLowerCase())).size !== value.items.length ||
+      (value.selectedBranchId !== null && (!branchGuid(value.selectedBranchId) ||
+        !value.items.some(item => item.id.toLowerCase() === value.selectedBranchId!.toLowerCase()))) ||
+      (value.items.length === 1 && value.selectedBranchId?.toLowerCase() !== value.items[0].id.toLowerCase()))
+    throw new HttpErrorResponse({ status: 502, statusText: 'Invalid branch context' });
+  return { ...value, selectedBranchId: value.selectedBranchId?.toLowerCase() ?? null,
+    items: value.items.map(item => ({ ...item, id: item.id.toLowerCase() })) };
+}
+
 interface WorkspaceState {
   session: TenantBrowserSession;
   summary: WorkspaceSummary;
   navigation: WorkspaceMenuCategory[];
   access: WorkspaceUiAccess[];
+  branchContext: WorkspaceBranchContext | null;
 }
 
 // Only implemented, reviewed local routes can be rendered. The server
@@ -56,6 +79,7 @@ export class TenantWorkspaceService {
   private readonly current = signal<WorkspaceState | null>(null);
   readonly session = computed(() => this.current()?.session ?? null);
   readonly summary = computed(() => this.current()?.summary ?? null);
+  readonly branchContext = computed(() => this.current()?.branchContext ?? null);
   readonly navigation = computed(() => this.current()?.navigation ?? []);
 
   allows(key: string, kind?: string, route?: string): boolean {
@@ -71,14 +95,15 @@ export class TenantWorkspaceService {
         summary: this.http.get<WorkspaceSummary>(this.base),
         navigation: this.http.get<WorkspaceMenuCategory[]>(this.base + '/navigation/me'),
         access: this.http.get<{ entries: WorkspaceUiAccess[] }>(this.base + '/ui-access/me'),
+        branchContext: this.readBranches(session).pipe(catchError(() => of(null))),
       }).pipe(map(result => ({ session, ...result })))),
-      tap(({ session, summary, navigation, access }) => {
+      tap(({ session, summary, navigation, access, branchContext }) => {
         if (!summary?.tenant || summary.tenant.id?.toLowerCase() !== session.context.tenantId.toLowerCase() ||
             summary.tenant.slug !== session.context.tenantSlug ||
             !Array.isArray(navigation) || !Array.isArray(access?.entries)) {
           throw new HttpErrorResponse({ status: 403, statusText: 'Workspace context mismatch' });
         }
-        this.current.set({ session, summary, navigation: projectMountedNavigation(navigation), access: access.entries });
+        this.current.set({ session, summary, navigation: projectMountedNavigation(navigation), access: access.entries, branchContext });
       }),
       map(() => undefined),
       catchError(error => {
@@ -88,6 +113,54 @@ export class TenantWorkspaceService {
     );
   }
 
+  private readBranches(session: TenantBrowserSession): Observable<WorkspaceBranchContext> {
+    return this.http.get<WorkspaceBranchContext>(this.base + '/branch-context').pipe(
+      map(value => validatedBranches(value, session)),
+    );
+  }
+  refreshBranchContext(): Observable<void> {
+    const current = this.current();
+    if (!current) return throwError(() => new HttpErrorResponse({ status: 403 }));
+    const session = current.session;
+    return this.readBranches(session).pipe(
+      tap(branchContext => {
+        if (this.current()?.session !== session) throw new HttpErrorResponse({ status: 409 });
+        this.current.update(state => state ? { ...state, branchContext } : null);
+      }),
+      map(() => undefined),
+      catchError(error => {
+        if (this.current()?.session === session) this.current.update(state => state ? { ...state, branchContext: null } : null);
+        return throwError(() => error);
+      }),
+    );
+  }
+  chooseBranch(id: string): Observable<void> {
+    const current = this.current();
+    const context = current?.branchContext;
+    if (!current || !context || context.items.length < 2 || !branchGuid(id) ||
+        !context.items.some(item => item.id === id.toLowerCase()))
+      return throwError(() => new HttpErrorResponse({ status: 400 }));
+    const session = current.session;
+    const stillCurrent = () => this.current()?.session === session && this.current()?.branchContext === context;
+    return this.bff.csrf().pipe(
+      switchMap(() => stillCurrent() ?
+        this.http.put<WorkspaceBranchContext>(this.base + '/branch-context', { branchId: id }) :
+        throwError(() => new HttpErrorResponse({ status: 409 }))),
+      switchMap(result => {
+        if (!stillCurrent() || validatedBranches(result, session).selectedBranchId !== id.toLowerCase())
+          return throwError(() => new HttpErrorResponse({ status: 409 }));
+        return this.refreshBranchContext().pipe(tap(() => {
+          const actual = this.branchContext();
+          if (!actual || (actual.items.length > 1 && actual.selectedBranchId !== id.toLowerCase()))
+            throw new HttpErrorResponse({ status: 409, statusText: 'Branch preference was not retained' });
+        }));
+      }),
+      catchError(error => {
+        if (this.current()?.session === session) this.current.update(state => state ? { ...state, branchContext: null } : null);
+        return throwError(() => error);
+      }),
+    );
+  }
   clear(): void { this.current.set(null); }
 
   logout(): Observable<void> {

@@ -16,6 +16,7 @@
                     <i class="material-symbols-outlined">menu</i>
                 </button>
                 <span>{{ workspace.summary()?.tenant?.name }}</span>
+                <app-tenant-branch-context />
             </div>
             <div class="header-right-side d-flex align-items-center flex-wrap">
                 <span>{{ workspace.session()?.user?.displayName || workspace.session()?.user?.username }}</span>

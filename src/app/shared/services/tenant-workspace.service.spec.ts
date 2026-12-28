@@ -24,7 +24,10 @@ describe('TenantWorkspaceService', () => {
   });
   afterEach(() => http.verify());
 
-  function reply(id = tenantId): void {
+  const first = { id: '11111111-2222-3333-4444-555555555555', name: 'Main', isMain: true };
+  const second = { id: '22222222-2222-3333-4444-555555555555', name: 'Second', isMain: false };
+  const emptyContext = { actorId: session.user.id, tenantId, items: [] as (typeof first)[], selectedBranchId: null as string | null };
+  function reply(id = tenantId, branches = emptyContext): void {
     const s = http.expectOne(environment.bffUrl + '/session');
     expect(s.request.headers.has('Authorization')).toBe(false);
     s.flush(session);
@@ -42,6 +45,7 @@ describe('TenantWorkspaceService', () => {
       { title: 'Unknown', route: 'https://example.com', childs: [] },
       { title: 'External', externalUrl: 'https://example.com', childs: [] },
     ] }]);
+    http.expectOne(base + '/branch-context').flush(branches);
     http.expectOne(base + '/ui-access/me').flush({ entries: [
       { key: 'TENANT.MEMBERS.READ', kind: 'PAGE', route: '/dashboard/members', allowed: true },
       { key: 'TENANT.MEMBERS.CREATE', kind: 'ACTION', route: '/dashboard/members', allowed: false },
@@ -81,6 +85,40 @@ describe('TenantWorkspaceService', () => {
     http.expectOne(environment.bffUrl + '/session').flush({ ...session, context: { type: 'system' } });
     expect(status).toBe(403);
     http.expectNone(base);
+  });
+
+  it('automatically displays only the verified sole eligible branch and does not issue a selection write', () => {
+    service.load().subscribe();
+    reply(tenantId, { ...emptyContext, items: [second], selectedBranchId: second.id });
+    expect(service.branchContext()?.selectedBranchId).toBe(second.id);
+    let status = 0;
+    service.chooseBranch(second.id).subscribe({ error: err => status = err.status });
+    expect(status).toBe(400);
+    http.expectNone(base + '/branch-context');
+  });
+
+  it('selects only a current eligible branch with CSRF and reads back the server preference', () => {
+    const many = { ...emptyContext, items: [first, second] };
+    service.load().subscribe();
+    reply(tenantId, many);
+    let status = 0;
+    service.chooseBranch('33333333-2222-3333-4444-555555555555').subscribe({ error: err => status = err.status });
+    expect(status).toBe(400);
+    service.chooseBranch(second.id).subscribe();
+    http.expectOne(environment.bffUrl + '/auth/csrf').flush(null);
+    const select = http.expectOne({ method: 'PUT', url: base + '/branch-context' });
+    expect(select.request.body).toEqual({ branchId: second.id });
+    select.flush({ ...many, selectedBranchId: second.id });
+    http.expectOne({ method: 'GET', url: base + '/branch-context' }).flush({ ...many, selectedBranchId: second.id });
+    expect(service.branchContext()?.selectedBranchId).toBe(second.id);
+  });
+
+  it('discards invalid branch data without removing tenant-global administration', () => {
+    service.load().subscribe();
+    reply(tenantId, { ...emptyContext, items: [first], selectedBranchId: second.id });
+    expect(service.branchContext()).toBeNull();
+    expect(service.summary()?.tenant.id).toBe(tenantId);
+    expect(service.allows('TENANT.MEMBERS.READ')).toBe(true);
   });
 
   it('bootstraps CSRF before logout, and clears state only on success', () => {
