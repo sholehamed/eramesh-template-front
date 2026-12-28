@@ -1,0 +1,68 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
+import { BffBrowserSessionService } from '../../../shared/services/bff-browser-session.service';
+import { WorkspaceSubscriptionService, PlanOrder, OrderOffer } from './workspace-subscription.service';
+
+describe('WorkspaceSubscriptionService', () => {
+  const tenant = '11111111-2222-3333-4444-555555555555';
+  const versionId = '22222222-2222-3333-4444-555555555555';
+  const offer: OrderOffer = { versionId, title: 'Plan', cycle: 'monthly', amount: 12000 };
+  const order: PlanOrder = { id: '33333333-2222-3333-4444-555555555555', tenantId: tenant,
+    planVersionId: versionId, status: 'Pending', billingCycle: 'monthly', currency: 'IRR', grossAmount: 12000,
+    discountAmount: 0, netAmount: 12000, quotedAtUtc: '2026-12-28T00:00:00Z', settledAtUtc: null,
+    settlementKind: null, settlementReference: null };
+  const url = environment.apiUrl + '/tenant/workspace/subscription/orders';
+  let service: WorkspaceSubscriptionService, http: HttpTestingController;
+  let allowed: boolean, afterRefresh: boolean, actor: string, csrf: number;
+  beforeEach(() => {
+    allowed = afterRefresh = true; actor = 'owner'; csrf = 0;
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
+      { provide: TenantWorkspaceService, useValue: {
+        session: () => ({ user: { id: actor }, context: { tenantId: tenant } }),
+        allows: (key: string, kind: string, route: string) => allowed && route === '/dashboard/subscription' &&
+          ((key === 'TENANT.SUBSCRIPTION.READ' && kind === 'PAGE') || (key === 'TENANT.SUBSCRIPTION.ORDER' && kind === 'ACTION')),
+        load: () => { allowed = afterRefresh; return of(undefined); },
+      } },
+      { provide: BffBrowserSessionService, useValue: { csrf: () => { csrf++; return of(undefined); } } },
+    ] });
+    service = TestBed.inject(WorkspaceSubscriptionService);
+    http = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => http.verify());
+
+  it('only quotes versioned positive IRR offers and sends selection, not amount or tenant', () => {
+    service.offers(service.context()!).subscribe(result => expect(result).toEqual([offer]));
+    http.expectOne(environment.apiUrl + '/public/plans').flush([
+      { code: 'live', versionId, title: 'Plan', features: [], prices: [
+        { billingCycle: 'monthly', currency: 'IRR', amount: 12000 },
+        { billingCycle: 'yearly', currency: 'IRR', amount: 0 }] },
+    ]);
+    const key = 'synthetic-request-0001';
+    service.create(offer, service.context()!, key).subscribe(result => expect(result).toEqual(order));
+    const req = http.expectOne(url);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ planVersionId: versionId, billingCycle: 'monthly', idempotencyKey: key });
+    expect(csrf).toBe(1);
+    req.flush({ ok: true, code: 'created_pending', order, subscriptionId: null });
+  });
+  it('rejects foreign results and stale actor responses', () => {
+    let code = 0;
+    service.orders(service.context()!).subscribe({ error: err => code = err.status });
+    http.expectOne(url).flush([{ ...order, tenantId: versionId }]);
+    expect(code).toBe(502);
+    service.orders(service.context()!).subscribe({ error: err => code = err.status });
+    actor = 'other';
+    http.expectOne(url).flush([order]);
+    expect(code).toBe(403);
+  });
+  it('does not send a mutation when the refreshed action is revoked', () => {
+    afterRefresh = false;
+    service.create(offer, service.context()!, 'synthetic-request-0001').subscribe({ error: err => expect(err.status).toBe(403) });
+    expect(csrf).toBe(0);
+    http.expectNone(url);
+  });
+});

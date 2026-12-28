@@ -128,6 +128,10 @@ export default [
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./roles/role-permissions.component').then(x => x.RolePermissionsComponent),
         data: { breadcrumb: 'دسترسی‌های نقش' } },
+      { path: 'subscription', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.SUBSCRIPTION.READ', 'PAGE', '/dashboard/subscription') ||
+        inject(Router).createUrlTree(['/dashboard'])], canDeactivate: [(component: { busy: () => boolean }) => !component.busy()],
+        loadComponent: () => import('./subscription/workspace-subscription.component').then(x => x.WorkspaceSubscriptionComponent),
+        data: { breadcrumb: 'اشتراک و سفارش‌ها' } },
       { path: 'business/edit', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.BUSINESS.UPDATE', 'ACTION', '/dashboard/business') ||
         inject(Router).createUrlTree(['/dashboard/business'])], canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./overview/workspace-business-form.component').then(x => x.WorkspaceBusinessFormComponent),

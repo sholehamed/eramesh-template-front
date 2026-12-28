@@ -52,7 +52,7 @@ interface WorkspaceState {
 
 // Only implemented, reviewed local routes can be rendered. The server
 // remains the source of menu membership, labels and effective permissions.
-const mountedRoutes = new Set(['/dashboard', '/dashboard/business', '/dashboard/branches', '/dashboard/members', '/dashboard/roles', '/dashboard/groups']);
+const mountedRoutes = new Set(['/dashboard', '/dashboard/business', '/dashboard/branches', '/dashboard/members', '/dashboard/roles', '/dashboard/groups', '/dashboard/subscription']);
 
 export function projectMountedNavigation(categories: WorkspaceMenuCategory[]): WorkspaceMenuCategory[] {
   return categories.map(category => {
