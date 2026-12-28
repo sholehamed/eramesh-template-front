@@ -26,6 +26,10 @@ describe('System plan catalog', () => {
     expect(create?.canActivate).toContain(systemUiAccessGuard);
     expect(create?.data?.['uiKeys']).toEqual(['system.plan-catalog', 'system.plan-catalog.create']);
     expect(create?.canDeactivate?.length).toBe(1);
+    const edit = systemRoutes[0].children?.find(x => x.path === 'plan-catalog/:versionId/edit');
+    expect(edit?.canActivate).toContain(systemUiAccessGuard);
+    expect(edit?.data?.['uiKeys']).toEqual(['system.plan-catalog', 'system.plan-catalog.edit']);
+    expect(edit?.canDeactivate?.length).toBe(1);
   });
 
   it('reads the real catalog, modules and pending orders only after live page access', () => {
@@ -87,6 +91,30 @@ describe('System plan catalog', () => {
       displaySubtitle: null, parentPlanVersionId: null }).subscribe({ error: () => failed = true });
     http.expectOne('/api/system/UiAccess/me').flush(decision(true));
     http.expectNone(req => req.method === 'POST');
+    expect(failed).toBe(true);
+  });
+  it('saves only with fresh edit PAGE and previously read fingerprint', () => {
+    const fingerprint = 'a'.repeat(64);
+    const input = { displayTitle: 'Draft', displaySubtitle: null, badgeText: null, isRecommended: false,
+      displayOrder: 0, prices: [], moduleCodes: [], capabilities: [], displayItems: [] };
+    let saved = false;
+    service.save('draft-id', input, fingerprint).subscribe(() => saved = true);
+    http.expectOne('/api/system/UiAccess/me').flush({ schemaVersion: 2, entries: [
+      ...decision(true).entries, { key: 'system.plan-catalog.edit', type: 'PAGE', allowed: true },
+    ] });
+    const request = http.expectOne({ method: 'PUT', url: root + '/drafts/draft-id' });
+    expect(request.request.body).toEqual({ ...input, expectedFingerprint: fingerprint });
+    request.flush({ ok: true, code: 'draft_saved', id: 'draft-id' });
+    expect(saved).toBe(true);
+  });
+
+  it('fails closed when the editor decision is missing', () => {
+    const input = { displayTitle: 'Draft', displaySubtitle: null, badgeText: null, isRecommended: false,
+      displayOrder: 0, prices: [], moduleCodes: [], capabilities: [], displayItems: [] };
+    let failed = false;
+    service.save('draft-id', input, 'a'.repeat(64)).subscribe({ error: () => failed = true });
+    http.expectOne('/api/system/UiAccess/me').flush(decision(true));
+    http.expectNone(req => req.method === 'PUT');
     expect(failed).toBe(true);
   });
 });
