@@ -120,6 +120,37 @@ describe('WorkspaceSubscriptionService', () => {
     http.expectNone(endpoint);
   });
 
+  it('pages historical orders with recorded title and settlement, without payment reference', () => {
+    const { settlementReference: _reference, ...base } = order;
+    const row = { ...base, planTitle: 'Historical plan', status: 'Settled', settlementKind: 'PaymentCode',
+      settledAtUtc: order.quotedAtUtc };
+    const page = { pageNumber: 2, totalCount: 57, totalPages: 6, data: [row] };
+    const endpoint = url + '/history';
+    const match = (req: import('@angular/common/http').HttpRequest<unknown>) =>
+      req.url === endpoint && req.params.get('pageNumber') === '2' && req.params.get('pageSize') === '10';
+    service.history(service.context()!, 2, 10).subscribe(result => expect(result).toEqual(page));
+    http.expectOne(match).flush(page);
+    for (const bad of [
+      { ...page, pageNumber: 1 },
+      { ...page, totalPages: 1 },
+      { ...page, data: [row, row] },
+      { ...page, data: [{ ...row, tenantId: versionId }] },
+      { ...page, data: [{ ...row, planTitle: '' }] },
+      { ...page, data: [{ ...row, settlementReference: 'not-for-history' }] },
+    ]) {
+      service.history(service.context()!, 2, 10).subscribe({ error: err => expect(err.status).toBe(502) });
+      http.expectOne(match).flush(bad);
+    }
+    service.history(service.context()!, 1, 51).subscribe({ error: err => expect(err.status).toBe(502) });
+    http.expectNone(req => req.url === endpoint);
+    service.history(service.context()!, 2, 10).subscribe({ error: err => expect(err.status).toBe(403) });
+    actor = 'other';
+    http.expectOne(match).flush(page);
+    allowed = false;
+    service.history(service.context()!, 2, 10).subscribe({ error: err => expect(err.status).toBe(403) });
+    http.expectNone(req => req.url === endpoint);
+  });
+
   it('only quotes versioned positive IRR offers and sends selection, not amount or tenant', () => {
     service.offers(service.context()!).subscribe(result => expect(result).toEqual([offer]));
     http.expectOne(environment.apiUrl + '/public/plans').flush([

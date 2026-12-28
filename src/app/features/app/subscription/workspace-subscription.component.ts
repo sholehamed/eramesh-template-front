@@ -7,8 +7,8 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { catchError, EMPTY, finalize, forkJoin, map, of, switchMap, throwError } from 'rxjs';
-import { ConfirmDialogComponent, GridColumn, GridComponent, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
-import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, PlanOrder, SubscriptionSnapshot,
+import { ConfirmDialogComponent, GridColumn, GridComponent, GridQuery, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
+import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, OrderHistoryPage, PlanOrder, SubscriptionSnapshot,
   UsageProjection, usageForSubscription, WorkspaceSubscriptionService } from './workspace-subscription.service';
 
 @Component({
@@ -110,21 +110,24 @@ import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, PlanOrd
       }
     }
     <mat-card class="mb-25 border-radius">
-      <mat-card-header><mat-card-title>سفارش‌های اشتراک</mat-card-title></mat-card-header>
+      <mat-card-header><mat-card-title>تاریخچه سفارش‌ها و پرداخت‌ها</mat-card-title></mat-card-header>
       <mat-card-content>
         <p>مبلغ نهایی و وضعیت تسویه از سرور دریافت می‌شود. تخفیف کامل می‌تواند اشتراک را بدون پرداخت فعال کند.</p>
-        <button mat-button type="button" [disabled]="loading() || busy()" (click)="load()">به‌روزرسانی</button>
+        <button mat-button type="button" [disabled]="loading() || busy() || historyLoading()" (click)="load()">به‌روزرسانی</button>
         @if (loading()) { <p role="status">در حال دریافت اطلاعات...</p> }
         @if (error()) { <p role="alert">{{ error() }}</p> }
         @if (notice()) { <p role="status">{{ notice() }}</p> }
-        @if (!loading() && !error() && !orders().length) { <p>هنوز سفارشی ثبت نشده است.</p> }
-        @if (orders().length && service.context() && service.canRead()) {
+        @if (historyLoading()) { <p role="status">در حال دریافت تاریخچه...</p> }
+        @if (historyError()) { <p role="alert">{{ historyError() }}</p> }
+        @if (historyPage() && service.context() === scope && service.canRead()) {
+          @if (!historyPage()!.totalCount) { <p>هنوز سفارشی ثبت نشده است.</p> }
           <app-grid [columns]="columns" [data]="rows()" [autoLoad]="false"
-            [enablePagination]="false" [enableSearch]="false" [enableAddButton]="false"
-            [enableActions]="service.canCancel()">
+            [attr.inert]="historyLoading() || busy() ? '' : null"
+            [pageSize]="historyPageSize()" [enablePagination]="true" [enableSearch]="false" [enableAddButton]="false"
+            (queryChange)="loadHistory($event)" [enableActions]="service.canCancel()">
             <ng-template #actionTemplate let-row>
-              @if (service.canCancel() && row.status === 'Pending') {
-                <button mat-button color="warn" type="button" [disabled]="loading() || busy() || blocked() || !!error()"
+              @if (row.status === 'Pending' && canCancelRow(row.id)) {
+                <button mat-button color="warn" type="button" [disabled]="loading() || busy() || historyLoading() || blocked() || !!error()"
                   (click)="cancelOrder(row.id)">لغو سفارش</button>
               }
             </ng-template>
@@ -143,8 +146,12 @@ import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, PlanOrd
               <form [formGroup]="paymentForm" (ngSubmit)="pay(order)">
                 <app-custom-input controlName="code" label="کد پرداخت" type="password" autocomplete="off"
                   [validationErrors]="paymentErrors" />
-                <button mat-flat-button type="submit" [disabled]="paymentForm.invalid || busy() || order.netAmount <= 0">پرداخت و فعال‌سازی</button>
+                <button mat-flat-button type="submit" [disabled]="paymentForm.invalid || busy() || historyLoading() || order.netAmount <= 0">پرداخت و فعال‌سازی</button>
               </form>
+              @if (canCancelRow(order.id)) {
+                <button mat-button color="warn" type="button" [disabled]="busy() || historyLoading()"
+                  (click)="cancelOrder(order.id)">لغو سفارش</button>
+              }
             </mat-card-content>
           </mat-card>
         }
@@ -169,7 +176,7 @@ import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, PlanOrd
                     <mat-card-content>
                       <p>{{ cycleLabel(offer.cycle) }}</p>
                       <p>{{ money(offer.amount) }} ریال</p>
-                      <button mat-flat-button type="button" [disabled]="busy() || couponForm.invalid" (click)="create(offer)">ایجاد سفارش</button>
+                      <button mat-flat-button type="button" [disabled]="busy() || historyLoading() || couponForm.invalid" (click)="create(offer)">ایجاد سفارش</button>
                     </mat-card-content>
                   </mat-card>
                 </div>
@@ -189,6 +196,10 @@ export class WorkspaceSubscriptionComponent implements OnInit {
   readonly subscription = signal<SubscriptionSnapshot | null>(null);
   readonly usage = signal<UsageProjection | null>(null);
   readonly orders = signal<PlanOrder[]>([]);
+  readonly historyPage = signal<OrderHistoryPage | null>(null);
+  readonly historyPageSize = signal(10);
+  readonly historyLoading = signal(false);
+  readonly historyError = signal('');
   readonly offers = signal<OrderOffer[]>([]);
   readonly loading = signal(false);
   readonly busy = signal(false);
@@ -214,7 +225,7 @@ export class WorkspaceSubscriptionComponent implements OnInit {
       const current = this.service.context();
       if (this.scope && (current !== this.scope || !this.service.canRead())) {
         this.clearCodes();
-        this.orders.set([]); this.offers.set([]); this.subscription.set(null); this.usage.set(null); this.blocked.set(true);
+        this.orders.set([]); this.historyPage.set(null); this.offers.set([]); this.subscription.set(null); this.usage.set(null); this.blocked.set(true);
         this.notice.set(''); this.error.set('فضای کاری تغییر کرده است. اطلاعات را به‌روزرسانی کنید.');
       }
     });
@@ -274,27 +285,46 @@ export class WorkspaceSubscriptionComponent implements OnInit {
     { key: 'amount', label: 'مبلغ نهایی (ریال)', type: 'text' },
     { key: 'state', label: 'وضعیت سفارش', type: 'text' },
     { key: 'date', label: 'تاریخ ثبت', type: 'text' },
+    { key: 'method', label: 'روش تسویه', type: 'text' },
+    { key: 'settled', label: 'تاریخ تسویه', type: 'text' },
   ];
   readonly rows = computed<PagedList>(() => ({
-    pageNumber: 1, totalPages: 1, totalCount: this.orders().length,
-    data: this.orders().map(row => ({ id: row.id, status: row.status,
-      title: this.offers().find(x => x.versionId === row.planVersionId)?.title ?? row.planVersionId,
+    pageNumber: this.historyPage()?.pageNumber ?? 1, totalPages: this.historyPage()?.totalPages ?? 0,
+    totalCount: this.historyPage()?.totalCount ?? 0,
+    data: (this.historyPage()?.data ?? []).map(row => ({ id: row.id, status: row.status,
+      title: row.planTitle,
       cycle: this.cycleLabel(row.billingCycle), gross: this.money(row.grossAmount),
       discount: this.money(row.discountAmount), amount: this.money(row.netAmount),
       state: ({ Pending: 'در انتظار پرداخت', Settled: 'تسویه‌شده', Cancelled: 'لغوشده', Refunded: 'بازپرداخت‌شده' })[row.status],
-      date: new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium' }).format(new Date(row.quotedAtUtc)) })),
+      date: this.date(row.quotedAtUtc), method: this.settlementLabel(row.settlementKind),
+      settled: row.settledAtUtc ? this.date(row.settledAtUtc) : '—' })),
   }));
+  settlementLabel(kind: string | null): string {
+    switch (kind) {
+      case null: return '—';
+      case 'PaymentCode': return 'کد پرداخت';
+      case 'ExternalManual': return 'پرداخت تأییدشده دستی';
+      case 'ZeroTotalCoupon': return 'تخفیف کامل';
+      default: return 'نامشخص';
+    }
+  }
+  canCancelRow(id: string): boolean {
+    return this.service.context() === this.scope && this.service.canCancel() &&
+      this.pendingOrders().some(row => row.id === id && row.netAmount > 0);
+  }
   cycleLabel(cycle: string): string { return cycle === 'monthly' ? 'ماهانه' : 'سالانه'; }
   money(value: number): string { return new Intl.NumberFormat('fa-IR').format(value); }
   ngOnInit(): void { this.load(); }
   load(): void {
-    if (this.loading() || this.busy()) return;
+    if (this.loading() || this.busy() || this.historyLoading()) return;
+    this.historyError.set('');
     this.clearCodes();
-    this.orders.set([]); this.offers.set([]); this.subscription.set(null); this.usage.set(null); this.error.set('');
+    this.orders.set([]); this.historyPage.set(null); this.offers.set([]); this.subscription.set(null); this.usage.set(null); this.error.set('');
     const scope = this.scope = this.service.context();
     if (!scope || !this.service.canRead()) { this.error.set('دسترسی به سفارش‌ها تأیید نشد.'); return; }
     this.loading.set(true);
     forkJoin({ orders: this.service.orders(scope), offers: this.service.offers(scope),
+      history: this.service.history(scope, 1, this.historyPageSize()),
       license: this.service.currentSubscription(scope).pipe(switchMap(current =>
         current.status === 'Active'
           ? this.service.usage(scope).pipe(
@@ -308,17 +338,39 @@ export class WorkspaceSubscriptionComponent implements OnInit {
           if (this.service.context() !== scope || !this.service.canRead()) {
             this.error.set('دسترسی فضای کاری تغییر کرده است.'); return;
           }
-          this.orders.set(result.orders); this.offers.set(result.offers);
+          this.orders.set(result.orders); this.offers.set(result.offers); this.historyPage.set(result.history);
           this.subscription.set(result.license.current); this.usage.set(result.license.usage); this.blocked.set(false);
         },
         error: err => this.error.set(err.status === 401 || err.status === 403 ?
           'دسترسی به سفارش‌ها تأیید نشد.' : 'دریافت سفارش‌ها یا پلن‌ها ناموفق بود. دوباره به‌روزرسانی کنید.'),
       });
   }
+  loadHistory(query: GridQuery): void {
+    const scope = this.scope;
+    if (!scope || scope !== this.service.context() || !this.service.canRead() ||
+        this.historyLoading() || this.loading() || this.busy()) return;
+    this.historyLoading.set(true); this.historyError.set('');
+    this.service.history(scope, query.pageNumber, query.pageSize)
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.historyLoading.set(false)))
+      .subscribe({
+        next: page => {
+          if (scope !== this.service.context() || !this.service.canRead()) return;
+          this.historyPageSize.set(query.pageSize); this.historyPage.set(page);
+        },
+        error: err => {
+          this.historyPage.set(null);
+          if (err.status === 401 || err.status === 403) {
+            this.clearCodes(); this.orders.set([]); this.offers.set([]);
+            this.subscription.set(null); this.usage.set(null); this.blocked.set(true);
+            this.error.set('دسترسی به سفارش‌ها تأیید نشد.');
+          } else this.historyError.set('دریافت تاریخچه ناموفق بود. دوباره به‌روزرسانی کنید.');
+        },
+      });
+  }
   create(offer: OrderOffer): void {
     const scope = this.scope;
     if (!scope || !this.canOperate() ||
-        this.busy() || this.loading() || this.blocked() || this.error() || this.couponForm.invalid ||
+        this.busy() || this.loading() || this.historyLoading() || this.blocked() || this.error() || this.couponForm.invalid ||
         this.pendingOrders().length || !this.offers().includes(offer)) return;
     const coupon = this.couponForm.controls.code.value || undefined;
     this.couponForm.reset();
@@ -359,7 +411,7 @@ export class WorkspaceSubscriptionComponent implements OnInit {
     const scope = this.scope;
     const order = this.orders().find(x => x.id === orderId);
     if (!scope || scope !== this.service.context() || !this.service.canCancel() || !order ||
-        order.status !== 'Pending' || order.netAmount <= 0 || this.loading() || this.busy() ||
+        order.status !== 'Pending' || order.netAmount <= 0 || this.loading() || this.busy() || this.historyLoading() ||
         this.blocked() || this.error()) return;
     this.clearCodes();
     this.busy.set(true); this.notice.set(''); this.error.set('');
@@ -392,7 +444,7 @@ export class WorkspaceSubscriptionComponent implements OnInit {
   }
   pay(order: PlanOrder): void {
     const scope = this.scope;
-    if (!scope || !this.canOperate() || this.busy() || this.loading() || this.blocked() ||
+    if (!scope || !this.canOperate() || this.busy() || this.loading() || this.historyLoading() || this.blocked() ||
         this.error() || this.paymentForm.invalid || order.netAmount <= 0 ||
         this.pendingOrders().length !== 1 || this.pendingOrders()[0] !== order) return;
     const code = this.paymentForm.controls.code.value;
