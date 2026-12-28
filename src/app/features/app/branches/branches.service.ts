@@ -8,6 +8,9 @@ import { TenantWorkspaceService } from '../../../shared/services/tenant-workspac
 export interface BranchWrite { name: string; city: string; address: string; phone: string | null; }
 export interface WorkspaceBranch extends BranchWrite { id: string; isMain: boolean; version?: string | null; }
 export interface BranchPage { items: WorkspaceBranch[]; page: number; hasNext: boolean; totalCount: number; }
+export interface MainBranchSnapshot { id: string; name: string; version: string; }
+export interface MainBranchPreview { currentMain: MainBranchSnapshot; target: MainBranchSnapshot; }
+export interface MainBranchChange extends MainBranchPreview { actorId: string; tenantId: string; }
 export const branchVersionValid = (version: unknown): version is string =>
   typeof version === 'string' && /^[A-Za-z0-9+/]{10}[AEIMQUYcgkosw048]=$/.test(version) && version.length === 12;
 export const branchManage = 'TENANT.BRANCHES.MANAGE';
@@ -21,6 +24,62 @@ export class BranchesService {
   private readonly bff = inject(BffBrowserSessionService);
   private readonly base = environment.apiUrl + '/tenant/workspace/branches';
   canManage(): boolean { return this.workspace.allows(branchManage, 'ACTION', branchRoute); }
+  canChangeMain(): boolean { return this.workspace.allows('TENANT.BRANCHES.CHANGE-MAIN', 'ACTION', branchRoute); }
+  private validSnapshot(row: MainBranchSnapshot): boolean {
+    return !!row && typeof row.id === 'string' && branchIdValid(row.id) &&
+      typeof row.name === 'string' && !!row.name.trim() && branchVersionValid(row.version);
+  }
+  private validPreview(preview: MainBranchPreview, id: string): boolean {
+    return !!preview && this.validSnapshot(preview.target) && this.validSnapshot(preview.currentMain) &&
+      preview.target.id.toLowerCase() === id.toLowerCase() &&
+      preview.currentMain.id.toLowerCase() !== preview.target.id.toLowerCase();
+  }
+  previewMain(id: string) {
+    if (!branchIdValid(id)) return throwError(() => new HttpErrorResponse({ status: 400 }));
+    const previous = this.workspace.session();
+    if (!previous || !this.canChangeMain()) return throwError(() => new HttpErrorResponse({ status: 403 }));
+    const actor = previous.user.id, tenant = previous.context.tenantId;
+    return this.http.get<MainBranchPreview>(this.base + '/' + encodeURIComponent(id) + '/main-change').pipe(
+      switchMap(preview => {
+        const current = this.workspace.session();
+        if (!current || current.user.id !== actor || current.context.tenantId !== tenant || !this.canChangeMain())
+          return throwError(() => new HttpErrorResponse({ status: 403 }));
+        if (!this.validPreview(preview, id)) return throwError(() => new HttpErrorResponse({ status: 502 }));
+        return of({ ...preview, actorId: actor, tenantId: tenant });
+      }),
+    );
+  }
+  changeMain(id: string, preview: MainBranchChange) {
+    if (!branchIdValid(id) || !this.validPreview(preview, id))
+      return throwError(() => new HttpErrorResponse({ status: 400 }));
+    const previous = this.workspace.session();
+    if (!previous || !this.canChangeMain() || previous.user.id !== preview.actorId ||
+        previous.context.tenantId !== preview.tenantId) return throwError(() => new HttpErrorResponse({ status: 403 }));
+    const actor = previous.user.id, tenant = previous.context.tenantId;
+    const eligible = () => {
+      const current = this.workspace.session();
+      return !!current && current.user.id === actor && current.context.tenantId === tenant && this.canChangeMain();
+    };
+    const body = { expectedMainId: preview.currentMain.id, expectedMainVersion: preview.currentMain.version,
+      expectedTargetVersion: preview.target.version };
+    return this.workspace.load().pipe(
+      switchMap(() => eligible() ? this.bff.csrf() : throwError(() => new HttpErrorResponse({ status: 403 }))),
+      switchMap(() => eligible() ? this.http.put<MainBranchSnapshot>(this.base + '/' + encodeURIComponent(id) + '/main-change', body) :
+        throwError(() => new HttpErrorResponse({ status: 403 }))),
+      switchMap(result => {
+        if (!eligible()) return throwError(() => new HttpErrorResponse({ status: 403 }));
+        if (!this.validSnapshot(result) || result.id.toLowerCase() !== id.toLowerCase() ||
+            result.version === preview.target.version)
+          return throwError(() => new HttpErrorResponse({ status: 502 }));
+        // Main branch is also shown in the shared workspace summary.
+        return this.workspace.load().pipe(switchMap(() => {
+          const current = this.workspace.session();
+          return current && current.user.id === actor && current.context.tenantId === tenant ? of(result) :
+            throwError(() => new HttpErrorResponse({ status: 403 }));
+        }));
+      }),
+    );
+  }
   list() { return this.http.get<WorkspaceBranch[]>(this.base); }
   page(page: number, pageSize: number, search: string) {
     const term = search.trim();
