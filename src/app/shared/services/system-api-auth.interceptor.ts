@@ -1,6 +1,8 @@
 import { DOCUMENT } from '@angular/common';
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { TokenStorageService } from './token-storage.service';
 
@@ -18,5 +20,17 @@ export const systemApiAuthInterceptor: HttpInterceptorFn = (request, next) => {
       path.startsWith(prefix + 'captcha') || request.headers.has('Authorization') ||
       storage.getAccountType() !== 'system') return next(request);
   const token = storage.getAccessToken();
-  return next(token ? request.clone({ setHeaders: { Authorization: 'Bearer ' + token } }) : request);
+  if (!token) return next(request);
+  const router = inject(Router);
+  return next(request.clone({ setHeaders: { Authorization: 'Bearer ' + token } })).pipe(
+    tap({ error: (error: unknown) => {
+      // A late response from an earlier login must not clear a newer session.
+      // Do not retry writes or treat permission denial (403) as session expiry.
+      if (error instanceof HttpErrorResponse && error.status === 401 &&
+          storage.getAccountType() === 'system' && storage.getAccessToken() === token) {
+        storage.clear();
+        void router.navigateByUrl('/system/auth/login');
+      }
+    } }),
+  );
 };

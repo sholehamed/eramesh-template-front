@@ -1,3 +1,4 @@
+import { Router } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -8,11 +9,16 @@ describe('legacy System API auth boundary', () => {
   let http: HttpClient;
   let testing: HttpTestingController;
   let accountType: string;
+  let token: string | null;
+  let redirects: string[];
   beforeEach(() => {
     accountType = 'system';
+    token = 'fixture-token';
+    redirects = [];
     TestBed.configureTestingModule({ providers: [
       provideHttpClient(withInterceptors([systemApiAuthInterceptor])), provideHttpClientTesting(),
-      { provide: TokenStorageService, useValue: { getAccountType: () => accountType, getAccessToken: () => 'fixture-token' } },
+      { provide: TokenStorageService, useValue: { getAccountType: () => accountType, getAccessToken: () => token, clear: () => { token = null; } } },
+      { provide: Router, useValue: { navigateByUrl: (url: string) => { redirects.push(url); return Promise.resolve(true); } } },
     ] });
     http = TestBed.inject(HttpClient);
     testing = TestBed.inject(HttpTestingController);
@@ -31,6 +37,32 @@ describe('legacy System API auth boundary', () => {
       expect(request.request.headers.has('Authorization')).toBe(false);
       request.flush({});
     }
+  });
+
+  it('clears only the rejected current System token on 401 and never retries a write', () => {
+    http.post('/api/system/Admins/update', {}).subscribe({ error: () => {} });
+    testing.expectOne('/api/system/Admins/update').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(token).toBeNull();
+    expect(redirects).toEqual(['/system/auth/login']);
+    testing.expectNone('/api/system/Admins/update');
+  });
+
+  it('preserves new sessions after a delayed 401 and current sessions on 403', () => {
+    http.get('/api/system/Admins/').subscribe({ error: () => {} });
+    const earlier = testing.expectOne('/api/system/Admins/');
+    token = 'new-token';
+    earlier.flush({}, { status: 401, statusText: 'Unauthorized' });
+    http.get('/api/system/Admins/').subscribe({ error: () => {} });
+    testing.expectOne('/api/system/Admins/').flush({}, { status: 403, statusText: 'Forbidden' });
+    expect(token).toBe('new-token');
+    expect(redirects).toEqual([]);
+  });
+
+  it('does not clear System storage on a tenant/BFF 401', () => {
+    http.get('/bff/session').subscribe({ error: () => {} });
+    testing.expectOne('/bff/session').flush({}, { status: 401, statusText: 'Unauthorized' });
+    expect(token).toBe('fixture-token');
+    expect(redirects).toEqual([]);
   });
 
   it('does not send a tenant bearer to System', () => {
