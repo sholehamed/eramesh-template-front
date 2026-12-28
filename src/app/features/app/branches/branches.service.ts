@@ -5,6 +5,10 @@ import { environment } from '../../../../environments/environment';
 import { BffBrowserSessionService } from '../../../shared/services/bff-browser-session.service';
 import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
 
+export interface BranchMember { id: string; userName: string; isActive: boolean; assigned: boolean; }
+export interface BranchMemberPage { branchId: string; branchName: string; version: string; items: BranchMember[];
+  page: number; totalCount: number; hasNext: boolean; }
+export interface ScopedBranchMemberPage extends BranchMemberPage { actorId: string; tenantId: string; }
 export interface BranchWrite { name: string; city: string; address: string; phone: string | null; }
 export interface WorkspaceBranch extends BranchWrite { id: string; isMain: boolean; version?: string | null; }
 export interface BranchPage { items: WorkspaceBranch[]; page: number; hasNext: boolean; totalCount: number; }
@@ -25,6 +29,52 @@ export class BranchesService {
   private readonly base = environment.apiUrl + '/tenant/workspace/branches';
   canManage(): boolean { return this.workspace.allows(branchManage, 'ACTION', branchRoute); }
   canChangeMain(): boolean { return this.workspace.allows('TENANT.BRANCHES.CHANGE-MAIN', 'ACTION', branchRoute); }
+  canAssignMembers(): boolean {
+    return this.workspace.allows('TENANT.BRANCHES.ASSIGN-MEMBERS', 'ACTION', branchRoute) &&
+      this.workspace.allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members');
+  }
+  memberPage(id: string, page: number) {
+    if (!branchIdValid(id) || !Number.isInteger(page) || page < 1 || page > 1000)
+      return throwError(() => new HttpErrorResponse({ status: 400 }));
+    const previous = this.workspace.session();
+    if (!previous || !this.canAssignMembers()) return throwError(() => new HttpErrorResponse({ status: 403 }));
+    const actorId = previous.user.id, tenantId = previous.context.tenantId;
+    return this.http.get<BranchMemberPage>(this.base + '/' + encodeURIComponent(id) + '/members', { params: { page } }).pipe(
+      switchMap(result => {
+        const current = this.workspace.session();
+        if (!current || current.user.id !== actorId || current.context.tenantId !== tenantId || !this.canAssignMembers())
+          return throwError(() => new HttpErrorResponse({ status: 403 }));
+        if (!result || typeof result.branchId !== 'string' || result.branchId.toLowerCase() !== id.toLowerCase() ||
+            typeof result.branchName !== 'string' || !branchVersionValid(result.version) ||
+            !Array.isArray(result.items) || result.items.length > 20 || result.page !== page ||
+            !Number.isSafeInteger(result.totalCount) || result.totalCount < 0 ||
+            result.hasNext !== (page * 20 < result.totalCount) ||
+            result.items.some(row => !row || typeof row.id !== 'string' || !branchIdValid(row.id) ||
+              typeof row.userName !== 'string' || typeof row.isActive !== 'boolean' || typeof row.assigned !== 'boolean') ||
+            new Set(result.items.map(row => row.id.toLowerCase())).size !== result.items.length)
+          return throwError(() => new HttpErrorResponse({ status: 502 }));
+        return of({ ...result, actorId, tenantId });
+      }),
+    );
+  }
+  changeMember(page: ScopedBranchMemberPage, id: string, assigned: boolean) {
+    if (!branchIdValid(page.branchId) || !branchIdValid(id) || !branchVersionValid(page.version) ||
+        typeof assigned !== 'boolean' || !page.items.some(row => row.id === id && row.assigned !== assigned))
+      return throwError(() => new HttpErrorResponse({ status: 400 }));
+    const eligible = () => {
+      const current = this.workspace.session();
+      return !!current && current.user.id === page.actorId && current.context.tenantId === page.tenantId && this.canAssignMembers();
+    };
+    if (!eligible()) return throwError(() => new HttpErrorResponse({ status: 403 }));
+    return this.workspace.load().pipe(
+      switchMap(() => eligible() ? this.bff.csrf() : throwError(() => new HttpErrorResponse({ status: 403 }))),
+      switchMap(() => eligible() ? this.http.put<{ version: string }>(this.base + '/' + encodeURIComponent(page.branchId) +
+        '/members/' + encodeURIComponent(id), { assigned, expectedVersion: page.version }) :
+        throwError(() => new HttpErrorResponse({ status: 403 }))),
+      switchMap(result => !eligible() ? throwError(() => new HttpErrorResponse({ status: 403 })) :
+        result && branchVersionValid(result.version) ? of(result) : throwError(() => new HttpErrorResponse({ status: 502 }))),
+    );
+  }
   private validSnapshot(row: MainBranchSnapshot): boolean {
     return !!row && typeof row.id === 'string' && branchIdValid(row.id) &&
       typeof row.name === 'string' && !!row.name.trim() && branchVersionValid(row.version);

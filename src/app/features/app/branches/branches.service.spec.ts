@@ -27,6 +27,30 @@ describe('BranchesService', () => {
     http = TestBed.inject(HttpTestingController);
   });
   afterEach(() => http.verify());
+  it('lists exact branch members and sends only assignment and reviewed version', () => {
+    const userId = 'c0d0e0f0-1234-4321-aaaa-123456789abd';
+    service.memberPage(id, 1).subscribe(page => service.changeMember(page, userId, true).subscribe(result =>
+      expect(result.version).toBe('AgAAAAAAAAA=')));
+    http.expectOne(r => r.method === 'GET' && r.url === base + '/' + id + '/members').flush({
+      branchId: id, branchName: 'North', version, page: 1, totalCount: 1, hasNext: false,
+      items: [{ id: userId, userName: 'staff', isActive: false, assigned: false }],
+    });
+    const mutation = http.expectOne({ method: 'PUT', url: base + '/' + id + '/members/' + userId });
+    expect(mutation.request.body).toEqual({ assigned: true, expectedVersion: version });
+    expect(csrfCalls).toBe(1);
+    mutation.flush({ version: 'AgAAAAAAAAA=' });
+  });
+  it('blocks membership change if workspace permission is revoked during refresh', () => {
+    const userId = 'c0d0e0f0-1234-4321-aaaa-123456789abd';
+    let status = 0;
+    afterRefresh = false;
+    service.changeMember({ branchId: id, branchName: 'North', version, page: 1, totalCount: 1, hasNext: false,
+      actorId: 'actor', tenantId: 'tenant', items: [{ id: userId, userName: 'staff', isActive: true, assigned: false }],
+    }, userId, true).subscribe({ error: err => status = err.status });
+    expect(status).toBe(403);
+    expect(csrfCalls).toBe(0);
+    http.expectNone(base + '/' + id + '/members/' + userId);
+  });
   it('previews both branches and sends only identifiers and versions after live permission and CSRF', () => {
     const mainId = 'c0d0e0f0-1234-4321-aaaa-123456789abd';
     const currentMain = { id: mainId, name: 'Main', version };

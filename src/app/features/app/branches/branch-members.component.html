@@ -1,0 +1,19 @@
+<app-page-header />
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (loading()) { <p role="status">در حال دریافت اعضای شعبه...</p> }
+@if (view(); as branch) {
+  <h3>{{ branch.branchName }}</h3>
+  <p>مالک به همه شعب دسترسی دارد و در این فهرست نیست. این صفحه محل ثبت تخصیص اعضای عادی است؛ اعمال محدودیت شعبه در عملیات هنوز فعال نیست.</p>
+}
+<button mat-button type="button" [disabled]="busy() || loading()" (click)="reload()">دریافت مجدد</button>
+<button mat-button routerLink="/dashboard/branches" [disabled]="busy()">بازگشت</button>
+@if (list(); as page) {
+  <app-grid title="اعضای شعبه" [columns]="columns" [data]="page" [autoLoad]="false" [enableSearch]="false"
+    [enableAddButton]="false" [enableActions]="true" [pageSize]="20" [pageSizeOptions]="[20]" (queryChange)="load($event)">
+    <ng-template #actionTemplate let-row>
+      <button mat-button type="button" [disabled]="busy() || loading() || blocked() || !service.canAssignMembers()" (click)="change(row)">
+        {{ row.assigned ? 'لغو تخصیص' : 'تخصیص' }}
+      </button>
+    </ng-template>
+  </app-grid>
+}
