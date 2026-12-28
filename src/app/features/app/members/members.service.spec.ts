@@ -11,7 +11,7 @@ describe('MembersService', () => {
   const base = environment.apiUrl + '/tenant/workspace';
   const id = 'c0d0e0f0-1234-4321-aaaa-123456789abc';
   const actor = 'a0b0c0d0-1234-4321-aaaa-123456789abc';
-  const caps = { canViewMembers: true, canCreateMembers: true, canUpdateMembers: true, canInviteMembers: true, canIssueTemporaryPassword: true, canViewRoles: true, canAssignMemberRoles: true, canViewGroups: true, canViewMemberEffectivePermissions: true };
+  const caps = { canViewMembers: true, canCreateMembers: true, canUpdateMembers: true, canChangeMemberState: true, canInviteMembers: true, canIssueTemporaryPassword: true, canViewRoles: true, canAssignMemberRoles: true, canViewGroups: true, canViewMemberEffectivePermissions: true };
   const body: MemberWrite = { userName: ' staff ', firstName: ' A ', lastName: ' B ', email: ' ' };
   let service: MembersService, http: HttpTestingController, csrf: number, allowed: boolean, afterRefresh: boolean, rolesPage: boolean, groupsPage: boolean, assignmentAction: boolean, issueAction: boolean;
   beforeEach(() => {
@@ -217,6 +217,26 @@ describe('MembersService', () => {
     expect(status).toBe(403);
     http.expectNone(() => true);
     expect(csrf).toBe(0);
+  });
+  it('changes only a reviewed state and version, after a fresh capability and CSRF', () => {
+    const row = { id, userName: 'staff', email: null, firstName: 'A', lastName: 'B', isActive: true,
+      lifecycleStatus: 'active' as const, canChangeState: true, stateVersion: 'AQAAAAAAAAA=' };
+    expect(service.canChangeState(row, caps)).toBe(true);
+    service.changeState(row).subscribe();
+    http.expectOne(base + '/admin-capabilities').flush(caps);
+    const req = http.expectOne(base + '/members/' + id + '/state');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ isActive: false, expectedVersion: row.stateVersion });
+    req.flush({ id, isActive: false, version: 'AgAAAAAAAAA=' });
+    expect(csrf).toBe(1);
+    expect(service.canChangeState({ ...row, isActive: false, lifecycleStatus: 'pending_activation' }, caps)).toBe(false);
+    expect(service.canChangeState({ ...row, isActive: false, lifecycleStatus: 'inactive_unknown' }, caps)).toBe(false);
+    expect(service.canChangeState({ ...row, id: actor }, caps)).toBe(false);
+    expect(service.canChangeState(row, { ...caps, canChangeMemberState: false })).toBe(false);
+    service.changeState({ ...row, isActive: false, lifecycleStatus: 'inactive_previously_activated' })
+      .subscribe({ error: err => expect(err.status).toBe(403) });
+    http.expectOne(base + '/admin-capabilities').flush({ ...caps, canChangeMemberState: false });
+    http.expectNone(() => true);
   });
   it('only offers initial onboarding for confirmed pending local targets', () => {
     const row = { id, userName: 'staff', email: null, firstName: 'A', lastName: 'B', isActive: false };
