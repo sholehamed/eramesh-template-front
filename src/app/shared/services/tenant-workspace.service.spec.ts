@@ -16,7 +16,7 @@ describe('TenantWorkspaceService', () => {
     context: { type: 'tenant', tenantId, tenantSlug: 'salon-one' },
   };
   const summary = { tenant: { id: tenantId, slug: 'salon-one', name: 'Salon' },
-    profile: null, mainBranch: null, branchesCount: 0, subscriptionStatus: 'pending_activation' };
+    profile: null, mainBranch: null, branchesCount: 0, subscriptionStatus: null };
 
   beforeEach(() => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });

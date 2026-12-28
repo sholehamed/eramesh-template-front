@@ -10,7 +10,7 @@ export interface WorkspaceSummary {
     requestedPlanKey: string | null; requestedBillingCycle: string | null } | null;
   mainBranch: { id: string; name: string; city: string; address: string } | null;
   branchesCount: number;
-  subscriptionStatus: string;
+  subscriptionStatus: string | null;
 }
 
 export interface WorkspaceMenuItem {

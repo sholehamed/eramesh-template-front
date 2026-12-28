@@ -21,11 +21,13 @@ export interface OrderHistoryPage {
 export type SubscriptionStatus = 'Active' | 'Inactive' | 'Pending' | 'NotSubscribed' | 'Invalid' | 'Unavailable';
 export interface SubscriptionSnapshot {
   status: SubscriptionStatus; reason: string; subscriptionId: string | null; planVersionId: string | null;
-  startsAtUtc: string | null; endsAtUtc: string | null; hasCommercialEntitlement: boolean;
+  planTitle: string | null; startsAtUtc: string | null; endsAtUtc: string | null; hasCommercialEntitlement: boolean;
   moduleCodes: string[]; features: SubscriptionFeature[]; quotaCodes: string[];
 }
 export interface SubscriptionFeature { code: string; enabled: boolean | null; modes: string[]; }
-interface SubscriptionResponse extends Omit<SubscriptionSnapshot, 'features' | 'quotaCodes'> {
+interface SubscriptionResponse extends Omit<SubscriptionSnapshot, 'features' | 'quotaCodes' | 'planTitle'> {
+  // Older backends may omit presentation metadata during a rolling upgrade.
+  planTitle?: string | null;
   capabilities: ResolvedCapability[];
 }
 interface ResolvedCapability {
@@ -103,6 +105,25 @@ export function usageForSubscription(current: SubscriptionSnapshot, usage: Usage
   return usage.items.length === codes.size && usage.items.every(x => codes.has(x.code.toLowerCase())) ? usage : null;
 }
 
+export function subscriptionLabel(current: SubscriptionSnapshot): string {
+  if (current.status === 'Inactive' && current.reason === 'subscription_expired') return 'منقضی‌شده';
+  return ({
+    Active: 'اشتراک معتبر (اعتبار تجاری تأییدشده)',
+    Inactive: 'اشتراک غیرفعال یا خارج از دوره اعتبار',
+    Pending: 'در انتظار تسویه',
+    NotSubscribed: 'اشتراک فعال ندارید',
+    Invalid: 'اعتبار اشتراک تأیید نشد',
+    Unavailable: 'اطلاعات اعتبار تجاری در دسترس نیست',
+  })[current.status];
+}
+export function remainingDays(end: string): string {
+  // Display estimate only: checkout authorization is based on server status.
+  return new Intl.NumberFormat('fa-IR').format(Math.max(0, Math.ceil((Date.parse(end) - Date.now()) / 86400000)));
+}
+export function subscriptionDate(value: string): string {
+  return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+}
+
 @Injectable({ providedIn: 'root' })
 export class WorkspaceSubscriptionService {
   private readonly http = inject(HttpClient);
@@ -135,14 +156,16 @@ export class WorkspaceSubscriptionService {
       const validPeriod = guid(value.subscriptionId) && guid(value.planVersionId) &&
         typeof value.startsAtUtc === 'string' && typeof value.endsAtUtc === 'string' &&
         Date.parse(value.startsAtUtc) < Date.parse(value.endsAtUtc);
-      if ((!noPeriod && !validPeriod) ||
+      if ((value.planTitle != null && (!code(value.planTitle) || !validPeriod)) ||
+          (!noPeriod && !validPeriod) ||
           (value.reason === 'subscription_expired' && (value.status !== 'Inactive' || !validPeriod)) ||
           (value.status === 'Active' && (!validPeriod || !value.moduleCodes.length)) ||
           (value.status !== 'Active' && (value.moduleCodes.length || value.capabilities.length))) throw invalid();
       // Numeric allowances in /me are JSON long values; never use them
       // for display or arithmetic. /usage returns exact decimal strings.
       return { status: value.status, reason: value.reason, subscriptionId: value.subscriptionId,
-        planVersionId: value.planVersionId, startsAtUtc: value.startsAtUtc, endsAtUtc: value.endsAtUtc,
+        planVersionId: value.planVersionId, planTitle: value.planTitle ?? null,
+        startsAtUtc: value.startsAtUtc, endsAtUtc: value.endsAtUtc,
         hasCommercialEntitlement: value.hasCommercialEntitlement, moduleCodes: value.moduleCodes,
         features: value.capabilities.filter(x => x.booleanValue !== null || x.modes.length > 0)
           .map(x => ({ code: x.code, enabled: x.booleanValue, modes: x.modes })),

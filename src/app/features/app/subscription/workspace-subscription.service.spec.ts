@@ -39,7 +39,7 @@ describe('WorkspaceSubscriptionService', () => {
   it('reads the actual subscription status and rejects inconsistent active evidence', () => {
     const endpoint = environment.apiUrl + '/tenant/workspace/subscription/me';
     const current = { status: 'Active', reason: 'verified_subscription_shadow', subscriptionId: versionId,
-      planVersionId: versionId, startsAtUtc: '2026-12-28T00:00:00Z', endsAtUtc: '2027-01-28T00:00:00Z',
+      planVersionId: versionId, planTitle: 'Historical plan', startsAtUtc: '2026-12-28T00:00:00Z', endsAtUtc: '2027-01-28T00:00:00Z',
       hasCommercialEntitlement: true, moduleCodes: ['synthetic'], capabilities: [
         { code: 'synthetic-feature', booleanValue: false, integerValue: null, isUnlimited: false, modes: [] },
         { code: 'synthetic-modes', booleanValue: null, integerValue: null, isUnlimited: false, modes: ['basic'] },
@@ -47,6 +47,7 @@ describe('WorkspaceSubscriptionService', () => {
       ] };
     service.currentSubscription(service.context()!).subscribe(row => {
       expect(row.status).toBe('Active'); expect(row.endsAtUtc).toBe(current.endsAtUtc);
+      expect(row.planTitle).toBe('Historical plan');
       expect(row.moduleCodes).toEqual(['synthetic']);
       expect(row.features).toEqual([
         { code: 'synthetic-feature', enabled: false, modes: [] },
@@ -58,6 +59,8 @@ describe('WorkspaceSubscriptionService', () => {
     http.expectOne({ method: 'GET', url: endpoint }).flush(current);
     service.currentSubscription(service.context()!).subscribe({ error: err => expect(err.status).toBe(502) });
     http.expectOne(endpoint).flush({ ...current, hasCommercialEntitlement: false });
+    service.currentSubscription(service.context()!).subscribe({ error: err => expect(err.status).toBe(502) });
+    http.expectOne(endpoint).flush({ ...current, planTitle: '   ' });
     service.currentSubscription(service.context()!).subscribe({ error: err => expect(err.status).toBe(403) });
     actor = 'other';
     http.expectOne(endpoint).flush(current);
@@ -66,7 +69,7 @@ describe('WorkspaceSubscriptionService', () => {
   it('accepts only a well-formed server-confirmed expired period and denies reads without PAGE', () => {
     const endpoint = environment.apiUrl + '/tenant/workspace/subscription/me';
     const expired = { status: 'Inactive', reason: 'subscription_expired', subscriptionId: versionId,
-      planVersionId: versionId, startsAtUtc: '2026-11-28T00:00:00Z', endsAtUtc: '2026-12-28T00:00:00Z',
+      planVersionId: versionId, planTitle: 'Historical plan', startsAtUtc: '2026-11-28T00:00:00Z', endsAtUtc: '2026-12-28T00:00:00Z',
       hasCommercialEntitlement: false, moduleCodes: [], capabilities: [] };
     service.currentSubscription(service.context()!).subscribe(row => expect(row.reason).toBe('subscription_expired'));
     http.expectOne(endpoint).flush(expired);
@@ -92,7 +95,7 @@ describe('WorkspaceSubscriptionService', () => {
     const projection: UsageProjection = { status: 'Active', reason: 'authoritative_current_usage',
       subscriptionId: versionId, items: [measured, unlimited, count] };
     const current: SubscriptionSnapshot = { status: 'Active', reason: 'verified_subscription_shadow',
-      subscriptionId: versionId, planVersionId: versionId, startsAtUtc: measured.periodStartUtc,
+      subscriptionId: versionId, planVersionId: versionId, planTitle: 'Historical plan', startsAtUtc: measured.periodStartUtc,
       endsAtUtc: measured.periodEndUtc, hasCommercialEntitlement: true, moduleCodes: ['synthetic'],
       features: [], quotaCodes: projection.items.map(x => x.code) };
     service.usage(service.context()!).subscribe(row => {
