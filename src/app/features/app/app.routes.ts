@@ -128,6 +128,9 @@ export default [
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./roles/role-permissions.component').then(x => x.RolePermissionsComponent),
         data: { breadcrumb: 'دسترسی‌های نقش' } },
+      { path: 'profile', canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./profile/personal-profile.component').then(x => x.PersonalProfileComponent),
+        data: { breadcrumb: 'پروفایل من' } },
       { path: 'subscription', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.SUBSCRIPTION.READ', 'PAGE', '/dashboard/subscription') ||
         inject(Router).createUrlTree(['/dashboard'])], canDeactivate: [(component: { busy: () => boolean }) => !component.busy()],
         loadComponent: () => import('./subscription/workspace-subscription.component').then(x => x.WorkspaceSubscriptionComponent),

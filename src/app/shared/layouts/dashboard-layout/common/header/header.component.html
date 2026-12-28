@@ -19,7 +19,12 @@
                 <app-tenant-branch-context />
             </div>
             <div class="header-right-side d-flex align-items-center flex-wrap">
-                <span>{{ workspace.session()?.user?.displayName || workspace.session()?.user?.username }}</span>
+                @if (workspace.session(); as account) {
+                    <button mat-button type="button" routerLink="/dashboard/profile" aria-label="پروفایل من">
+                        <i class="material-symbols-outlined">person</i>
+                        {{ account.user.displayName || account.user.username || 'پروفایل من' }}
+                    </button>
+                }
                 <button mat-button type="button" (click)="toggleTheme()" aria-label="تغییر پوسته">
                     <i class="material-symbols-outlined">light_mode</i>
                 </button>
