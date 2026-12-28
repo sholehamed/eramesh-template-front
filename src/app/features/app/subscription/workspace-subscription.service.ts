@@ -114,6 +114,9 @@ export class WorkspaceSubscriptionService {
   canOrder(): boolean {
     return this.canRead() && this.workspace.allows('TENANT.SUBSCRIPTION.ORDER', 'ACTION', '/dashboard/subscription');
   }
+  canCancel(): boolean {
+    return this.canRead() && this.workspace.allows('TENANT.SUBSCRIPTION.CANCEL', 'ACTION', '/dashboard/subscription');
+  }
   currentSubscription(expected: string): Observable<SubscriptionSnapshot> {
     if (!expected || !this.canRead() || this.context() !== expected) return throwError(denied);
     return this.http.get<SubscriptionResponse>(environment.apiUrl + '/tenant/workspace/subscription/me').pipe(map(value => {
@@ -207,6 +210,31 @@ export class WorkspaceSubscriptionService {
         if (result?.ok !== true || !row || !this.validate(row, tenant) ||
             row.planVersionId.toLowerCase() !== offer.versionId.toLowerCase() || row.billingCycle !== offer.cycle)
           throw invalid();
+        return row;
+      }),
+    );
+  }
+  cancel(order: PlanOrder, expected: string): Observable<PlanOrder> {
+    const tenant = this.workspace.session()?.context.tenantId;
+    if (!tenant || this.context() !== expected || !this.canCancel()) return throwError(denied);
+    if (!this.validate(order, tenant) || order.status !== 'Pending' || order.netAmount <= 0 ||
+        order.settledAtUtc !== null || order.settlementKind !== null || order.settlementReference !== null)
+      return throwError(invalid);
+    return this.workspace.load().pipe(
+      switchMap(() => this.context() === expected && this.canCancel() ? this.bff.csrf() : throwError(denied)),
+      switchMap(() => this.context() === expected && this.canCancel() ?
+        this.http.post<OrderResult>(this.url + '/' + order.id + '/cancel', {}) : throwError(denied)),
+      map(result => {
+        if (this.context() !== expected || !this.canCancel()) throw denied();
+        const row = result?.order;
+        if (result?.ok !== true || !['order_cancelled', 'already_cancelled'].includes(result.code) ||
+            result.subscriptionId !== null || !row || !this.validate(row, tenant) ||
+            row.id.toLowerCase() !== order.id.toLowerCase() ||
+            row.planVersionId.toLowerCase() !== order.planVersionId.toLowerCase() ||
+            row.billingCycle !== order.billingCycle || row.grossAmount !== order.grossAmount ||
+            row.discountAmount !== order.discountAmount || row.netAmount !== order.netAmount ||
+            row.status !== 'Cancelled' || row.settledAtUtc !== null || row.settlementKind !== null ||
+            row.settlementReference !== null) throw invalid();
         return row;
       }),
     );

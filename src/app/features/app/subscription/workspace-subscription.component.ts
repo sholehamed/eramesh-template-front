@@ -120,7 +120,15 @@ import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, PlanOrd
         @if (!loading() && !error() && !orders().length) { <p>هنوز سفارشی ثبت نشده است.</p> }
         @if (orders().length && service.context() && service.canRead()) {
           <app-grid [columns]="columns" [data]="rows()" [autoLoad]="false"
-            [enablePagination]="false" [enableSearch]="false" [enableAddButton]="false" />
+            [enablePagination]="false" [enableSearch]="false" [enableAddButton]="false"
+            [enableActions]="service.canCancel()">
+            <ng-template #actionTemplate let-row>
+              @if (service.canCancel() && row.status === 'Pending') {
+                <button mat-button color="warn" type="button" [disabled]="loading() || busy() || blocked() || !!error()"
+                  (click)="cancelOrder(row.id)">لغو سفارش</button>
+              }
+            </ng-template>
+          </app-grid>
         }
       </mat-card-content>
     </mat-card>
@@ -269,7 +277,7 @@ export class WorkspaceSubscriptionComponent implements OnInit {
   ];
   readonly rows = computed<PagedList>(() => ({
     pageNumber: 1, totalPages: 1, totalCount: this.orders().length,
-    data: this.orders().map(row => ({ id: row.id,
+    data: this.orders().map(row => ({ id: row.id, status: row.status,
       title: this.offers().find(x => x.versionId === row.planVersionId)?.title ?? row.planVersionId,
       cycle: this.cycleLabel(row.billingCycle), gross: this.money(row.grossAmount),
       discount: this.money(row.discountAmount), amount: this.money(row.netAmount),
@@ -344,6 +352,41 @@ export class WorkspaceSubscriptionComponent implements OnInit {
           ['coupon_invalid', 'coupon_invalid_or_expired', 'coupon_zero_discount'].includes(reason) ?
             'کد تخفیف برای این سفارش معتبر نیست.' :
             'نتیجه ایجاد سفارش تأیید نشد. وضعیت سفارش‌ها را بررسی کنید.');
+      },
+    });
+  }
+  cancelOrder(orderId: string): void {
+    const scope = this.scope;
+    const order = this.orders().find(x => x.id === orderId);
+    if (!scope || scope !== this.service.context() || !this.service.canCancel() || !order ||
+        order.status !== 'Pending' || order.netAmount <= 0 || this.loading() || this.busy() ||
+        this.blocked() || this.error()) return;
+    this.clearCodes();
+    this.busy.set(true); this.notice.set(''); this.error.set('');
+    let attempted = false;
+    this.dialog.open(ConfirmDialogComponent, { data: {
+      title: 'لغو سفارش پرداخت‌نشده',
+      message: 'آیا از لغو این سفارش به مبلغ ' + this.money(order.netAmount) +
+        ' ریال مطمئن هستید؟ این عملیات بازپرداخت نیست و سوابق سفارش باقی می‌ماند.',
+      acceptLabel: 'لغو سفارش', cancelLabel: 'بازگشت',
+    } }).afterClosed().pipe(
+      switchMap(ok => {
+        if (ok !== true) return EMPTY;
+        attempted = true;
+        return this.service.cancel(order, scope);
+      }),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => {
+        this.busy.set(false);
+        if (attempted && !this.destroyRef.destroyed) this.load();
+      }),
+    ).subscribe({
+      next: () => this.notice.set('لغو سفارش از سرور تأیید شد.'),
+      error: err => {
+        this.blocked.set(true);
+        this.notice.set(err?.error?.code === 'order_not_cancellable' ?
+          'این سفارش دیگر قابل لغو نیست. وضعیت پرداخت را بررسی کنید.' :
+          'نتیجه لغو تأیید نشد. وضعیت سفارش را دوباره بررسی کنید.');
       },
     });
   }
