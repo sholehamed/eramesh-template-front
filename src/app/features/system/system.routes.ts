@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { unsavedChangesGuard } from '../../shared/guards/can-deactivate.guard';
 import { systemUiAccessGuard } from '../../shared/guards/system-ui-access.guard';
 import { PanelLayoutComponent } from '../../shared/layouts/dashboard-layout/panel-layout.component';
 import { SignInComponent } from '../../shared/pages/auth/sign-in/sign-in.component';
@@ -77,6 +78,14 @@ export default [
         canActivate: [systemUiAccessGuard],
         loadComponent: () => import('./plan-catalog/plan-catalog.component').then(x => x.PlanCatalogComponent),
         data: { breadcrumb: 'پلن‌ها و اشتراک‌ها', uiKeys: ['system.plan-catalog'] },
+      },
+      {
+        path: 'plan-catalog/create',
+        canActivate: [systemUiAccessGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./plan-catalog/plan-create.component').then(x => x.PlanCreateComponent),
+        data: { breadcrumb: 'ایجاد پلن', uiKeys: ['system.plan-catalog', 'system.plan-catalog.create'],
+          rootUiKey: 'system.plan-catalog', deniedList: '/system/plan-catalog' },
       },
       {
         path: 'control-tower',

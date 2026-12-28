@@ -1,5 +1,6 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { GridColumn, GridComponent, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
@@ -7,12 +8,17 @@ import { CommercialModule, DraftDetails, DraftPreview, PlanCatalogService } from
 
 @Component({
   selector: 'app-plan-catalog',
-  imports: [PageHeaderComponent, GridComponent, MatCardModule, MatButtonModule],
+  imports: [PageHeaderComponent, GridComponent, MatCardModule, MatButtonModule, RouterLink],
   template: `
     <app-page-header />
     <div class="d-flex align-items-center justify-content-between mb-3">
       <p class="mb-0">کاتالوگ مرکزی پلن‌ها و سفارش‌های در انتظار پرداخت</p>
-      <button mat-stroked-button [disabled]="loading() || reviewing()" (click)="load()">بروزرسانی</button>
+      <div class="d-flex gap-2">
+        @if (canCreate() && !loading() && !error()) {
+          <button mat-flat-button routerLink="/system/plan-catalog/create">پلن جدید</button>
+        }
+        <button mat-stroked-button [disabled]="loading() || reviewing()" (click)="load()">بروزرسانی</button>
+      </div>
     </div>
     @if (loading()) {
       <p role="status">در حال دریافت اطلاعات...</p>
@@ -72,6 +78,7 @@ import { CommercialModule, DraftDetails, DraftPreview, PlanCatalogService } from
 export class PlanCatalogComponent {
   private readonly service = inject(PlanCatalogService);
   private readonly destroyRef = inject(DestroyRef);
+  readonly canCreate = signal(false);
   readonly loading = signal(false);
   readonly reviewing = signal(false);
   readonly error = signal('');
@@ -94,7 +101,7 @@ export class PlanCatalogComponent {
 
   load() {
     if (this.loading() || this.reviewing()) return;
-    this.loading.set(true); this.error.set('');
+    this.loading.set(true); this.error.set(''); this.canCreate.set(false);
     this.plans.set(null); this.orders.set(null); this.modules.set([]); this.selected.set(null);
     this.service.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
@@ -104,6 +111,7 @@ export class PlanCatalogComponent {
             plan.latestVersionStatus === 'Published' ? 'منتشرشده' : plan.latestVersionStatus === 'Retired' ? 'بازنشسته' : plan.latestVersionStatus ?? '—',
         }))));
         this.modules.set(result.modules);
+        this.canCreate.set(result.canCreate);
         this.orders.set(this.page(result.orders.map(order => ({ ...order,
           cycleLabel: this.cycle(order.billingCycle), grossLabel: this.money(order.grossAmount, order.currency),
           discountLabel: this.money(order.discountAmount, order.currency), netLabel: this.money(order.netAmount, order.currency),
@@ -122,6 +130,7 @@ export class PlanCatalogComponent {
       next: result => { this.selected.set(result); this.reviewing.set(false); },
       error: () => {
         this.reviewing.set(false);
+        this.canCreate.set(false);
         this.plans.set(null); this.orders.set(null); this.modules.set([]);
         this.error.set('بررسی پیش‌نویس ناموفق بود. برای دریافت مجدد اطلاعات بروزرسانی کنید.');
       },
