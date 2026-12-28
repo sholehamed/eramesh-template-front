@@ -73,6 +73,12 @@ export default [
         data: { breadcrumb: 'مدیریت منابع' },
       },
       {
+        path: 'plan-catalog',
+        canActivate: [systemUiAccessGuard],
+        loadComponent: () => import('./plan-catalog/plan-catalog.component').then(x => x.PlanCatalogComponent),
+        data: { breadcrumb: 'پلن‌ها و اشتراک‌ها', uiKeys: ['system.plan-catalog'] },
+      },
+      {
         path: 'control-tower',
         canActivate: [systemUiAccessGuard],
         loadComponent: () => import('./control-tower/control-tower.component').then(x => x.ControlTowerComponent),
