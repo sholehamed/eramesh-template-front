@@ -73,6 +73,32 @@ export class MemberListComponent implements OnInit {
   canIssue(row: MemberRow): boolean {
     return this.service.canTarget(row) && this.service.allows('ISSUE-TEMP-PASSWORD', this.caps());
   }
+  changeState(row: MemberRow): void {
+    if (this.busy() || this.secret() || !this.service.canChangeState(row, this.caps())) return;
+    this.busy.set(true);
+    this.operationError.set('');
+    this.notice.set('');
+    const page = this.list()?.pageNumber ?? 1;
+    let attempted = false;
+    this.dialog.open(ConfirmDialogComponent, { width: '400px', data: {
+      title: row.isActive ? 'غیرفعال‌سازی عضو' : 'فعال‌سازی مجدد عضو',
+      message: row.isActive ? 'دسترسی عضو قطع می‌شود و نشست‌ها و اعتبارنامه‌های موقت او باطل خواهند شد.' :
+        'عضو با رمز دائمی خود دوباره می‌تواند وارد شود. نشست‌های قبلی معتبر نمی‌شوند.',
+      acceptLabel: row.isActive ? 'غیرفعال‌سازی' : 'فعال‌سازی', cancelLabel: 'انصراف',
+    } }).afterClosed().pipe(filter(ok => ok === true),
+      switchMap(() => {
+        if (!this.service.canChangeState(row, this.caps())) return EMPTY;
+        attempted = true;
+        return this.service.changeState(row);
+      }),
+      takeUntilDestroyed(this.destroyRef), finalize(() => {
+        this.busy.set(false);
+        if (attempted && this.list()) this.loadPage(page);
+      })).subscribe({
+      next: result => this.notice.set(result.isActive ? 'عضو فعال شد.' : 'عضو غیرفعال شد.'),
+      error: err => this.operationError.set(this.failure(err.status)),
+    });
+  }
   invite(row: MemberRow): void {
     if (this.busy() || this.secret() || !this.canInvite(row)) return;
     this.busy.set(true);

@@ -19,6 +19,7 @@
         @if (service.canReadRoles()) { <button mat-button [routerLink]="['/dashboard/members', row.id, 'roles']" [disabled]="loading() || busy()">نقش‌ها</button> }
         @if (service.canViewEffectivePermissions(caps())) { <button mat-button [routerLink]="['/dashboard/members', row.id, 'effective-permissions']" [disabled]="loading() || busy()">دسترسی مؤثر</button> }
         @if (service.canViewAudit(caps())) { <button mat-button [routerLink]="['/dashboard/members', row.id, 'audit']" [disabled]="loading() || busy()">سوابق عضو</button> }
+        @if (service.canChangeState(row, caps())) { <button mat-button type="button" [disabled]="loading() || busy()" (click)="changeState(row)">{{ row.isActive ? 'غیرفعال‌سازی' : 'فعال‌سازی مجدد' }}</button> }
         @if (canInvite(row)) { <button mat-button type="button" [disabled]="loading() || busy()" (click)="invite(row)">دعوت ایمیلی</button> }
         @if (canIssue(row)) { <button mat-button type="button" [disabled]="loading() || busy()" (click)="issue(row)">صدور رمز موقت</button> }
       </ng-template>

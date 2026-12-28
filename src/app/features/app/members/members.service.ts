@@ -7,7 +7,7 @@ import { TenantWorkspaceService } from '../../../shared/services/tenant-workspac
 
 export interface MemberWrite { userName: string; email: string | null; firstName: string; lastName: string; }
 export type MemberLifecycleStatus = 'active' | 'pending_activation' | 'inactive_previously_activated' | 'inactive_unknown';
-export interface MemberRow { id: string; userName: string; email: string | null; firstName: string | null; lastName: string | null; isActive: boolean; lifecycleStatus?: MemberLifecycleStatus; canUpdate?: boolean; }
+export interface MemberRow { id: string; userName: string; email: string | null; firstName: string | null; lastName: string | null; isActive: boolean; lifecycleStatus?: MemberLifecycleStatus; canUpdate?: boolean; canChangeState?: boolean; stateVersion?: string | null; }
 export interface MemberProfile { id: string; userName: string; firstName: string | null; lastName: string | null; version: string; }
 export function memberLifecycleLabel(row: MemberRow): string {
   if (row.isActive === true && row.lifecycleStatus === 'active') return 'فعال';
@@ -16,7 +16,7 @@ export function memberLifecycleLabel(row: MemberRow): string {
   return row.isActive === true ? 'فعال' : 'غیرفعال (وضعیت نامشخص)';
 }
 export interface MemberPage { items: MemberRow[]; page: number; hasNext: boolean; totalCount: number; }
-export interface MemberCapabilities { canViewMembers: boolean; canCreateMembers: boolean; canUpdateMembers?: boolean; canInviteMembers: boolean; canIssueTemporaryPassword: boolean; canViewRoles: boolean; canAssignMemberRoles: boolean; canViewGroups: boolean; canViewMemberEffectivePermissions: boolean; canViewMemberAudit?: boolean; }
+export interface MemberCapabilities { canViewMembers: boolean; canCreateMembers: boolean; canUpdateMembers?: boolean; canChangeMemberState?: boolean; canInviteMembers: boolean; canIssueTemporaryPassword: boolean; canViewRoles: boolean; canAssignMemberRoles: boolean; canViewGroups: boolean; canViewMemberEffectivePermissions: boolean; canViewMemberAudit?: boolean; }
 export interface InviteReceipt { expiresAtUtc: string; status: string; }
 export interface InitialPassword { temporaryPassword: string; expiresAtUtc: string; }
 export interface CreatedWithInitialPassword extends InitialPassword { member: MemberRow; }
@@ -31,8 +31,8 @@ export interface EffectiveSource { kind: EffectiveSourceKind; roleId?: string | 
 export interface EffectivePermissionItem { code: string; name: string; kind: 'PAGE' | 'ACTION'; route: string; registered: boolean;
   allowed: boolean; decision: EffectiveDecision; sources: EffectiveSource[]; moreSources: boolean; }
 export interface EffectivePermissionReport { userId: string; userName: string; userActive: boolean; isOwner: boolean; items: EffectivePermissionItem[]; }
-type Action = 'UPDATE' | 'CREATE' | 'INVITE' | 'ISSUE-TEMP-PASSWORD' | 'ASSIGN-ROLES';
-const capabilityKey: Record<Action, keyof MemberCapabilities> = { UPDATE: 'canUpdateMembers', CREATE: 'canCreateMembers', INVITE: 'canInviteMembers', 'ISSUE-TEMP-PASSWORD': 'canIssueTemporaryPassword', 'ASSIGN-ROLES': 'canAssignMemberRoles' };
+type Action = 'CHANGE-STATE' | 'UPDATE' | 'CREATE' | 'INVITE' | 'ISSUE-TEMP-PASSWORD' | 'ASSIGN-ROLES';
+const capabilityKey: Record<Action, keyof MemberCapabilities> = { 'CHANGE-STATE': 'canChangeMemberState', UPDATE: 'canUpdateMembers', CREATE: 'canCreateMembers', INVITE: 'canInviteMembers', 'ISSUE-TEMP-PASSWORD': 'canIssueTemporaryPassword', 'ASSIGN-ROLES': 'canAssignMemberRoles' };
 const route = '/dashboard/members';
 const validId = (id: string) => typeof id === 'string' && id.length === 36 && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) && id !== '00000000-0000-0000-0000-000000000000';
 const denied = () => new HttpErrorResponse({ status: 403 });
@@ -132,6 +132,28 @@ export class MembersService {
   canTarget(row: MemberRow): boolean {
     const session = this.workspace.session();
     return !!session && validId(row.id) && row.id.toLowerCase() !== session.user.id.toLowerCase() && row.isActive === false && row.lifecycleStatus === 'pending_activation';
+  }
+  private validStateTarget(row: MemberRow): boolean {
+    const session = this.workspace.session();
+    return !!row && !!session && validId(row.id) && row.id.toLowerCase() !== session.user.id.toLowerCase() &&
+      row.canChangeState === true && typeof row.stateVersion === 'string' && /^[A-Za-z0-9+/]{11}=$/.test(row.stateVersion) &&
+      ((row.isActive === true && row.lifecycleStatus === 'active') ||
+       (row.isActive === false && row.lifecycleStatus === 'inactive_previously_activated'));
+  }
+  canChangeState(row: MemberRow, caps: MemberCapabilities | null): boolean {
+    return this.validStateTarget(row) && this.allows('CHANGE-STATE', caps);
+  }
+  changeState(row: MemberRow) {
+    if (!this.validStateTarget(row)) return throwError(denied);
+    const body = { isActive: !row.isActive, expectedVersion: row.stateVersion };
+    return this.mutate('CHANGE-STATE', () => this.http.put<{ id: string; isActive: boolean; version: string }>(
+      this.base + '/members/' + encodeURIComponent(row.id) + '/state', body).pipe(map(result => {
+        if (!result || !validId(result.id) || result.id.toLowerCase() !== row.id.toLowerCase() ||
+            result.isActive !== body.isActive || typeof result.version !== 'string' ||
+            !/^[A-Za-z0-9+/]{11}=$/.test(result.version) || result.version === body.expectedVersion)
+          throw new HttpErrorResponse({ status: 422 });
+        return result;
+      })), row.id);
   }
   private mutate<T>(action: Action, send: () => Observable<T>, id?: string, additional?: Action): Observable<T> {
     const previous = this.workspace.session();
