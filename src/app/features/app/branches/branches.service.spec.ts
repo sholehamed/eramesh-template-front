@@ -13,6 +13,7 @@ describe('BranchesService', () => {
   const session = { user: { id: 'actor' }, context: { tenantId: 'tenant' } };
   const base = environment.apiUrl + '/tenant/workspace/branches';
   const id = 'c0d0e0f0-1234-4321-aaaa-123456789abc';
+  const version = 'AQAAAAAAAAA=';
   const body: BranchWrite = { name: ' North ', city: ' City ', address: ' Address ', phone: ' ' };
   beforeEach(() => {
     allowed = afterRefresh = true;
@@ -35,10 +36,25 @@ describe('BranchesService', () => {
     expect(create.request.headers.has('Authorization')).toBe(false);
     expect(csrfCalls).toBe(1);
     create.flush({ id });
-    service.save(body, id).subscribe();
+    service.save(body, id, version).subscribe();
     const edit = http.expectOne(base + '/' + id);
     expect(edit.request.method).toBe('PUT');
+    expect(edit.request.body).toEqual({ name: 'North', city: 'City', address: 'Address', phone: null, expectedVersion: version });
     edit.flush({ id });
+  });
+  it('loads exact branch details and rejects mismatched or unversioned responses', () => {
+    service.detail(id).subscribe(row => expect(row.version).toBe(version));
+    http.expectOne({ method: 'GET', url: base + '/' + id }).flush({ ...body, id, version });
+    let status = 0;
+    service.detail(id).subscribe({ error: err => status = err.status });
+    http.expectOne(base + '/' + id).flush({ ...body, id: 'foreign', version });
+    expect(status).toBe(502);
+    service.detail(id).subscribe({ error: err => status = err.status });
+    http.expectOne(base + '/' + id).flush({ ...body, id });
+    expect(status).toBe(502);
+    service.save(body, id).subscribe({ error: err => status = err.status });
+    expect(status).toBe(400);
+    http.expectNone(base + '/' + id);
   });
   it('fails closed on missing or revoked permission and invalid identifier', () => {
     let status = 0;

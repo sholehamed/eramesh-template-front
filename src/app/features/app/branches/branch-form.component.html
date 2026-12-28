@@ -9,7 +9,7 @@
         <app-custom-input controlName="city" label="شهر" [validationErrors]="requiredErrors" />
         <app-custom-input controlName="address" label="نشانی" [validationErrors]="requiredErrors" />
         <app-custom-input controlName="phone" label="تلفن (اختیاری)" [validationErrors]="optionalErrors" />
-        <button mat-flat-button type="submit" [disabled]="isSaving || form.invalid">ذخیره</button>
+        <button mat-flat-button type="submit" [disabled]="blocked() || isSaving || form.invalid">ذخیره</button>
         <button mat-button type="button" [disabled]="isSaving" (click)="back()">بازگشت</button>
       </form>
     </mat-card-content>
