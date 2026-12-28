@@ -155,4 +155,27 @@ describe('System plan catalog', () => {
     http.expectNone(req => req.method === 'POST');
     expect(failed).toBe(true);
   });
+  it('loads the source-backed capability options with the draft and preserves typed values in save', () => {
+    const fp = 'a'.repeat(64);
+    let code = '';
+    service.edit('draft-id').subscribe(result => code = result.draft.eligibleCapabilities[0].code);
+    http.expectOne('/api/system/UiAccess/me').flush({ schemaVersion: 2, entries: [
+      ...decision(true).entries, { key: 'system.plan-catalog.edit', type: 'PAGE', allowed: true },
+    ] });
+    http.expectOne(root + '/drafts/draft-id').flush({ id: 'draft-id', fingerprint: fp,
+      eligibleCapabilities: [{ code: 'appointments.monthly', moduleCode: 'appointments', valueKind: 'Integer' }] });
+    http.expectOne(root + '/commercial-modules').flush([]);
+    expect(code).toBe('appointments.monthly');
+    const input = { displayTitle: 'Draft', displaySubtitle: null, badgeText: null, isRecommended: false,
+      displayOrder: 0, prices: [], moduleCodes: ['appointments'],
+      capabilities: [{ code, booleanValue: null, integerValue: 0, isUnlimited: false, modes: null }],
+      displayItems: [{ kind: 'Capability', code, title: 'Quota', description: null, isHighlighted: false, sortOrder: 0 }] };
+    service.save('draft-id', input, fp).subscribe();
+    http.expectOne('/api/system/UiAccess/me').flush({ schemaVersion: 2, entries: [
+      ...decision(true).entries, { key: 'system.plan-catalog.edit', type: 'PAGE', allowed: true },
+    ] });
+    const request = http.expectOne({ method: 'PUT', url: root + '/drafts/draft-id' });
+    expect(request.request.body).toEqual({ ...input, expectedFingerprint: fp });
+    request.flush({ ok: true, code: 'draft_saved', id: 'draft-id' });
+  });
 });

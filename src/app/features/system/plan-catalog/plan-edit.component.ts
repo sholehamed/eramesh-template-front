@@ -1,18 +1,23 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatInputModule } from '@angular/material/input';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { BaseFormComponent } from '../../../shared/components/base-form.component';
 import { CustomInputComponent } from '../../../shared/components/input-string.component';
 import { PageHeaderComponent } from '../../../shared/components/grid-components';
-import { CommercialModule, DraftDetails, PlanCatalogService, Price } from './plan-catalog.service';
+import { CapabilityValue, CommercialCapability, CommercialModule, DisplayItem, DraftDetails, PlanCatalogService, Price } from './plan-catalog.service';
+
+interface CapabilityEditorRow extends CapabilityValue { modesText: string; }
 
 @Component({
   selector: 'app-plan-edit',
-  imports: [ReactiveFormsModule, MatCardModule, MatButtonModule, MatCheckboxModule, CustomInputComponent, PageHeaderComponent],
+  imports: [ReactiveFormsModule, FormsModule, MatCardModule, MatButtonModule, MatCheckboxModule, MatInputModule, MatFormFieldModule, MatSelectModule, CustomInputComponent, PageHeaderComponent],
   template: `
     <app-page-header />
     @if (loading()) { <p role="status">در حال دریافت پیش‌نویس...</p> }
@@ -47,9 +52,96 @@ import { CommercialModule, DraftDetails, PlanCatalogService, Price } from './pla
               (change)="toggleModule(module.code, $event.checked)">{{ module.title }}</mat-checkbox>
           } @empty { <p>ماژول تجاری ثبت‌شده‌ای برای این محصول وجود ندارد.</p> }
           @if (current.parentPlanVersionId) { <p>ماژول‌های ارث‌رسیده از والد در این بخش تغییر نمی‌کنند.</p> }
-          @if (current.content.capabilities?.length || current.content.displayItems?.length) {
-            <p>قابلیت‌ها و آیتم‌های نمایشی موجود بدون تغییر حفظ می‌شوند؛ حذف ماژول وابسته ممکن است توسط سرور رد شود.</p>
+        </mat-card>
+        <mat-card class="mb-25 p-3">
+          <h5>قابلیت‌ها و محدودیت‌های مستقیم</h5>
+          @if (availableCapabilities().length) {
+            <mat-form-field>
+              <mat-label>افزودن قابلیت ثبت‌شده</mat-label>
+              <mat-select [value]="null" [disabled]="isSaving || blocked() || capabilities().length >= 100"
+                (selectionChange)="addCapability($event.value)">
+                @for (option of availableCapabilities(); track option.code) {
+                  <mat-option [value]="option.code">{{ option.title }} ({{ option.code }})</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
           }
+          @for (cap of capabilities(); track cap.code; let i = $index) {
+            <div class="border rounded p-3 mb-2">
+              <div class="d-flex align-items-center justify-content-between">
+                <strong>{{ definition(cap.code)?.title || cap.code }}</strong>
+                <button mat-button type="button" [disabled]="isSaving || blocked()" (click)="removeCapability(i)">حذف</button>
+              </div>
+              @if (definition(cap.code); as def) {
+                <p>{{ cap.code }} — {{ def.moduleCode }} {{ def.unit || '' }}</p>
+                @if (def.valueKind === 'Boolean') {
+                  <mat-checkbox [checked]="cap.booleanValue === true" [disabled]="isSaving || blocked()"
+                    (change)="changeCapability(i, { booleanValue: $event.checked })">فعال</mat-checkbox>
+                } @else if (def.valueKind === 'Integer') {
+                  <mat-checkbox [checked]="cap.isUnlimited" [disabled]="isSaving || blocked()"
+                    (change)="changeCapability(i, { isUnlimited: $event.checked })">نامحدود</mat-checkbox>
+                  @if (!cap.isUnlimited) {
+                    <mat-form-field><mat-label>مقدار مجاز</mat-label>
+                      <input matInput type="number" min="0" step="1" [disabled]="isSaving || blocked()"
+                        [ngModelOptions]="{standalone:true}" [ngModel]="cap.integerValue"
+                        (ngModelChange)="changeCapability(i, { integerValue: $event })">
+                    </mat-form-field>
+                  }
+                } @else if (def.valueKind === 'ModeSet') {
+                  <mat-form-field><mat-label>حالت‌های مجاز (با کاما جدا کنید)</mat-label>
+                    <input matInput [disabled]="isSaving || blocked()" [ngModelOptions]="{standalone:true}"
+                      [ngModel]="cap.modesText" (ngModelChange)="changeCapability(i, { modesText: $event })">
+                  </mat-form-field>
+                }
+              } @else { <p role="status">این قابلیت در کاتالوگ معتبر فعلی موجود نیست؛ پیش از ذخیره آن را حذف کنید.</p> }
+            </div>
+          } @empty { <p>موردی تعریف نشده است. ابتدا یک ماژول دارای قابلیت ثبت‌شده انتخاب کنید.</p> }
+        </mat-card>
+        <mat-card class="mb-25 p-3">
+          <h5>موارد نمایشی پلن</h5>
+          <button mat-stroked-button type="button" [disabled]="isSaving || blocked() || displayItems().length >= 100"
+            (click)="addDisplay()">افزودن مورد نمایشی</button>
+          @for (item of displayItems(); track $index; let i = $index) {
+            <div class="border rounded p-3 my-2">
+              <div class="row">
+                <mat-form-field class="col-md-4"><mat-label>نوع مورد</mat-label>
+                  <mat-select [disabled]="isSaving || blocked()" [value]="item.kind"
+                    (selectionChange)="changeDisplay(i, { kind: $event.value, code: null })">
+                    <mat-option value="Benefit">مزیت توضیحی</mat-option>
+                    <mat-option value="Module">ماژول مستقیم</mat-option>
+                    <mat-option value="Capability">قابلیت مستقیم</mat-option>
+                  </mat-select>
+                </mat-form-field>
+                @if (item.kind !== 'Benefit') {
+                  <mat-form-field class="col-md-4"><mat-label>مورد مرتبط</mat-label>
+                    <mat-select [disabled]="isSaving || blocked()" [value]="item.code"
+                      (selectionChange)="changeDisplay(i, { code: $event.value })">
+                      @for (code of (item.kind === 'Module' ? selectedModules() : capabilityCodes()); track code) {
+                        <mat-option [value]="code">{{ code }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                }
+                <mat-form-field class="col-md-4"><mat-label>ترتیب</mat-label>
+                  <input matInput type="number" min="0" max="10000" [disabled]="isSaving || blocked()"
+                    [ngModelOptions]="{standalone:true}" [ngModel]="item.sortOrder"
+                    (ngModelChange)="changeDisplay(i, {sortOrder: $event})">
+                </mat-form-field>
+                <mat-form-field class="col-md-6"><mat-label>عنوان</mat-label>
+                  <input matInput maxlength="200" [disabled]="isSaving || blocked()" [ngModelOptions]="{standalone:true}"
+                    [ngModel]="item.title" (ngModelChange)="changeDisplay(i, {title: $event})">
+                </mat-form-field>
+                <mat-form-field class="col-md-6"><mat-label>توضیحات</mat-label>
+                  <input matInput maxlength="1000" [disabled]="isSaving || blocked()" [ngModelOptions]="{standalone:true}"
+                    [ngModel]="item.description" (ngModelChange)="changeDisplay(i, {description: $event})">
+                </mat-form-field>
+              </div>
+              <mat-checkbox [checked]="item.isHighlighted" [disabled]="isSaving || blocked()"
+                (change)="changeDisplay(i, {isHighlighted: $event.checked})">برجسته</mat-checkbox>
+              <button mat-button type="button" [disabled]="isSaving || blocked()" (click)="removeDisplay(i)">حذف</button>
+            </div>
+          }
+          <p>مزیت توضیحی فقط متن معرفی است و هیچ دسترسی یا سهمیه‌ای ایجاد نمی‌کند.</p>
         </mat-card>
         <button mat-flat-button type="submit" [disabled]="isSaving || blocked() || form.invalid || !form.dirty">ذخیره پیش‌نویس</button>
         <button mat-button type="button" [disabled]="isSaving" (click)="back()">بازگشت</button>
@@ -66,6 +158,12 @@ export class PlanEditComponent extends BaseFormComponent {
   readonly draft = signal<DraftDetails | null>(null);
   readonly modules = signal<CommercialModule[]>([]);
   readonly selectedModules = signal<string[]>([]);
+  readonly definitions = signal<CommercialCapability[]>([]);
+  readonly capabilities = signal<CapabilityEditorRow[]>([]);
+  readonly displayItems = signal<DisplayItem[]>([]);
+  readonly capabilityCodes = computed(() => this.capabilities().map(c => c.code));
+  readonly availableCapabilities = computed(() => this.definitions().filter(d =>
+    this.selectedModules().includes(d.moduleCode) && !this.capabilityCodes().includes(d.code)));
   readonly loading = signal(true);
   readonly blocked = signal(false);
   readonly error = signal('');
@@ -93,6 +191,8 @@ export class PlanEditComponent extends BaseFormComponent {
         const content = d.content;
         if (!Array.isArray(content.prices) || !Array.isArray(content.moduleCodes) ||
           !Array.isArray(content.capabilities) || !Array.isArray(content.displayItems) ||
+          !Array.isArray(d.eligibleCapabilities) ||
+          content.capabilities.some(cap => cap.integerValue !== null && !Number.isSafeInteger(cap.integerValue)) ||
           content.prices.some(p => p.currency !== 'IRR' || !['monthly', 'yearly'].includes(p.billingCycle)) ||
           new Set(content.prices.map(p => p.billingCycle)).size !== content.prices.length) {
           this.error.set('ساختار قیمت یا پیش‌نویس توسط این ویرایشگر پشتیبانی نمی‌شود.'); return;
@@ -102,6 +202,9 @@ export class PlanEditComponent extends BaseFormComponent {
           .map(code => ({ code, title: code + ' (غیرقابل عرضه)' }))];
         this.modules.set(modules);
         this.selectedModules.set([...content.moduleCodes]);
+        this.definitions.set(d.eligibleCapabilities);
+        this.capabilities.set(content.capabilities.map(cap => ({ ...cap, modesText: cap.modes?.join(', ') ?? '' })));
+        this.displayItems.set(content.displayItems.map(item => ({ ...item })));
         this.form.patchValue({
           displayTitle: content.displayTitle, displaySubtitle: content.displaySubtitle ?? '',
           badgeText: content.badgeText ?? '', displayOrder: content.displayOrder,
@@ -119,6 +222,67 @@ export class PlanEditComponent extends BaseFormComponent {
     if (this.isSaving || this.blocked()) return;
     this.selectedModules.update(current => checked ? [...new Set([...current, code])] : current.filter(x => x !== code));
     this.form.markAsDirty();
+  }
+  definition(code: string) { return this.definitions().find(d => d.code === code); }
+  addCapability(code: string) {
+    if (this.isSaving || this.blocked() || this.capabilities().length >= 100) return;
+    const def = this.availableCapabilities().find(d => d.code === code);
+    if (!def) return;
+    this.capabilities.update(rows => [...rows, {
+      code, booleanValue: def.valueKind === 'Boolean' ? false : null,
+      integerValue: def.valueKind === 'Integer' ? 0 : null,
+      isUnlimited: false, modes: null, modesText: '',
+    }]);
+    this.form.markAsDirty();
+  }
+  changeCapability(index: number, patch: Partial<CapabilityEditorRow>) {
+    if (this.isSaving || this.blocked()) return;
+    this.capabilities.update(rows => rows.map((row, i) => i === index ? { ...row, ...patch } : row));
+    this.form.markAsDirty();
+  }
+  removeCapability(index: number) {
+    if (this.isSaving || this.blocked()) return;
+    this.capabilities.update(rows => rows.filter((_, i) => i !== index));
+    this.form.markAsDirty();
+  }
+  addDisplay() {
+    if (this.isSaving || this.blocked() || this.displayItems().length >= 100) return;
+    this.displayItems.update(rows => [...rows, { kind: 'Benefit', code: null, title: '', description: null,
+      isHighlighted: false, sortOrder: rows.length }]);
+    this.form.markAsDirty();
+  }
+  changeDisplay(index: number, patch: Partial<DisplayItem>) {
+    if (this.isSaving || this.blocked()) return;
+    this.displayItems.update(rows => rows.map((row, i) => i === index ? { ...row, ...patch } : row));
+    this.form.markAsDirty();
+  }
+  removeDisplay(index: number) {
+    if (this.isSaving || this.blocked()) return;
+    this.displayItems.update(rows => rows.filter((_, i) => i !== index));
+    this.form.markAsDirty();
+  }
+
+  private buildCapabilities(): CapabilityValue[] | null {
+    const values: CapabilityValue[] = [];
+    for (const row of this.capabilities()) {
+      const def = this.definition(row.code);
+      if (!def || !this.selectedModules().includes(def.moduleCode)) return null;
+      const base = { code: row.code, booleanValue: null, integerValue: null, isUnlimited: false, modes: null };
+      if (def.valueKind === 'Boolean' && typeof row.booleanValue === 'boolean') {
+        values.push({ ...base, booleanValue: row.booleanValue });
+      } else if (def.valueKind === 'Integer') {
+        if (row.isUnlimited) values.push({ ...base, isUnlimited: true });
+        else if (row.integerValue !== null && Number.isSafeInteger(row.integerValue) && row.integerValue >= 0)
+          values.push({ ...base, integerValue: row.integerValue });
+        else return null;
+      } else if (def.valueKind === 'ModeSet') {
+        const modes = row.modesText.split(',').map(x => x.trim());
+        if (modes.length > 24 || modes.some(x => x.length > 40 || !/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(x)) ||
+            new Set(modes).size !== modes.length) return null;
+        values.push({ ...base, modes });
+      } else return null;
+    }
+    return values;
   }
   override get hasPendingChanges() { return this.isSaving || super.hasPendingChanges; }
   override canDeactivate() { return this.isSaving ? false : super.canDeactivate(); }
@@ -141,12 +305,24 @@ export class PlanEditComponent extends BaseFormComponent {
         prices.push({ billingCycle, currency: 'IRR', amount });
       }
     }
+    const capabilities = this.buildCapabilities();
+    if (!capabilities) { this.error.set('مقادیر قابلیت‌ها یا اتصال آن‌ها به ماژول انتخابی معتبر نیست.'); return; }
+    const displayItems = this.displayItems().map(item => ({ ...item,
+      title: item.title.trim(), description: item.description?.trim() || null }));
+    if (displayItems.some(item => !item.title || item.title.length > 200 ||
+        (item.description?.length ?? 0) > 1000 || !Number.isInteger(item.sortOrder) ||
+        item.sortOrder < 0 || item.sortOrder > 10000 ||
+        (item.kind === 'Module' ? !item.code || !this.selectedModules().includes(item.code) :
+         item.kind === 'Capability' ? !item.code || !capabilities.some(cap => cap.code === item.code) :
+         item.kind !== 'Benefit' || item.code !== null))) {
+      this.error.set('عنوان، ترتیب یا ارتباط موارد نمایشی معتبر نیست.'); return;
+    }
     this.isSaving = true; this.error.set(''); this.form.disable();
     this.service.save(current.id, {
       ...current.content, displayTitle: value.displayTitle.trim(),
       displaySubtitle: value.displaySubtitle.trim() || null, badgeText: value.badgeText.trim() || null,
       displayOrder: value.displayOrder, isRecommended: value.isRecommended,
-      moduleCodes: this.selectedModules(), prices,
+      moduleCodes: this.selectedModules(), prices, capabilities, displayItems,
     }, current.fingerprint).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => { this.isSaving = false; this.form.markAsPristine(); this.back(); },
       error: () => {
