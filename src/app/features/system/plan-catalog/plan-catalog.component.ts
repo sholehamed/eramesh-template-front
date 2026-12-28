@@ -31,6 +31,9 @@ import { CommercialModule, DraftDetails, DraftPreview, PlanCatalogService } from
         <ng-template #actionTemplate let-row>
           @if (row.draftVersionId) {
             <button mat-button [disabled]="reviewing()" (click)="review(row.draftVersionId)">مشاهده پیش‌نویس</button>
+            @if (canEdit()) {
+              <button mat-button [routerLink]="['/system/plan-catalog', row.draftVersionId, 'edit']">ویرایش</button>
+            }
           }
         </ng-template>
       </app-grid>
@@ -79,6 +82,7 @@ export class PlanCatalogComponent {
   private readonly service = inject(PlanCatalogService);
   private readonly destroyRef = inject(DestroyRef);
   readonly canCreate = signal(false);
+  readonly canEdit = signal(false);
   readonly loading = signal(false);
   readonly reviewing = signal(false);
   readonly error = signal('');
@@ -101,7 +105,7 @@ export class PlanCatalogComponent {
 
   load() {
     if (this.loading() || this.reviewing()) return;
-    this.loading.set(true); this.error.set(''); this.canCreate.set(false);
+    this.loading.set(true); this.error.set(''); this.canCreate.set(false); this.canEdit.set(false);
     this.plans.set(null); this.orders.set(null); this.modules.set([]); this.selected.set(null);
     this.service.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
@@ -111,7 +115,7 @@ export class PlanCatalogComponent {
             plan.latestVersionStatus === 'Published' ? 'منتشرشده' : plan.latestVersionStatus === 'Retired' ? 'بازنشسته' : plan.latestVersionStatus ?? '—',
         }))));
         this.modules.set(result.modules);
-        this.canCreate.set(result.canCreate);
+        this.canCreate.set(result.canCreate); this.canEdit.set(result.canEdit);
         this.orders.set(this.page(result.orders.map(order => ({ ...order,
           cycleLabel: this.cycle(order.billingCycle), grossLabel: this.money(order.grossAmount, order.currency),
           discountLabel: this.money(order.discountAmount, order.currency), netLabel: this.money(order.netAmount, order.currency),
@@ -130,7 +134,7 @@ export class PlanCatalogComponent {
       next: result => { this.selected.set(result); this.reviewing.set(false); },
       error: () => {
         this.reviewing.set(false);
-        this.canCreate.set(false);
+        this.canCreate.set(false); this.canEdit.set(false);
         this.plans.set(null); this.orders.set(null); this.modules.set([]);
         this.error.set('بررسی پیش‌نویس ناموفق بود. برای دریافت مجدد اطلاعات بروزرسانی کنید.');
       },

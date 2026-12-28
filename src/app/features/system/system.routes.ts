@@ -88,6 +88,14 @@ export default [
           rootUiKey: 'system.plan-catalog', deniedList: '/system/plan-catalog' },
       },
       {
+        path: 'plan-catalog/:versionId/edit',
+        canActivate: [systemUiAccessGuard],
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./plan-catalog/plan-edit.component').then(x => x.PlanEditComponent),
+        data: { breadcrumb: 'ویرایش پیش‌نویس', uiKeys: ['system.plan-catalog', 'system.plan-catalog.edit'],
+          rootUiKey: 'system.plan-catalog', deniedList: '/system/plan-catalog' },
+      },
+      {
         path: 'control-tower',
         canActivate: [systemUiAccessGuard],
         loadComponent: () => import('./control-tower/control-tower.component').then(x => x.ControlTowerComponent),
