@@ -25,9 +25,14 @@ export interface Price {
   billingCycle: string; currency: string; amount: number;
   isActive?: boolean; saleStartsAtUtc?: string | null; saleEndsAtUtc?: string | null;
 }
+export interface CommercialCapability {
+  code: string; title: string; moduleCode: string; kind: 'Feature' | 'CountLimit' | 'PeriodQuota' | 'AllowedModes';
+  valueKind: 'Boolean' | 'Integer' | 'ModeSet'; mergePolicy: string; unit: string | null;
+}
 export interface DraftDetails {
   id: string; planId: string; versionNumber: number; planCode: string; parentPlanVersionId: string | null;
   fingerprint: string;
+  eligibleCapabilities: CommercialCapability[];
   content: {
     displayTitle: string; displaySubtitle: string | null; badgeText: string | null;
     isRecommended: boolean; displayOrder: number; moduleCodes: string[] | null; prices: Price[] | null;
@@ -38,6 +43,8 @@ export interface DraftDetails {
   };
 }
 export type DraftContent = DraftDetails['content'];
+export type CapabilityValue = NonNullable<DraftContent['capabilities']>[number];
+export type DisplayItem = NonNullable<DraftContent['displayItems']>[number];
 export interface DraftPreview {
   versionId: string; versionNumber: number; fingerprint: string; canPublish: boolean;
   issues: string[]; effectiveModuleCodes: string[];
