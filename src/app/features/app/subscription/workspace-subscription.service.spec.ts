@@ -5,7 +5,8 @@ import { of } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
 import { BffBrowserSessionService } from '../../../shared/services/bff-browser-session.service';
-import { WorkspaceSubscriptionService, PlanOrder, OrderOffer } from './workspace-subscription.service';
+import { WorkspaceSubscriptionService, PlanOrder, OrderOffer, CapabilityUsage, SubscriptionSnapshot,
+  UsageProjection, usageForSubscription } from './workspace-subscription.service';
 
 describe('WorkspaceSubscriptionService', () => {
   const tenant = '11111111-2222-3333-4444-555555555555';
@@ -38,10 +39,20 @@ describe('WorkspaceSubscriptionService', () => {
     const endpoint = environment.apiUrl + '/tenant/workspace/subscription/me';
     const current = { status: 'Active', reason: 'verified_subscription_shadow', subscriptionId: versionId,
       planVersionId: versionId, startsAtUtc: '2026-12-28T00:00:00Z', endsAtUtc: '2027-01-28T00:00:00Z',
-      hasCommercialEntitlement: true, moduleCodes: ['synthetic'], capabilities: [] };
+      hasCommercialEntitlement: true, moduleCodes: ['synthetic'], capabilities: [
+        { code: 'synthetic-feature', booleanValue: false, integerValue: null, isUnlimited: false, modes: [] },
+        { code: 'synthetic-modes', booleanValue: null, integerValue: null, isUnlimited: false, modes: ['basic'] },
+        { code: 'synthetic-quota', booleanValue: null, integerValue: 9007199254740992, isUnlimited: false, modes: [] },
+      ] };
     service.currentSubscription(service.context()!).subscribe(row => {
       expect(row.status).toBe('Active'); expect(row.endsAtUtc).toBe(current.endsAtUtc);
-      expect(row).not.toHaveProperty('moduleCodes');
+      expect(row.moduleCodes).toEqual(['synthetic']);
+      expect(row.features).toEqual([
+        { code: 'synthetic-feature', enabled: false, modes: [] },
+        { code: 'synthetic-modes', enabled: null, modes: ['basic'] },
+      ]);
+      expect(row.quotaCodes).toEqual(['synthetic-quota']);
+      expect(row).not.toHaveProperty('capabilities');
     });
     http.expectOne({ method: 'GET', url: endpoint }).flush(current);
     service.currentSubscription(service.context()!).subscribe({ error: err => expect(err.status).toBe(502) });
@@ -63,6 +74,48 @@ describe('WorkspaceSubscriptionService', () => {
       startsAtUtc: null, endsAtUtc: null });
     allowed = false;
     service.currentSubscription(service.context()!).subscribe({ error: err => expect(err.status).toBe(403) });
+    http.expectNone(endpoint);
+  });
+
+  it('reads exact meter strings, unlimited and unavailable counts without treating null as zero', () => {
+    const endpoint = environment.apiUrl + '/tenant/workspace/subscription/usage';
+    const measured: CapabilityUsage = { code: 'synthetic-quota', kind: 'PeriodQuota', state: 'Measured',
+      isUnlimited: false, limit: '9223372036854775807', currentUsage: '9007199254740993',
+      remaining: '9214364837600034814', periodStartUtc: '2026-12-28T00:00:00Z',
+      periodEndUtc: '2027-01-28T00:00:00Z', periodCadence: 'SubscriptionTerm', overLimit: false };
+    const unlimited: CapabilityUsage = { ...measured, code: 'synthetic-unlimited', isUnlimited: true,
+      limit: null, remaining: null };
+    const count: CapabilityUsage = { ...measured, code: 'synthetic-count', kind: 'CountLimit',
+      state: 'DomainCountUnavailable', limit: '10', currentUsage: null, remaining: null,
+      periodStartUtc: null, periodEndUtc: null, periodCadence: null };
+    const projection: UsageProjection = { status: 'Active', reason: 'authoritative_current_usage',
+      subscriptionId: versionId, items: [measured, unlimited, count] };
+    const current: SubscriptionSnapshot = { status: 'Active', reason: 'verified_subscription_shadow',
+      subscriptionId: versionId, planVersionId: versionId, startsAtUtc: measured.periodStartUtc,
+      endsAtUtc: measured.periodEndUtc, hasCommercialEntitlement: true, moduleCodes: ['synthetic'],
+      features: [], quotaCodes: projection.items.map(x => x.code) };
+    service.usage(service.context()!).subscribe(row => {
+      expect(row).toEqual(projection);
+      expect(usageForSubscription(current, row)).toEqual(row);
+      expect(usageForSubscription({ ...current, subscriptionId: tenant }, row)).toBeNull();
+      expect(usageForSubscription({ ...current, quotaCodes: ['synthetic-quota'] }, row)).toBeNull();
+    });
+    http.expectOne({ method: 'GET', url: endpoint }).flush(projection);
+    for (const bad of [
+      { ...measured, currentUsage: 9007199254740992 },
+      { ...measured, remaining: '0' },
+      { ...count, currentUsage: '0' },
+      { ...unlimited, remaining: '0' },
+      { ...measured, limit: '9223372036854775808' },
+    ]) {
+      service.usage(service.context()!).subscribe({ error: err => expect(err.status).toBe(502) });
+      http.expectOne(endpoint).flush({ ...projection, items: [bad] });
+    }
+    service.usage(service.context()!).subscribe({ error: err => expect(err.status).toBe(403) });
+    actor = 'other';
+    http.expectOne(endpoint).flush(projection);
+    allowed = false;
+    service.usage(service.context()!).subscribe({ error: err => expect(err.status).toBe(403) });
     http.expectNone(endpoint);
   });
 

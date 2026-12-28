@@ -5,13 +5,15 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { EMPTY, finalize, forkJoin, switchMap } from 'rxjs';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { catchError, EMPTY, finalize, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { ConfirmDialogComponent, GridColumn, GridComponent, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
-import { couponPattern, paymentCodePattern, OrderOffer, PlanOrder, SubscriptionSnapshot, WorkspaceSubscriptionService } from './workspace-subscription.service';
+import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, PlanOrder, SubscriptionSnapshot,
+  UsageProjection, usageForSubscription, WorkspaceSubscriptionService } from './workspace-subscription.service';
 
 @Component({
   selector: 'app-workspace-subscription',
-  imports: [PageHeaderComponent, GridComponent, MatButtonModule, MatCardModule, MatDialogModule, ReactiveFormsModule, CustomInputComponent],
+  imports: [PageHeaderComponent, GridComponent, MatButtonModule, MatCardModule, MatDialogModule, MatProgressBarModule, ReactiveFormsModule, CustomInputComponent],
   template: `
     <app-page-header />
     @if (service.context() === scope && service.canRead() && subscription(); as current) {
@@ -38,6 +40,74 @@ import { couponPattern, paymentCodePattern, OrderOffer, PlanOrder, SubscriptionS
           }
         </mat-card-content>
       </mat-card>
+    }
+    @if (service.context() === scope && service.canRead() && subscription(); as current) {
+      @if (current.status === 'Active') {
+        <mat-card class="mb-25 border-radius">
+          <mat-card-header><mat-card-title>امکانات پلن</mat-card-title></mat-card-header>
+          <mat-card-content>
+            <p>ماژول‌های مشمول اشتراک</p>
+            <ul>
+              @for (module of current.moduleCodes; track module) {
+                <li class="text-break"><bdi>{{ module }}</bdi></li>
+              }
+            </ul>
+            @if (current.features.length) {
+              <div class="row">
+                @for (feature of current.features; track feature.code) {
+                  <div class="col-md-6 col-lg-4 mb-15">
+                    <div class="text-break"><bdi>{{ feature.code }}</bdi></div>
+                    @if (feature.enabled !== null) {
+                      <strong>{{ feature.enabled ? 'فعال در پلن' : 'غیرفعال در پلن' }}</strong>
+                    } @else {
+                      <span>حالت‌های مجاز: <bdi>{{ feature.modes.join('، ') }}</bdi></span>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </mat-card-content>
+        </mat-card>
+
+        <mat-card class="mb-25 border-radius">
+          <mat-card-header><mat-card-title>سهمیه‌ها و مصرف</mat-card-title></mat-card-header>
+          <mat-card-content>
+            @if (usage(); as projection) {
+              @if (!projection.items.length) {
+                <p>برای این پلن سهمیه عددی تعریف نشده است.</p>
+              } @else {
+                <div class="row">
+                  @for (item of projection.items; track item.code) {
+                    <div class="col-md-6 col-lg-4">
+                      <mat-card class="mb-25 border-radius">
+                        <mat-card-header><mat-card-title class="text-break"><bdi>{{ item.code }}</bdi></mat-card-title></mat-card-header>
+                        <mat-card-content>
+                          <p>{{ item.kind === 'CountLimit' ? 'سقف تعداد' : 'سهمیه دوره‌ای' }}</p>
+                          <p>سقف: {{ item.state === 'InvalidAllowance' ? 'نامشخص' : item.isUnlimited ? 'نامحدود' : quotaNumber(item.limit) }}</p>
+                          <p>مصرف‌شده: {{ quotaNumber(item.currentUsage) }}</p>
+                          <p>باقی‌مانده: {{ item.isUnlimited && item.state === 'Measured' ? 'نامحدود' : quotaNumber(item.remaining) }}</p>
+                          @if (quotaPercent(item); as percent) {
+                            <mat-progress-bar mode="determinate" [value]="percent.value"
+                              [attr.aria-label]="'نسبت مصرف ' + item.code" />
+                            <p>{{ percent.label }} از سقف</p>
+                          }
+                          @if (item.overLimit) { <p role="alert">مصرف از سقف پلن بیشتر است.</p> }
+                          @if (item.state !== 'Measured') { <p role="status">{{ quotaState(item) }}</p> }
+                          @if (item.periodStartUtc && item.periodEndUtc) {
+                            <p>دوره: {{ date(item.periodStartUtc) }} تا {{ date(item.periodEndUtc) }}</p>
+                          }
+                        </mat-card-content>
+                      </mat-card>
+                    </div>
+                  }
+                </div>
+              }
+            } @else {
+              <p role="status">اطلاعات مصرف قابل تأیید نیست. برای دریافت وضعیت جدید، به‌روزرسانی کنید.</p>
+            }
+          </mat-card-content>
+        </mat-card>
+      }
     }
     <mat-card class="mb-25 border-radius">
       <mat-card-header><mat-card-title>سفارش‌های اشتراک</mat-card-title></mat-card-header>
@@ -109,6 +179,7 @@ export class WorkspaceSubscriptionComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   protected scope: string | null = null;
   readonly subscription = signal<SubscriptionSnapshot | null>(null);
+  readonly usage = signal<UsageProjection | null>(null);
   readonly orders = signal<PlanOrder[]>([]);
   readonly offers = signal<OrderOffer[]>([]);
   readonly loading = signal(false);
@@ -133,9 +204,9 @@ export class WorkspaceSubscriptionComponent implements OnInit {
     this.destroyRef.onDestroy(() => this.clearCodes());
     effect(() => {
       const current = this.service.context();
-      if (this.scope && current !== this.scope) {
+      if (this.scope && (current !== this.scope || !this.service.canRead())) {
         this.clearCodes();
-        this.orders.set([]); this.offers.set([]); this.subscription.set(null); this.blocked.set(true);
+        this.orders.set([]); this.offers.set([]); this.subscription.set(null); this.usage.set(null); this.blocked.set(true);
         this.notice.set(''); this.error.set('فضای کاری تغییر کرده است. اطلاعات را به‌روزرسانی کنید.');
       }
     });
@@ -160,6 +231,26 @@ export class WorkspaceSubscriptionComponent implements OnInit {
   remainingDays(end: string): string {
     // Display estimate only: checkout authorization is based on server status.
     return new Intl.NumberFormat('fa-IR').format(Math.max(0, Math.ceil((Date.parse(end) - Date.now()) / 86400000)));
+  }
+  quotaNumber(value: string | null): string {
+    return value === null ? 'نامشخص' : new Intl.NumberFormat('fa-IR').format(BigInt(value));
+  }
+  quotaPercent(item: CapabilityUsage): { value: number; label: string } | null {
+    if (item.state !== 'Measured' || item.isUnlimited || item.limit === null ||
+        item.currentUsage === null || item.limit === '0') return null;
+    const percent = BigInt(item.currentUsage) * 100n / BigInt(item.limit);
+    return { value: Number(percent > 100n ? 100n : percent),
+      label: new Intl.NumberFormat('fa-IR').format(percent) + '٪' };
+  }
+  quotaState(item: CapabilityUsage): string {
+    return ({
+      Measured: 'اندازه‌گیری‌شده',
+      DomainCountUnavailable: 'شمارش واقعی هنوز در دسترس نیست.',
+      InvalidAllowance: 'تعریف سهمیه نامعتبر است.',
+      PeriodNotConfigured: 'دوره سهمیه تعریف نشده است.',
+      PeriodUnavailable: 'دوره سهمیه در دسترس نیست.',
+      PeriodConflict: 'مصرف ثبت‌شده با دوره فعلی منطبق نیست.',
+    })[item.state];
   }
   planTitle(version: string): string { return this.offers().find(x => x.versionId === version)?.title ?? version; }
   date(value: string): string {
@@ -191,18 +282,26 @@ export class WorkspaceSubscriptionComponent implements OnInit {
   load(): void {
     if (this.loading() || this.busy()) return;
     this.clearCodes();
-    this.orders.set([]); this.offers.set([]); this.subscription.set(null); this.error.set('');
+    this.orders.set([]); this.offers.set([]); this.subscription.set(null); this.usage.set(null); this.error.set('');
     const scope = this.scope = this.service.context();
     if (!scope || !this.service.canRead()) { this.error.set('دسترسی به سفارش‌ها تأیید نشد.'); return; }
     this.loading.set(true);
     forkJoin({ orders: this.service.orders(scope), offers: this.service.offers(scope),
-      subscription: this.service.currentSubscription(scope) })
+      license: this.service.currentSubscription(scope).pipe(switchMap(current =>
+        current.status === 'Active'
+          ? this.service.usage(scope).pipe(
+              map(projection => ({ current, usage: usageForSubscription(current, projection) })),
+              catchError(err => err.status === 401 || err.status === 403 ? throwError(() => err) :
+                of({ current, usage: null })))
+          : of({ current, usage: null }))) })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false)))
       .subscribe({
         next: result => {
-          if (this.service.context() !== scope) { this.error.set('فضای کاری تغییر کرده است.'); return; }
+          if (this.service.context() !== scope || !this.service.canRead()) {
+            this.error.set('دسترسی فضای کاری تغییر کرده است.'); return;
+          }
           this.orders.set(result.orders); this.offers.set(result.offers);
-          this.subscription.set(result.subscription); this.blocked.set(false);
+          this.subscription.set(result.license.current); this.usage.set(result.license.usage); this.blocked.set(false);
         },
         error: err => this.error.set(err.status === 401 || err.status === 403 ?
           'دسترسی به سفارش‌ها تأیید نشد.' : 'دریافت سفارش‌ها یا پلن‌ها ناموفق بود. دوباره به‌روزرسانی کنید.'),
