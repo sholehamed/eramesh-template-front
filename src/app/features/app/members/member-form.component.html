@@ -7,6 +7,7 @@
 @if (!completed() && !blocked() && (service.allows('CREATE', caps()) || busy())) {
   <mat-card class="mb-25 border-radius"><mat-card-content>
     <p>عضو به‌صورت غیرفعال ایجاد می‌شود؛ برای ورود، دعوت ایمیلی یا رمز موقت لازم است.</p>
+    <p>اگر کسب‌وکار فقط یک شعبه اصلی داشته باشد و مجوز تخصیص برقرار باشد، عضو به همان شعبه تخصیص داده می‌شود. در کسب‌وکار چندشعبه‌ای، تخصیص از صفحه اعضای شعبه انجام می‌شود.</p>
     <form [formGroup]="form" (ngSubmit)="submit()">
       <app-custom-input controlName="userName" label="نام کاربری (انگلیسی)" [validationErrors]="errors" />
       <app-custom-input controlName="firstName" label="نام" [validationErrors]="errors" />
