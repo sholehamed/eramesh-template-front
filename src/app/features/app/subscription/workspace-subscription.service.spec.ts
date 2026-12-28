@@ -49,6 +49,37 @@ describe('WorkspaceSubscriptionService', () => {
     expect(csrf).toBe(1);
     req.flush({ ok: true, code: 'created_pending', order, subscriptionId: null });
   });
+  it('sends an optional coupon without price, accepts a settled zero-total receipt', () => {
+    const key = 'synthetic-request-0002', coupon = 'A'.repeat(24);
+    const settled = { ...order, status: 'Settled', netAmount: 0, discountAmount: 12000,
+      settlementKind: 'ZeroTotalCoupon', settledAtUtc: '2026-12-28T00:00:00Z' };
+    service.create(offer, service.context()!, key, coupon).subscribe(row => expect(row).toEqual(settled));
+    const req = http.expectOne(url);
+    expect(req.request.body).toEqual({ planVersionId: versionId, billingCycle: 'monthly', idempotencyKey: key, couponCode: coupon });
+    req.flush({ ok: true, code: 'zero_total_settled_and_activated', order: settled, subscriptionId: versionId });
+  });
+  it('redeems only against the existing pending order with code-only body and fresh CSRF', () => {
+    const code = 'PAY-' + 'A'.repeat(32);
+    const settled = { ...order, status: 'Settled', settlementKind: 'PaymentCode', settledAtUtc: '2026-12-28T00:00:00Z' };
+    service.redeemPaymentCode(order, service.context()!, code).subscribe(row => expect(row).toEqual(settled));
+    const req = http.expectOne(url + '/' + order.id + '/redeem-payment-code');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ code });
+    expect(csrf).toBe(1);
+    req.flush({ ok: true, code: 'payment_code_settled_and_activated', order: settled, subscriptionId: versionId });
+  });
+  it('rejects mismatched redemption and code types, and blocks revoked permissions', () => {
+    const code = 'PAY-' + 'A'.repeat(32), path = url + '/' + order.id + '/redeem-payment-code';
+    service.redeemPaymentCode(order, service.context()!, 'A'.repeat(24)).subscribe({ error: err => expect(err.status).toBe(502) });
+    service.create(offer, service.context()!, 'synthetic-request-0003', code).subscribe({ error: err => expect(err.status).toBe(502) });
+    http.expectNone(path); http.expectNone(url);
+    service.redeemPaymentCode(order, service.context()!, code).subscribe({ error: err => expect(err.status).toBe(502) });
+    http.expectOne(path).flush({ ok: true, subscriptionId: versionId, order: { ...order, id: versionId,
+      status: 'Settled', settlementKind: 'PaymentCode', settledAtUtc: '2026-12-28T00:00:00Z' } });
+    afterRefresh = false;
+    service.redeemPaymentCode(order, service.context()!, code).subscribe({ error: err => expect(err.status).toBe(403) });
+    http.expectNone(path);
+  });
   it('rejects foreign results and stale actor responses', () => {
     let code = 0;
     service.orders(service.context()!).subscribe({ error: err => code = err.status });

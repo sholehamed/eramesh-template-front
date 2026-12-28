@@ -20,6 +20,8 @@ const guid = (v: unknown): v is string => typeof v === 'string' &&
   v !== '00000000-0000-0000-0000-000000000000';
 const denied = () => new HttpErrorResponse({ status: 403 });
 const invalid = () => new HttpErrorResponse({ status: 502 });
+export const couponPattern = /^[0-9A-Fa-f]{24}$/;
+export const paymentCodePattern = /^PAY-[0-9A-F]{32}$/i;
 const money = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
 
 @Injectable({ providedIn: 'root' })
@@ -72,12 +74,14 @@ export class WorkspaceSubscriptionService {
       return rows;
     }));
   }
-  create(offer: OrderOffer, expected: string, key: string): Observable<PlanOrder> {
+  create(offer: OrderOffer, expected: string, key: string, couponCode?: string): Observable<PlanOrder> {
     const tenant = this.workspace.session()?.context.tenantId;
     if (!tenant || this.context() !== expected || !this.canOrder()) return throwError(denied);
     if (!guid(offer.versionId) || !['monthly','yearly'].includes(offer.cycle) ||
         !/^[a-zA-Z0-9_-]{16,100}$/.test(key)) return throwError(invalid);
-    const body = { planVersionId: offer.versionId, billingCycle: offer.cycle, idempotencyKey: key };
+    if (couponCode !== undefined && !couponPattern.test(couponCode)) return throwError(invalid);
+    const body = { planVersionId: offer.versionId, billingCycle: offer.cycle, idempotencyKey: key,
+      ...(couponCode === undefined ? {} : { couponCode }) };
     return this.workspace.load().pipe(
       switchMap(() => this.context() === expected && this.canOrder() ? this.bff.csrf() : throwError(denied)),
       switchMap(() => this.context() === expected && this.canOrder() ?
@@ -88,6 +92,28 @@ export class WorkspaceSubscriptionService {
         if (result?.ok !== true || !row || !this.validate(row, tenant) ||
             row.planVersionId.toLowerCase() !== offer.versionId.toLowerCase() || row.billingCycle !== offer.cycle)
           throw invalid();
+        return row;
+      }),
+    );
+  }
+  redeemPaymentCode(order: PlanOrder, expected: string, code: string): Observable<PlanOrder> {
+    const tenant = this.workspace.session()?.context.tenantId;
+    if (!tenant || this.context() !== expected || !this.canOrder()) return throwError(denied);
+    if (!this.validate(order, tenant) || order.status !== 'Pending' || order.netAmount <= 0 ||
+        !paymentCodePattern.test(code)) return throwError(invalid);
+    return this.workspace.load().pipe(
+      switchMap(() => this.context() === expected && this.canOrder() ? this.bff.csrf() : throwError(denied)),
+      switchMap(() => this.context() === expected && this.canOrder() ?
+        this.http.post<OrderResult>(this.url + '/' + order.id + '/redeem-payment-code', { code }) : throwError(denied)),
+      map(result => {
+        if (this.context() !== expected || !this.canOrder()) throw denied();
+        const row = result?.order;
+        if (result?.ok !== true || !guid(result.subscriptionId) || !row || !this.validate(row, tenant) ||
+            row.id.toLowerCase() !== order.id.toLowerCase() ||
+            row.planVersionId.toLowerCase() !== order.planVersionId.toLowerCase() ||
+            row.billingCycle !== order.billingCycle || row.grossAmount !== order.grossAmount ||
+            row.discountAmount !== order.discountAmount || row.netAmount !== order.netAmount ||
+            row.status !== 'Settled' || row.settlementKind !== 'PaymentCode') throw invalid();
         return row;
       }),
     );
