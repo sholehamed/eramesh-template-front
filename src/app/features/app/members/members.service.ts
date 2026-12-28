@@ -6,8 +6,15 @@ import { BffBrowserSessionService } from '../../../shared/services/bff-browser-s
 import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
 
 export interface MemberWrite { userName: string; email: string | null; firstName: string; lastName: string; }
-export interface MemberRow { id: string; userName: string; email: string | null; firstName: string | null; lastName: string | null; isActive: boolean; canUpdate?: boolean; }
+export type MemberLifecycleStatus = 'active' | 'pending_activation' | 'inactive_previously_activated' | 'inactive_unknown';
+export interface MemberRow { id: string; userName: string; email: string | null; firstName: string | null; lastName: string | null; isActive: boolean; lifecycleStatus?: MemberLifecycleStatus; canUpdate?: boolean; }
 export interface MemberProfile { id: string; userName: string; firstName: string | null; lastName: string | null; version: string; }
+export function memberLifecycleLabel(row: MemberRow): string {
+  if (row.isActive === true && row.lifecycleStatus === 'active') return 'فعال';
+  if (row.isActive === false && row.lifecycleStatus === 'pending_activation') return 'در انتظار فعال‌سازی';
+  if (row.isActive === false && row.lifecycleStatus === 'inactive_previously_activated') return 'غیرفعال (سابقه فعال‌سازی)';
+  return row.isActive === true ? 'فعال' : 'غیرفعال (وضعیت نامشخص)';
+}
 export interface MemberPage { items: MemberRow[]; page: number; hasNext: boolean; totalCount: number; }
 export interface MemberCapabilities { canViewMembers: boolean; canCreateMembers: boolean; canUpdateMembers?: boolean; canInviteMembers: boolean; canIssueTemporaryPassword: boolean; canViewRoles: boolean; canAssignMemberRoles: boolean; canViewGroups: boolean; canViewMemberEffectivePermissions: boolean; canViewMemberAudit?: boolean; }
 export interface InviteReceipt { expiresAtUtc: string; status: string; }
@@ -124,7 +131,7 @@ export class MembersService {
   }
   canTarget(row: MemberRow): boolean {
     const session = this.workspace.session();
-    return !!session && validId(row.id) && row.id.toLowerCase() !== session.user.id.toLowerCase() && row.isActive === false;
+    return !!session && validId(row.id) && row.id.toLowerCase() !== session.user.id.toLowerCase() && row.isActive === false && row.lifecycleStatus === 'pending_activation';
   }
   private mutate<T>(action: Action, send: () => Observable<T>, id?: string, additional?: Action): Observable<T> {
     const previous = this.workspace.session();

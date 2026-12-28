@@ -5,7 +5,7 @@ import { of } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { BffBrowserSessionService } from '../../../shared/services/bff-browser-session.service';
 import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
-import { EffectivePermissionReport, MemberRoleMatrix, MembersService, MemberWrite } from './members.service';
+import { EffectivePermissionReport, MemberRoleMatrix, MembersService, MemberWrite, memberLifecycleLabel } from './members.service';
 
 describe('MembersService', () => {
   const base = environment.apiUrl + '/tenant/workspace';
@@ -217,5 +217,16 @@ describe('MembersService', () => {
     expect(status).toBe(403);
     http.expectNone(() => true);
     expect(csrf).toBe(0);
+  });
+  it('only offers initial onboarding for confirmed pending local targets', () => {
+    const row = { id, userName: 'staff', email: null, firstName: 'A', lastName: 'B', isActive: false };
+    expect(service.canTarget(row)).toBe(false);
+    expect(service.canTarget({ ...row, lifecycleStatus: 'inactive_unknown' })).toBe(false);
+    expect(service.canTarget({ ...row, lifecycleStatus: 'inactive_previously_activated' })).toBe(false);
+    expect(service.canTarget({ ...row, lifecycleStatus: 'pending_activation' })).toBe(true);
+    expect(service.canTarget({ ...row, id: actor, lifecycleStatus: 'pending_activation' })).toBe(false);
+    expect(service.canTarget({ ...row, isActive: true, lifecycleStatus: 'pending_activation' })).toBe(false);
+    expect(memberLifecycleLabel({ ...row, lifecycleStatus: 'pending_activation' })).toBe('در انتظار فعال‌سازی');
+    expect(memberLifecycleLabel({ ...row, lifecycleStatus: 'inactive_previously_activated' })).toBe('غیرفعال (سابقه فعال‌سازی)');
   });
 });
