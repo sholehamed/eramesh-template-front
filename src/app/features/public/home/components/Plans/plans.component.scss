@@ -194,6 +194,7 @@
 
         display: flex;
         align-items: baseline;
+        flex-wrap: wrap;
         justify-content: center;
         gap: 6px;
 
@@ -202,7 +203,8 @@
         line-height: 1;
 
         strong {
-          font-size: 34px;
+          font-size: clamp(20px, 2vw, 30px);
+          overflow-wrap: anywhere;
           font-weight: 700;
           letter-spacing: -0.8px;
         }
