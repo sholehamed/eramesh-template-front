@@ -55,9 +55,9 @@ describe('System plan catalog', () => {
     let canPublish: boolean | undefined;
     service.review('draft-id').subscribe(result => canPublish = result.preview.canPublish);
     http.expectOne('/api/system/UiAccess/me').flush(decision(true));
-    http.expectOne({ method: 'GET', url: root + '/drafts/draft-id' }).flush({ id: 'draft-id', versionNumber: 1 });
+    http.expectOne({ method: 'GET', url: root + '/drafts/draft-id' }).flush({ id: 'draft-id', versionNumber: 1, fingerprint: 'a'.repeat(64) });
     http.expectOne({ method: 'GET', url: root + '/drafts/draft-id/preview' }).flush({
-      versionId: 'draft-id', versionNumber: 1, canPublish: false, issues: ['no_commercial_module'],
+      versionId: 'draft-id', versionNumber: 1, fingerprint: 'a'.repeat(64), canPublish: false, issues: ['no_commercial_module'],
     });
     expect(canPublish).toBe(false);
   });
@@ -115,6 +115,44 @@ describe('System plan catalog', () => {
     service.save('draft-id', input, 'a'.repeat(64)).subscribe({ error: () => failed = true });
     http.expectOne('/api/system/UiAccess/me').flush(decision(true));
     http.expectNone(req => req.method === 'PUT');
+    expect(failed).toBe(true);
+  });
+  it('rejects a review whose content and server preview fingerprints differ', () => {
+    let failed = false;
+    service.review('draft-id').subscribe({ error: () => failed = true });
+    http.expectOne('/api/system/UiAccess/me').flush(decision(true));
+    http.expectOne(root + '/drafts/draft-id').flush({ id: 'draft-id', versionNumber: 1, fingerprint: 'a'.repeat(64) });
+    http.expectOne(root + '/drafts/draft-id/preview').flush({ versionId: 'draft-id', versionNumber: 1, fingerprint: 'b'.repeat(64) });
+    expect(failed).toBe(true);
+  });
+
+  it('publishes the exact reviewed fingerprint only with fresh publish ACTION', () => {
+    let success = false;
+    service.publish('draft-id', 'a'.repeat(64)).subscribe(() => success = true);
+    http.expectOne('/api/system/UiAccess/me').flush({ schemaVersion: 2, entries: [
+      ...decision(true).entries, { key: 'system.plan-catalog.action.publish', allowed: true, type: 'ACTION' },
+    ] });
+    const post = http.expectOne({ method: 'POST', url: root + '/drafts/draft-id/publish' });
+    expect(post.request.body).toEqual({ fingerprint: 'a'.repeat(64) });
+    post.flush({ ok: true, code: 'published', id: 'draft-id' });
+    expect(success).toBe(true);
+  });
+
+  it('creates a revision with fresh revision ACTION', () => {
+    let success = false;
+    service.revise('plan-id').subscribe(() => success = true);
+    http.expectOne('/api/system/UiAccess/me').flush({ schemaVersion: 2, entries: [
+      ...decision(true).entries, { key: 'system.plan-catalog.action.new-revision', allowed: true, type: 'ACTION' },
+    ] });
+    http.expectOne({ method: 'POST', url: root + '/plan-id/drafts' }).flush({ ok: true, code: 'revision_created', id: 'new-draft' });
+    expect(success).toBe(true);
+  });
+
+  it('does not publish without a fresh ACTION decision', () => {
+    let failed = false;
+    service.publish('draft-id', 'a'.repeat(64)).subscribe({ error: () => failed = true });
+    http.expectOne('/api/system/UiAccess/me').flush(decision(true));
+    http.expectNone(req => req.method === 'POST');
     expect(failed).toBe(true);
   });
 });

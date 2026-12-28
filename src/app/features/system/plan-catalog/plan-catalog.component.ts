@@ -3,8 +3,11 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatDialog } from '@angular/material/dialog';
+import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
+import { Observable } from 'rxjs';
 import { GridColumn, GridComponent, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
-import { CommercialModule, DraftDetails, DraftPreview, PlanCatalogService } from './plan-catalog.service';
+import { CatalogOperation, CommercialModule, DraftDetails, DraftPreview, PlanCatalogService, PlanRow } from './plan-catalog.service';
 
 @Component({
   selector: 'app-plan-catalog',
@@ -14,12 +17,14 @@ import { CommercialModule, DraftDetails, DraftPreview, PlanCatalogService } from
     <div class="d-flex align-items-center justify-content-between mb-3">
       <p class="mb-0">کاتالوگ مرکزی پلن‌ها و سفارش‌های در انتظار پرداخت</p>
       <div class="d-flex gap-2">
-        @if (canCreate() && !loading() && !error()) {
+        @if (canCreate() && !loading() && !error() && !mutating()) {
           <button mat-flat-button routerLink="/system/plan-catalog/create">پلن جدید</button>
         }
-        <button mat-stroked-button [disabled]="loading() || reviewing()" (click)="load()">بروزرسانی</button>
+        <button mat-stroked-button [disabled]="loading() || reviewing() || mutating()" (click)="load()">بروزرسانی</button>
       </div>
     </div>
+    @if (notice()) { <p role="status">{{ notice() }}</p> }
+    @if (mutating()) { <p role="status">در حال انجام عملیات...</p> }
     @if (loading()) {
       <p role="status">در حال دریافت اطلاعات...</p>
     } @else if (error()) {
@@ -30,10 +35,12 @@ import { CommercialModule, DraftDetails, DraftPreview, PlanCatalogService } from
         [enableAddButton]="false" [enableActions]="true">
         <ng-template #actionTemplate let-row>
           @if (row.draftVersionId) {
-            <button mat-button [disabled]="reviewing()" (click)="review(row.draftVersionId)">مشاهده پیش‌نویس</button>
+            <button mat-button [disabled]="reviewing() || mutating()" (click)="review(row.draftVersionId)">مشاهده پیش‌نویس</button>
             @if (canEdit()) {
-              <button mat-button [routerLink]="['/system/plan-catalog', row.draftVersionId, 'edit']">ویرایش</button>
+              <button mat-button [disabled]="mutating() || reviewing()" [routerLink]="['/system/plan-catalog', row.draftVersionId, 'edit']">ویرایش</button>
             }
+          } @else if (canRevise() && row.isActive && (row.latestVersionStatus === 'Published' || row.latestVersionStatus === 'Retired')) {
+            <button mat-button [disabled]="reviewing() || mutating()" (click)="revise(row)">نسخه جدید</button>
           }
         </ng-template>
       </app-grid>
@@ -43,27 +50,40 @@ import { CommercialModule, DraftDetails, DraftPreview, PlanCatalogService } from
         <mat-card class="mb-3 p-3">
           <div class="d-flex justify-content-between align-items-center">
             <h5>{{ detail.draft.content.displayTitle }} — نسخه {{ detail.draft.versionNumber }}</h5>
-            <button mat-button (click)="selected.set(null)">بستن</button>
+            <button mat-button [disabled]="mutating()" (click)="selected.set(null)">بستن</button>
           </div>
           <p>{{ detail.draft.content.displaySubtitle }}</p>
+          <p>کد پلن: {{ detail.draft.planCode }} | ترتیب نمایش: {{ detail.draft.content.displayOrder }}
+             | پلن پیشنهادی: {{ detail.draft.content.isRecommended ? 'بله' : 'خیر' }}</p>
+          @if (detail.draft.content.badgeText) { <p>نشان: {{ detail.draft.content.badgeText }}</p> }
+          @if (detail.draft.parentPlanVersionId) { <p>نسخه والد: {{ detail.draft.parentPlanVersionId }}</p> }
           <p>وضعیت بررسی سرور: {{ detail.preview.canPublish ? 'آماده انتشار' : 'دارای موارد نیازمند اصلاح' }}</p>
           @if (detail.preview.issues.length) {
             <ul>@for (issue of detail.preview.issues; track $index) { <li>{{ issue }}</li> }</ul>
           }
+          <h6>ماژول‌های مستقیم</h6>
+          <p>{{ detail.draft.content.moduleCodes?.join('، ') || 'بدون ماژول مستقیم' }}</p>
           <h6>ماژول‌های مؤثر</h6>
           <p>{{ detail.preview.effectiveModuleCodes.join('، ') || 'بدون ماژول مؤثر' }}</p>
           <h6>قیمت‌ها</h6>
           <ul>@for (price of detail.draft.content.prices ?? []; track $index) {
-            <li>{{ cycle(price.billingCycle) }}: {{ money(price.amount, price.currency) }}</li>
+            <li>{{ cycle(price.billingCycle) }}: {{ money(price.amount, price.currency) }}
+              — {{ price.isActive === true ? 'فعال' : price.isActive === false ? 'غیرفعال' : 'وضعیت نامشخص' }}
+              @if (price.saleStartsAtUtc) { | شروع: {{ localDate(price.saleStartsAtUtc) }} }
+              @if (price.saleEndsAtUtc) { | پایان: {{ localDate(price.saleEndsAtUtc) }} }
+            </li>
           } @empty { <li>قیمتی تعریف نشده است.</li> }</ul>
-          <h6>قابلیت‌ها</h6>
+          <h6>قابلیت‌های مستقیم این نسخه</h6>
           <ul>@for (cap of detail.draft.content.capabilities ?? []; track $index) {
             <li>{{ cap.code }}: {{ cap.isUnlimited ? 'نامحدود' : (cap.booleanValue != null ? (cap.booleanValue ? 'فعال' : 'غیرفعال') : cap.integerValue ?? cap.modes?.join('، ') ?? '—') }}</li>
           } @empty { <li>قابلیتی تعریف نشده است.</li> }</ul>
           <h6>موارد نمایشی</h6>
           <ul>@for (item of detail.draft.content.displayItems ?? []; track $index) {
-            <li>{{ item.title }} — {{ item.description }}</li>
+            <li>{{ item.title }} — {{ item.description }} ({{ item.kind }} {{ item.code || '' }}، ترتیب {{ item.sortOrder }}{{ item.isHighlighted ? '، برجسته' : '' }})</li>
           } @empty { <li>مورد نمایشی تعریف نشده است.</li> }</ul>
+          @if (detail.canPublish && detail.preview.canPublish === true) {
+            <button mat-flat-button [disabled]="mutating() || reviewing()" (click)="publish()">انتشار نسخه بررسی‌شده</button>
+          }
         </mat-card>
       }
       <mat-card class="mb-3 p-3">
@@ -81,6 +101,10 @@ import { CommercialModule, DraftDetails, DraftPreview, PlanCatalogService } from
 export class PlanCatalogComponent {
   private readonly service = inject(PlanCatalogService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
+  readonly canRevise = signal(false);
+  readonly mutating = signal(false);
+  readonly notice = signal('');
   readonly canCreate = signal(false);
   readonly canEdit = signal(false);
   readonly loading = signal(false);
@@ -89,7 +113,7 @@ export class PlanCatalogComponent {
   readonly plans = signal<PagedList | null>(null);
   readonly orders = signal<PagedList | null>(null);
   readonly modules = signal<CommercialModule[]>([]);
-  readonly selected = signal<{ draft: DraftDetails; preview: DraftPreview } | null>(null);
+  readonly selected = signal<{ draft: DraftDetails; preview: DraftPreview; canPublish: boolean } | null>(null);
   readonly planColumns: GridColumn[] = [
     { key: 'name', label: 'نام پلن' }, { key: 'code', label: 'کد' }, { key: 'activeLabel', label: 'وضعیت' },
     { key: 'latestVersionNumber', label: 'آخرین نسخه' }, { key: 'statusLabel', label: 'وضعیت نسخه' },
@@ -104,8 +128,8 @@ export class PlanCatalogComponent {
   constructor() { this.load(); }
 
   load() {
-    if (this.loading() || this.reviewing()) return;
-    this.loading.set(true); this.error.set(''); this.canCreate.set(false); this.canEdit.set(false);
+    if (this.loading() || this.reviewing() || this.mutating()) return;
+    this.loading.set(true); this.error.set(''); this.canCreate.set(false); this.canEdit.set(false); this.canRevise.set(false);
     this.plans.set(null); this.orders.set(null); this.modules.set([]); this.selected.set(null);
     this.service.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
@@ -115,7 +139,7 @@ export class PlanCatalogComponent {
             plan.latestVersionStatus === 'Published' ? 'منتشرشده' : plan.latestVersionStatus === 'Retired' ? 'بازنشسته' : plan.latestVersionStatus ?? '—',
         }))));
         this.modules.set(result.modules);
-        this.canCreate.set(result.canCreate); this.canEdit.set(result.canEdit);
+        this.canCreate.set(result.canCreate); this.canEdit.set(result.canEdit); this.canRevise.set(result.canRevise);
         this.orders.set(this.page(result.orders.map(order => ({ ...order,
           cycleLabel: this.cycle(order.billingCycle), grossLabel: this.money(order.grossAmount, order.currency),
           discountLabel: this.money(order.discountAmount, order.currency), netLabel: this.money(order.netAmount, order.currency),
@@ -128,19 +152,55 @@ export class PlanCatalogComponent {
   }
 
   review(versionId: string) {
-    if (this.loading() || this.reviewing()) return;
+    if (this.loading() || this.reviewing() || this.mutating()) return;
     this.selected.set(null); this.reviewing.set(true);
     this.service.review(versionId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => { this.selected.set(result); this.reviewing.set(false); },
       error: () => {
         this.reviewing.set(false);
-        this.canCreate.set(false); this.canEdit.set(false);
+        this.canCreate.set(false); this.canEdit.set(false); this.canRevise.set(false);
         this.plans.set(null); this.orders.set(null); this.modules.set([]);
         this.error.set('بررسی پیش‌نویس ناموفق بود. برای دریافت مجدد اطلاعات بروزرسانی کنید.');
       },
     });
   }
 
+  revise(plan: PlanRow) {
+    if (!this.canRevise() || !plan.isActive || plan.draftVersionId ||
+        !['Published', 'Retired'].includes(plan.latestVersionStatus ?? '')) return;
+    this.confirmMutation('ایجاد نسخه جدید', 'نسخه جدید پیش‌نویس از پلن «' + plan.name +
+      '» ساخته می‌شود. نسخه منتشرشده فعلی تغییری نمی‌کند.', 'ایجاد نسخه',
+      () => this.service.revise(plan.id), 'نسخه جدید ایجاد شد.');
+  }
+
+  publish() {
+    const review = this.selected();
+    if (!review?.canPublish || review.preview.canPublish !== true) return;
+    this.confirmMutation('انتشار پلن', 'نسخه ' + review.draft.versionNumber + ' از پلن «' +
+      review.draft.content.displayTitle + '» منتشر می‌شود و محتوای آن دیگر قابل ویرایش نیست.',
+      'انتشار', () => this.service.publish(review.draft.id, review.preview.fingerprint),
+      'نسخه پلن منتشر شد.');
+  }
+
+  private confirmMutation(title: string, message: string, acceptLabel: string,
+    run: () => Observable<CatalogOperation>, success: string) {
+    if (this.loading() || this.reviewing() || this.mutating()) return;
+    this.mutating.set(true); this.notice.set('');
+    this.dialog.open(ConfirmDialogComponent, { width: '420px', data: { title, message, acceptLabel } })
+      .afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(confirmed => {
+        if (confirmed !== true) { this.mutating.set(false); return; }
+        run().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: () => { this.mutating.set(false); this.notice.set(success); this.load(); },
+          error: () => {
+            this.mutating.set(false); this.selected.set(null);
+            this.canCreate.set(false); this.canEdit.set(false); this.canRevise.set(false);
+            this.plans.set(null); this.orders.set(null); this.modules.set([]);
+            this.error.set('نتیجه عملیات تأیید نشد. برای بررسی وضعیت واقعی، فهرست را بروزرسانی کنید.');
+          },
+        });
+      });
+  }
+  localDate(value: string) { return new Date(value).toLocaleString('fa-IR'); }
   cycle(value: string) { return value === 'monthly' ? 'ماهانه' : value === 'yearly' ? 'سالانه' : value; }
   money(value: number, currency: string) {
     return new Intl.NumberFormat('fa-IR').format(value) + ' ' + (currency === 'IRR' ? 'ریال' : currency);
