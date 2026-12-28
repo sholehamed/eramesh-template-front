@@ -7,6 +7,7 @@ export type BillingCycle = 'monthly' | 'yearly';
 
 export interface CheckoutPlan {
     key: string;
+    versionId?: string;
     title: string;
     subtitle: string;
     monthlyPrice: number | null;
@@ -18,6 +19,7 @@ export interface CheckoutPlan {
 
 interface PublicPlanCard {
     code: string;
+    versionId?: string;
     title: string;
     subtitle: string | null;
     badge: string | null;
@@ -37,7 +39,7 @@ export class PublicPlanCatalogService {
                     const value = card.prices.find(x => x.billingCycle === cycle && x.currency === 'IRR')?.amount;
                     return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
                 };
-                return { key: card.code, title: card.title, subtitle: card.subtitle ?? '',
+                return { key: card.code, versionId: card.versionId, title: card.title, subtitle: card.subtitle ?? '',
                     badge: card.badge, recommended: card.isRecommended === true, monthlyPrice: price('monthly'), yearlyPrice: price('yearly'),
                     features: card.features.map(x => x.title) };
             }).filter(card => card.monthlyPrice !== null || card.yearlyPrice !== null)
