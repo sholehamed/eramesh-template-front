@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { delay, Observable, of } from 'rxjs';
+import { map, Observable } from 'rxjs';
+import { environment } from '../../../../environments/environment';
 
 export type BillingCycle = 'monthly' | 'yearly';
 
@@ -8,10 +9,9 @@ export interface CheckoutPlan {
     key: string;
     title: string;
     subtitle: string;
-    monthlyPrice: number;
-    yearlyPrice: number;
+    monthlyPrice: number | null;
+    yearlyPrice: number | null;
     badge: string | null;
-    branchLimit: number;
     features: string[];
 }
 
@@ -53,39 +53,48 @@ export interface SignupCheckoutPayload {
         address: string;
     } | null;
 
-    metadata: {
-        source: string;
-        locale: string;
-    };
+    acceptTerms: boolean;
+    acceptPrivacy: boolean;
+    captchaToken: string;
+    captchaCode: string;
 }
 
 export interface SignupCheckoutResponse {
-    checkoutId: string;
-    paymentUrl: string;
-    mode: 'mock' | 'gateway';
+    tenantId: string;
+    ownerUserId: string;
+    mainBranchId: string;
+    slug: string;
+    accountUsername: string;
+    planStatus: 'pending_activation';
+}
+interface PublicPlanCard {
+    code: string;
+    title: string;
+    subtitle: string | null;
+    badge: string | null;
+    prices: { billingCycle: string; currency: string; amount: number }[];
+    features: { title: string }[];
 }
 
 @Injectable({ providedIn: 'root' })
 export class SignupCheckoutService {
     private readonly http = inject(HttpClient);
 
-    // Keep true until backend endpoint is ready.
-    private readonly useMock = true;
+    listPlans(): Observable<CheckoutPlan[]> {
+        return this.http.get<PublicPlanCard[]>(environment.apiUrl + '/public/plans').pipe(map(cards =>
+            cards.map(card => {
+                const price = (cycle: BillingCycle): number | null => {
+                    const value = card.prices.find(x => x.billingCycle === cycle && x.currency === 'IRR')?.amount;
+                    return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+                };
+                return { key: card.code, title: card.title, subtitle: card.subtitle ?? '',
+                    badge: card.badge, monthlyPrice: price('monthly'), yearlyPrice: price('yearly'),
+                    features: card.features.map(x => x.title) };
+            }).filter(card => card.monthlyPrice !== null || card.yearlyPrice !== null)
+        ));
+    }
 
     startCheckout(payload: SignupCheckoutPayload): Observable<SignupCheckoutResponse> {
-        if (this.useMock) {
-            return of({
-                checkoutId: crypto.randomUUID(),
-                paymentUrl: '/mock-payment',
-                mode: 'mock' as const
-            }).pipe(delay(850));
-        }
-
-        // Suggested endpoint:
-        // POST /api/public/signup/checkout
-        return this.http.post<SignupCheckoutResponse>(
-            '/api/public/signup/checkout',
-            payload
-        );
+        return this.http.post<SignupCheckoutResponse>(environment.apiUrl + '/public/signup/checkout', payload);
     }
 }

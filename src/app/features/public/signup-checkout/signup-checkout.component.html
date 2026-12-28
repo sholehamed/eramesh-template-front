@@ -59,13 +59,18 @@
                       (click)="setBillingCycle('yearly')"
                     >
                       سالانه
-                      <small>مقرون‌به‌صرفه‌تر</small>
+                      
                     </button>
                   </div>
                 </div>
 
+                @if (catalogLoading()) { <p role="status">در حال دریافت پلن‌ها...</p> }
+                @if (catalogError()) {
+                  <p role="alert">{{ catalogError() }}</p>
+                  <button mat-button type="button" (click)="loadPlans()" [disabled]="catalogLoading()">دریافت مجدد پلن‌ها</button>
+                }
                 <div class="plans-grid">
-                  @for (plan of plans; track plan.key) {
+                  @for (plan of plans(); track plan.key) {
                     <button
                       type="button"
                       class="plan-card"
@@ -99,7 +104,7 @@
                             )
                           }}
                         </strong>
-                        <span>تومان / {{ billingCycle === 'yearly' ? 'سال' : 'ماه' }}</span>
+                        <span>ریال / {{ billingCycle === 'yearly' ? 'سال' : 'ماه' }}</span>
                       </div>
 
                       <ul>
@@ -318,7 +323,7 @@
                   <div class="subsection-title">
                     <span class="material-symbols-outlined">domain</span>
                     <div>
-                      <h3>فضای کاری Shinera</h3>
+                      <h3>فضای کاری {{ product.config().displayName }}</h3>
                       <p>این بخش مستقیماً به Tenant تبدیل می‌شود.</p>
                     </div>
                   </div>
@@ -327,7 +332,7 @@
                     <mat-form-field appearance="outline">
                       <mat-label>آدرس اختصاصی</mat-label>
                       <input matInput dir="ltr" formControlName="slug" placeholder="aida" />
-                      <span matSuffix class="slug-suffix">.shinera.ir</span>
+                      <span matSuffix class="slug-suffix">.{{ product.config().workspaceBaseDomain }}</span>
 
                       @if (
                         form.controls.workspace.controls.slug.touched &&
@@ -400,10 +405,9 @@
                 <div class="section-head simple">
                   <div>
                     <span class="section-kicker">تأیید نهایی</span>
-                    <h2>قبل از پرداخت، سفارش را مرور کن</h2>
+                    <h2>اطلاعات ثبت‌نام را مرور کن</h2>
                     <p>
-                      ایجاد Tenant، کاربر مالک، BusinessProfile، شعبه و Subscription باید بعد از
-                      تأیید قطعی پرداخت در Backend انجام شود.
+                      فضای کاری، حساب مالک و شعبه اصلی ایجاد می‌شوند. اشتراک تا تأیید پرداخت فعال نخواهد شد.
                     </p>
                   </div>
                 </div>
@@ -415,12 +419,12 @@
                     </div>
                     <div>
                       <span>پلن</span>
-                      <strong>{{ selectedPlan.title }}</strong>
+                      <strong>{{ selectedPlan?.title }}</strong>
                       <small>
                         {{ billingCycle === 'yearly' ? 'پرداخت سالانه' : 'پرداخت ماهانه' }}
                       </small>
                     </div>
-                    <button type="button" (click)="currentStep.set(0)">ویرایش</button>
+                    <button type="button" (click)="goToStep(0)">ویرایش</button>
                   </article>
 
                   <article class="review-card">
@@ -435,7 +439,7 @@
                       </strong>
                       <small>{{ form.controls.owner.controls.mobile.value }}</small>
                     </div>
-                    <button type="button" (click)="currentStep.set(1)">ویرایش</button>
+                    <button type="button" (click)="goToStep(1)">ویرایش</button>
                   </article>
 
                   <article class="review-card">
@@ -445,52 +449,55 @@
                     <div>
                       <span>کسب‌وکار</span>
                       <strong>{{ form.controls.business.controls.displayName.value }}</strong>
-                      <small> {{ form.controls.workspace.controls.slug.value }}.shinera.ir </small>
+                      <small> {{ form.controls.workspace.controls.slug.value }}.{{ product.config().workspaceBaseDomain }} </small>
                     </div>
-                    <button type="button" (click)="currentStep.set(2)">ویرایش</button>
+                    <button type="button" (click)="goToStep(2)">ویرایش</button>
                   </article>
                 </div>
 
                 <div class="payment-box">
                   <div class="payment-head">
                     <div>
-                      <span class="section-kicker">مبلغ قابل پرداخت</span>
+                      <span class="section-kicker">قیمت منتشرشده</span>
                       <h3>
                         {{ formatMoney(selectedPrice) }}
-                        <small>تومان</small>
+                        <small>ریال</small>
                       </h3>
                     </div>
 
                     <span class="payment-method">
                       <span class="material-symbols-outlined">credit_card</span>
-                      درگاه پرداخت امن
+                      در انتظار فعال‌سازی
                     </span>
                   </div>
 
                   <div formGroupName="legal" class="legal">
                     <mat-checkbox formControlName="acceptTerms">
-                      قوانین استفاده و شرایط اشتراک Shinera را می‌پذیرم.
+                      قوانین استفاده و شرایط اشتراک {{ product.config().displayName }} را می‌پذیرم.
                     </mat-checkbox>
 
                     <mat-checkbox formControlName="acceptPrivacy">
                       سیاست حریم خصوصی و پردازش اطلاعات را مطالعه کرده‌ام.
                     </mat-checkbox>
+                    @if (!receipt() && !uncertain()) {
+                      <app-captcha formControlName="captchaCode" (tokenChange)="captchaToken.set($event)"></app-captcha>
+                    }
                   </div>
 
                   @if (form.controls.legal.touched && form.controls.legal.invalid) {
-                    <p class="form-error">برای ادامه، تأیید هر دو مورد الزامی است.</p>
+                    <p class="form-error">پذیرش قوانین و ورود کد امنیتی الزامی است.</p>
                   }
 
-                  @if (mockCheckoutId()) {
-                    <div class="mock-success">
+                  @if (product.status() !== 'ready') { <p role="alert" class="form-error">تنظیمات محصول در دسترس نیست؛ ثبت‌نام فعلاً ممکن نیست.</p> }
+                  @if (signupError()) { <p role="alert" class="form-error">{{ signupError() }}</p> }
+                  @if (receipt(); as result) {
+                    <div class="mock-success" role="status">
                       <span class="material-symbols-outlined">check_circle</span>
                       <div>
-                        <strong>Checkout ماک ساخته شد.</strong>
-                        <small>ID: {{ mockCheckoutId() }}</small>
-                        <p>
-                          Payload در Console ثبت شده است. وقتی Backend آماده شد، useMock را false
-                          کن.
-                        </p>
+                        <strong>فضای کاری با موفقیت ایجاد شد.</strong>
+                        <p>{{ result.slug }}.{{ product.config().workspaceBaseDomain }}</p>
+                        <p>نام کاربری: {{ result.accountUsername }}</p>
+                        <p>اشتراک هنوز فعال نشده است.</p>
                       </div>
                     </div>
                   }
@@ -505,7 +512,7 @@
             mat-button
             type="button"
             class="secondary-action"
-            [disabled]="currentStep() === 0 || submitting()"
+            [disabled]="currentStep() === 0 || submitting() || !!receipt() || uncertain()"
             (click)="previous()"
           >
             <span class="material-symbols-outlined">arrow_forward</span>
@@ -518,12 +525,12 @@
               <span class="material-symbols-outlined">arrow_back</span>
             </button>
           } @else {
-            <button mat-flat-button [disabled]="submitting()">
+            <button mat-flat-button [disabled]="submitting() || !!receipt() || uncertain() || !captchaToken() || product.status() !== 'ready'">
               @if (!submitting()) {
                 <span class="material-symbols-outlined" matButtonIcon>lock</span>
               }
               <span>
-                {{ submitting() ? 'در حال ساخت سفارش...' : 'رفتن به پرداخت' }}
+                {{ submitting() ? 'در حال ثبت‌نام...' : 'ایجاد فضای کاری' }}
               </span>
             </button>
           }
@@ -544,12 +551,12 @@
         <div class="selected-plan">
           <div>
             <span>پلن انتخابی</span>
-            <h3>{{ selectedPlan.title }}</h3>
-            <p>{{ selectedPlan.subtitle }}</p>
+            <h3>{{ selectedPlan?.title }}</h3>
+            <p>{{ selectedPlan?.subtitle }}</p>
           </div>
 
-          @if (selectedPlan.badge) {
-            <span class="mini-badge">{{ selectedPlan.badge }}</span>
+          @if (selectedPlan?.badge) {
+            <span class="mini-badge">{{ selectedPlan?.badge }}</span>
           }
         </div>
 
@@ -559,30 +566,23 @@
             <strong>{{ billingCycle === 'yearly' ? 'سالانه' : 'ماهانه' }}</strong>
           </div>
 
-          <div>
-            <span>تعداد شعبه در پلن</span>
-            <strong>تا {{ selectedPlan.branchLimit }} شعبه</strong>
-          </div>
+          
 
-          <div>
-            <span>مالیات</span>
-            <strong>در Backend محاسبه شود</strong>
-          </div>
+          
         </div>
 
         <div class="summary-total">
           <span>مبلغ اشتراک</span>
           <div>
             <strong>{{ formatMoney(selectedPrice) }}</strong>
-            <small>تومان</small>
+            <small>ریال</small>
           </div>
         </div>
 
         <div class="summary-note">
           <span class="material-symbols-outlined">info</span>
           <p>
-            اطلاعات نهایی تنها پس از تأیید پرداخت ساخته می‌شوند. برگشت مرورگر از درگاه به‌تنهایی
-            معیار موفقیت پرداخت نیست.
+            ثبت‌نام به‌تنهایی اشتراک را فعال نمی‌کند؛ قیمت نهایی و پرداخت در مرحله جداگانه بررسی می‌شوند.
           </p>
         </div>
 

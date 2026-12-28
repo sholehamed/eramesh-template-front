@@ -1,0 +1,49 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { SignupCheckoutPayload, SignupCheckoutService } from './signup-checkout.service';
+
+describe('SignupCheckoutService', () => {
+    let service: SignupCheckoutService, http: HttpTestingController;
+    beforeEach(() => {
+        TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+        service = TestBed.inject(SignupCheckoutService);
+        http = TestBed.inject(HttpTestingController);
+    });
+    afterEach(() => http.verify());
+
+    it('uses only published IRR offers without inventing a missing cycle', () => {
+        service.listPlans().subscribe(plans => {
+            expect(plans.length).toBe(1);
+            expect(plans[0].key).toBe('live');
+            expect(plans[0].monthlyPrice).toBe(1200);
+            expect(plans[0].yearlyPrice).toBeNull();
+        });
+        http.expectOne({ method: 'GET', url: '/api/public/plans' }).flush([
+            { code: 'live', title: 'Live', subtitle: null, badge: null, features: [],
+                prices: [{ billingCycle: 'monthly', currency: 'IRR', amount: 1200 },
+                         { billingCycle: 'yearly', currency: 'USD', amount: 1 }] },
+            { code: 'foreign', title: 'Foreign', features: [],
+                prices: [{ billingCycle: 'monthly', currency: 'USD', amount: 1 }] }
+        ]);
+    });
+
+    it('posts the actual provisioning request and does not manufacture success', () => {
+        const payload: SignupCheckoutPayload = {
+            planKey: 'live', billingCycle: 'monthly', promoCode: null,
+            tenant: { name: 'Test', slug: 'test', culture: 'fa-IR', timezone: 'Asia/Tehran', currency: 'IRR' },
+            businessProfile: { displayName: 'Test', activityType: 'other', phone: null, city: 'Test',
+                address: 'Test', postalCode: null, instagram: null },
+            owner: { firstName: 'Test', lastName: 'Owner', mobile: '09120000000', email: 'test@example.test',
+                password: 'synthetic-only' },
+            branch: null, acceptTerms: true, acceptPrivacy: true, captchaToken: 'test-token', captchaCode: 'test'
+        };
+        let success = false;
+        service.startCheckout(payload).subscribe({ next: () => success = true, error: err => expect(err.status).toBe(409) });
+        const request = http.expectOne({ method: 'POST', url: '/api/public/signup/checkout' });
+        expect(request.request.body).toEqual(payload);
+        expect(success).toBe(false);
+        request.flush({ code: 'signup_conflict' }, { status: 409, statusText: 'Conflict' });
+        expect(success).toBe(false);
+    });
+});
