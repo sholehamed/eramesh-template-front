@@ -18,14 +18,15 @@ describe('WorkspaceSubscriptionService', () => {
     settlementKind: null, settlementReference: null };
   const url = environment.apiUrl + '/tenant/workspace/subscription/orders';
   let service: WorkspaceSubscriptionService, http: HttpTestingController;
-  let allowed: boolean, afterRefresh: boolean, actor: string, csrf: number;
+  let allowed: boolean, afterRefresh: boolean, cancelAllowed: boolean, actor: string, csrf: number;
   beforeEach(() => {
-    allowed = afterRefresh = true; actor = 'owner'; csrf = 0;
+    allowed = afterRefresh = cancelAllowed = true; actor = 'owner'; csrf = 0;
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
       { provide: TenantWorkspaceService, useValue: {
         session: () => ({ user: { id: actor }, context: { tenantId: tenant } }),
         allows: (key: string, kind: string, route: string) => allowed && route === '/dashboard/subscription' &&
-          ((key === 'TENANT.SUBSCRIPTION.READ' && kind === 'PAGE') || (key === 'TENANT.SUBSCRIPTION.ORDER' && kind === 'ACTION')),
+          ((key === 'TENANT.SUBSCRIPTION.READ' && kind === 'PAGE') || (key === 'TENANT.SUBSCRIPTION.ORDER' && kind === 'ACTION') ||
+            (key === 'TENANT.SUBSCRIPTION.CANCEL' && kind === 'ACTION' && cancelAllowed)),
         load: () => { allowed = afterRefresh; return of(undefined); },
       } },
       { provide: BffBrowserSessionService, useValue: { csrf: () => { csrf++; return of(undefined); } } },
@@ -143,6 +144,30 @@ describe('WorkspaceSubscriptionService', () => {
     expect(req.request.body).toEqual({ planVersionId: versionId, billingCycle: 'monthly', idempotencyKey: key, couponCode: coupon });
     req.flush({ ok: true, code: 'zero_total_settled_and_activated', order: settled, subscriptionId: versionId });
   });
+  it('cancels the exact unpaid order with fresh ACTION, CSRF and no body authority', () => {
+    const endpoint = url + '/' + order.id + '/cancel';
+    const cancelled = { ...order, status: 'Cancelled' };
+    service.cancel(order, service.context()!).subscribe(row => expect(row).toEqual(cancelled));
+    const req = http.expectOne({ method: 'POST', url: endpoint });
+    expect(req.request.body).toEqual({});
+    expect(csrf).toBe(1);
+    req.flush({ ok: true, code: 'order_cancelled', order: cancelled, subscriptionId: null });
+
+    service.cancel(order, service.context()!).subscribe({ error: err => expect(err.status).toBe(502) });
+    http.expectOne(endpoint).flush({ ok: true, code: 'order_cancelled', order: { ...cancelled, status: 'Pending' }, subscriptionId: null });
+    service.cancel(order, service.context()!).subscribe({ error: err => expect(err.status).toBe(502) });
+    http.expectOne(endpoint).flush({ ok: true, code: 'already_cancelled', order: { ...cancelled, netAmount: 0 }, subscriptionId: null });
+    service.cancel({ ...order, status: 'Settled', settledAtUtc: order.quotedAtUtc, settlementKind: 'ExternalManual' },
+      service.context()!).subscribe({ error: err => expect(err.status).toBe(502) });
+    http.expectNone(endpoint);
+    cancelAllowed = false;
+    service.cancel(order, service.context()!).subscribe({ error: err => expect(err.status).toBe(403) });
+    http.expectNone(endpoint);
+    cancelAllowed = true; afterRefresh = false;
+    service.cancel(order, service.context()!).subscribe({ error: err => expect(err.status).toBe(403) });
+    http.expectNone(endpoint);
+  });
+
   it('redeems only against the existing pending order with code-only body and fresh CSRF', () => {
     const code = 'PAY-' + 'A'.repeat(32);
     const settled = { ...order, status: 'Settled', settlementKind: 'PaymentCode', settledAtUtc: '2026-12-28T00:00:00Z' };
