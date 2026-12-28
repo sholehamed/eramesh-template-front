@@ -4,6 +4,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { BaseFormComponent } from '../../../shared/components/base-form.component';
 import { CustomInputComponent } from '../../../shared/components/form-components';
@@ -13,7 +14,7 @@ import { PersonalProfile, PersonalProfileService } from './personal-profile.serv
 
 @Component({
   selector: 'app-personal-profile',
-  imports: [PageHeaderComponent, ReactiveFormsModule, CustomInputComponent, MatButtonModule, MatCardModule],
+  imports: [PageHeaderComponent, ReactiveFormsModule, CustomInputComponent, MatButtonModule, MatCardModule, RouterLink],
   template: `
     <app-page-header />
     @if (error()) { <p role="alert">{{ error() }}</p> }
@@ -38,6 +39,7 @@ import { PersonalProfile, PersonalProfileService } from './personal-profile.serv
             <p role="status">ویرایش اطلاعات در این نشست در دسترس نیست.</p>
           }
           <button mat-button type="button" [disabled]="busy() || (form.dirty && !blocked())" (click)="load()">به‌روزرسانی</button>
+          <a mat-button routerLink="/dashboard/profile/security" [disabled]="busy()">امنیت حساب</a>
           <button mat-button type="button" [disabled]="busy()" (click)="back()">بازگشت</button>
         </mat-card-content>
       </mat-card>

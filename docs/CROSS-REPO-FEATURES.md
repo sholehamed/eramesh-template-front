@@ -439,3 +439,8 @@ Backend PR #25 exact head `6c054e31c21d82d5df0933608c4a990d91b4c61d`: 8/8 succes
 ### F07.02 — Intrinsic personal profile
 
 - Backend #85 must merge first. Tenant header account control opens lazy /dashboard/profile beneath existing authenticated workspace guard; intrinsic self-service (not a grantable sidebar menu/permission) for ordinary member and Owner. Own username/email are read-only; names use shared BaseFormComponent, input and unsaved guard. Scope bound to current browser session, exact ID/Tenant and concurrency version validation, CSRF, conflict reload, no target IDs or billing information. Session display-name claim may remain stale until authentication renewal; profile data is authoritative. Password changes/email verification/avatar and System self profile remain separate open work. CI pending; no local runtime or live HTTPS testing.
+
+
+### F07.02 — Personal password and browser-session security
+
+- Backend #86 must merge first. Lazy authenticated /dashboard/profile/security from own profile uses shared form controls/unsaved guard, current/new/confirmation, 15–128 characters for new password, no client target ID, CSRF, 204-only success, cleared credentials and fresh login after stamp rotation. Wrong/policy/429/unknown outcome states are explicit; no automatic retry. Also wire existing BFF /auth/logout-all via shared session service and fresh CSRF; confirms browser-ticket revocation only, does not claim native refresh/Identity-provider logout or enumerate devices. Server-side 503 is surfaced if revoker unavailable. Added Persian audit label and login feedback. CI pending; no local runtime/live HTTPS testing.

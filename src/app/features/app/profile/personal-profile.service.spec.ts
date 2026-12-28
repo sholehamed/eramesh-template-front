@@ -37,6 +37,22 @@ describe('PersonalProfileService', () => {
     session = { ...initial };
     http.expectOne(url).flush(profile);
   });
+  it('changes own password with CSRF, code-free 204 and no client targeting', () => {
+    const endpoint = url + '/password';
+    service.changePassword(initial, 'old-synthetic-value', 'new-synthetic-value').subscribe();
+    const req = http.expectOne({ method: 'POST', url: endpoint });
+    expect(req.request.body).toEqual({ currentPassword: 'old-synthetic-value', newPassword: 'new-synthetic-value' });
+    expect(csrf).toBe(1);
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    service.changePassword(initial, 'same-synthetic-value', 'same-synthetic-value')
+      .subscribe({ error: e => expect(e.status).toBe(502) });
+    http.expectNone(endpoint);
+    service.changePassword(initial, 'old-synthetic-value', 'new-synthetic-value')
+      .subscribe({ error: e => expect(e.status).toBe(403) });
+    session = { ...initial };
+    http.expectOne(endpoint).flush(null, { status: 204, statusText: 'No Content' });
+  });
+
   it('updates names only with CSRF and the exact profile version, never a target ID', () => {
     const updated = { ...profile, firstName: 'New', version: 'AQAAAAAAAAA=' };
     service.update(initial, profile, { firstName: ' New ', lastName: 'Last' }).subscribe(row => expect(row).toEqual(updated));

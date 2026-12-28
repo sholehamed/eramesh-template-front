@@ -86,7 +86,9 @@ router:Router=inject(Router)
     return !!this.returnUrl && !this.continuation && (this.login_context === 'tenant' || this.returnUrl.startsWith('/api/'));
   }
   get entryMessage(): string {
-    return this.workspaceStatus === 'forbidden' ? 'این حساب به فضای کاری دسترسی ندارد.' :
+    return this.workspaceStatus === 'password-changed' ? 'رمز عبور تغییر کرد. با رمز جدید وارد شوید.' :
+      this.workspaceStatus === 'browser-sessions-closed' ? 'نشست‌های مرورگر بسته شدند. برای ادامه وارد شوید.' :
+      this.workspaceStatus === 'forbidden' ? 'این حساب به فضای کاری دسترسی ندارد.' :
       this.workspaceStatus === 'unavailable' ? 'فضای کاری در دسترس نیست. پس از بررسی دوباره تلاش کنید.' : '';
   }
   submitted = false;

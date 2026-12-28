@@ -11,6 +11,7 @@ const categories: Record<string, string> = {
   member: 'حساب عضو', member_role: 'نقش مستقیم عضو', group: 'گروه', group_member: 'عضویت گروه', group_role: 'نقش گروه', role: 'مشخصات نقش', role_permission: 'مجوز نقش',
 };
 const actions: Record<string, string> = {
+  password_changed: 'تغییر رمز عبور توسط کاربر',
   create: 'ایجاد', create_inactive: 'ایجاد حساب غیرفعال', update: 'ویرایش', updated: 'ویرایش',
   state: 'تغییر وضعیت', grant: 'تخصیص', revoke: 'لغو تخصیص', reactivated: 'فعال‌سازی مجدد', suspended: 'تعلیق',
   invite_issued: 'صدور دعوت‌نامه', invite_submitted: 'تحویل دعوت به سرویس ارسال', invite_failed: 'خطای ارسال دعوت‌نامه',

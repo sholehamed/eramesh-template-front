@@ -131,6 +131,9 @@ export default [
       { path: 'profile', canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./profile/personal-profile.component').then(x => x.PersonalProfileComponent),
         data: { breadcrumb: 'پروفایل من' } },
+      { path: 'profile/security', canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./profile/personal-security.component').then(x => x.PersonalSecurityComponent),
+        data: { breadcrumb: 'امنیت حساب' } },
       { path: 'subscription', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.SUBSCRIPTION.READ', 'PAGE', '/dashboard/subscription') ||
         inject(Router).createUrlTree(['/dashboard'])], canDeactivate: [(component: { busy: () => boolean }) => !component.busy()],
         loadComponent: () => import('./subscription/workspace-subscription.component').then(x => x.WorkspaceSubscriptionComponent),

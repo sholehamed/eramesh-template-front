@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { map, Observable, switchMap } from 'rxjs';
+import { map, Observable, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 export interface TenantBrowserSession {
@@ -31,6 +31,20 @@ export class BffBrowserSessionService {
 
   csrf(): Observable<void> {
     return this.http.get<void>(environment.bffUrl + '/auth/csrf');
+  }
+
+  logoutAll(stillCurrent: () => boolean): Observable<void> {
+    const denied = () => new HttpErrorResponse({ status: 403 });
+    if (!stillCurrent()) return throwError(denied);
+    return this.csrf().pipe(
+      switchMap(() => stillCurrent() ?
+        this.http.post<void>(environment.bffUrl + '/auth/logout-all', {}, { observe: 'response' }) :
+        throwError(denied)),
+      map(response => {
+        if (!stillCurrent()) throw denied();
+        if (response.status !== 204) throw new HttpErrorResponse({ status: 502 });
+      }),
+    );
   }
 
   logout(): Observable<void> {
