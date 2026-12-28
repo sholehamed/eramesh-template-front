@@ -6,9 +6,10 @@ import { BffBrowserSessionService } from '../../../shared/services/bff-browser-s
 import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
 
 export interface MemberWrite { userName: string; email: string | null; firstName: string; lastName: string; }
-export interface MemberRow { id: string; userName: string; email: string | null; firstName: string | null; lastName: string | null; isActive: boolean; }
+export interface MemberRow { id: string; userName: string; email: string | null; firstName: string | null; lastName: string | null; isActive: boolean; canUpdate?: boolean; }
+export interface MemberProfile { id: string; userName: string; firstName: string | null; lastName: string | null; version: string; }
 export interface MemberPage { items: MemberRow[]; page: number; hasNext: boolean; totalCount: number; }
-export interface MemberCapabilities { canViewMembers: boolean; canCreateMembers: boolean; canInviteMembers: boolean; canIssueTemporaryPassword: boolean; canViewRoles: boolean; canAssignMemberRoles: boolean; canViewGroups: boolean; canViewMemberEffectivePermissions: boolean; canViewMemberAudit?: boolean; }
+export interface MemberCapabilities { canViewMembers: boolean; canCreateMembers: boolean; canUpdateMembers?: boolean; canInviteMembers: boolean; canIssueTemporaryPassword: boolean; canViewRoles: boolean; canAssignMemberRoles: boolean; canViewGroups: boolean; canViewMemberEffectivePermissions: boolean; canViewMemberAudit?: boolean; }
 export interface InviteReceipt { expiresAtUtc: string; status: string; }
 export interface InitialPassword { temporaryPassword: string; expiresAtUtc: string; }
 export interface CreatedWithInitialPassword extends InitialPassword { member: MemberRow; }
@@ -23,8 +24,8 @@ export interface EffectiveSource { kind: EffectiveSourceKind; roleId?: string | 
 export interface EffectivePermissionItem { code: string; name: string; kind: 'PAGE' | 'ACTION'; route: string; registered: boolean;
   allowed: boolean; decision: EffectiveDecision; sources: EffectiveSource[]; moreSources: boolean; }
 export interface EffectivePermissionReport { userId: string; userName: string; userActive: boolean; isOwner: boolean; items: EffectivePermissionItem[]; }
-type Action = 'CREATE' | 'INVITE' | 'ISSUE-TEMP-PASSWORD' | 'ASSIGN-ROLES';
-const capabilityKey: Record<Action, keyof MemberCapabilities> = { CREATE: 'canCreateMembers', INVITE: 'canInviteMembers', 'ISSUE-TEMP-PASSWORD': 'canIssueTemporaryPassword', 'ASSIGN-ROLES': 'canAssignMemberRoles' };
+type Action = 'UPDATE' | 'CREATE' | 'INVITE' | 'ISSUE-TEMP-PASSWORD' | 'ASSIGN-ROLES';
+const capabilityKey: Record<Action, keyof MemberCapabilities> = { UPDATE: 'canUpdateMembers', CREATE: 'canCreateMembers', INVITE: 'canInviteMembers', 'ISSUE-TEMP-PASSWORD': 'canIssueTemporaryPassword', 'ASSIGN-ROLES': 'canAssignMemberRoles' };
 const route = '/dashboard/members';
 const validId = (id: string) => typeof id === 'string' && id.length === 36 && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) && id !== '00000000-0000-0000-0000-000000000000';
 const denied = () => new HttpErrorResponse({ status: 403 });
@@ -142,6 +143,31 @@ export class MembersService {
         this.bff.csrf() : throwError(denied)),
       switchMap(send),
     );
+  }
+  private validProfile(profile: MemberProfile, id: string): boolean {
+    return !!profile && validId(profile.id) && profile.id.toLowerCase() === id.toLowerCase() &&
+      typeof profile.userName === 'string' && (profile.firstName === null || typeof profile.firstName === 'string') &&
+      (profile.lastName === null || typeof profile.lastName === 'string') &&
+      typeof profile.version === 'string' && /^[A-Za-z0-9+/]{11}=$/.test(profile.version);
+  }
+  profile(id: string, caps: MemberCapabilities | null) {
+    if (!this.allows('UPDATE', caps) || !validId(id) ||
+        id.toLowerCase() === this.workspace.session()?.user.id.toLowerCase()) return throwError(denied);
+    return this.http.get<MemberProfile>(this.base + '/members/' + encodeURIComponent(id) + '/profile').pipe(map(profile => {
+      if (!this.validProfile(profile, id)) throw new HttpErrorResponse({ status: 400 });
+      return profile;
+    }));
+  }
+  updateProfile(profile: MemberProfile, value: { firstName: string; lastName: string }) {
+    if (!profile || !this.validProfile(profile, profile.id)) return throwError(denied);
+    const body = { firstName: value.firstName.trim(), lastName: value.lastName.trim(), expectedVersion: profile.version };
+    return this.mutate('UPDATE', () => this.http.put<MemberProfile>(
+      this.base + '/members/' + encodeURIComponent(profile.id) + '/profile', body).pipe(map(result => {
+        if (!this.validProfile(result, profile.id) || result.userName !== profile.userName ||
+            result.firstName !== body.firstName || result.lastName !== body.lastName)
+          throw new HttpErrorResponse({ status: 422 });
+        return result;
+      })), profile.id);
   }
   create(value: MemberWrite) {
     const body: MemberWrite = { userName: value.userName.trim(), email: value.email?.trim() || null,

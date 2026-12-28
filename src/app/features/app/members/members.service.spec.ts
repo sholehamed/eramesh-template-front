@@ -11,7 +11,7 @@ describe('MembersService', () => {
   const base = environment.apiUrl + '/tenant/workspace';
   const id = 'c0d0e0f0-1234-4321-aaaa-123456789abc';
   const actor = 'a0b0c0d0-1234-4321-aaaa-123456789abc';
-  const caps = { canViewMembers: true, canCreateMembers: true, canInviteMembers: true, canIssueTemporaryPassword: true, canViewRoles: true, canAssignMemberRoles: true, canViewGroups: true, canViewMemberEffectivePermissions: true };
+  const caps = { canViewMembers: true, canCreateMembers: true, canUpdateMembers: true, canInviteMembers: true, canIssueTemporaryPassword: true, canViewRoles: true, canAssignMemberRoles: true, canViewGroups: true, canViewMemberEffectivePermissions: true };
   const body: MemberWrite = { userName: ' staff ', firstName: ' A ', lastName: ' B ', email: ' ' };
   let service: MembersService, http: HttpTestingController, csrf: number, allowed: boolean, afterRefresh: boolean, rolesPage: boolean, groupsPage: boolean, assignmentAction: boolean, issueAction: boolean;
   beforeEach(() => {
@@ -196,5 +196,26 @@ describe('MembersService', () => {
     expect(status).toBe(403);
     expect(csrf).toBe(0);
     http.expectNone(() => true);
+  });
+  it('updates only names and reviewed row version via exact profile endpoint', () => {
+    const profile = { id, userName: 'staff', firstName: 'A', lastName: 'B', version: 'AQAAAAAAAAA=' };
+    service.profile(id, caps).subscribe();
+    http.expectOne(base + '/members/' + id + '/profile').flush(profile);
+    service.updateProfile(profile, { firstName: ' New ', lastName: ' Name ' }).subscribe();
+    http.expectOne(base + '/admin-capabilities').flush(caps);
+    const req = http.expectOne(base + '/members/' + id + '/profile');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ firstName: 'New', lastName: 'Name', expectedVersion: profile.version });
+    req.flush({ ...profile, firstName: 'New', lastName: 'Name', version: 'AgAAAAAAAAA=' });
+    expect(csrf).toBe(1);
+  });
+  it('does not send profile update when live capability is revoked', () => {
+    let status = 0;
+    service.updateProfile({ id, userName: 'staff', firstName: 'A', lastName: 'B', version: 'AQAAAAAAAAA=' },
+      { firstName: 'C', lastName: 'D' }).subscribe({ error: err => status = err.status });
+    http.expectOne(base + '/admin-capabilities').flush({ ...caps, canUpdateMembers: false });
+    expect(status).toBe(403);
+    http.expectNone(() => true);
+    expect(csrf).toBe(0);
   });
 });

@@ -24,6 +24,13 @@ export default [
         data: { breadcrumb: 'اعضا' } },
       { path: 'members/create', canDeactivate: [unsavedChangesGuard], loadComponent: () => import('./members/member-form.component').then(x => x.MemberFormComponent),
         data: { breadcrumb: 'ایجاد عضو' } },
+      { path: 'members/:memberId/edit', canActivate: [() => {
+        const workspace = inject(TenantWorkspaceService);
+        return (workspace.allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members') &&
+          workspace.allows('TENANT.MEMBERS.UPDATE', 'ACTION', '/dashboard/members')) || inject(Router).createUrlTree(['/dashboard/members']);
+      }], canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./members/member-profile.component').then(x => x.MemberProfileComponent),
+        data: { breadcrumb: 'ویرایش مشخصات عضو' } },
       { path: 'members/audit', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members') ||
         inject(Router).createUrlTree(['/dashboard'])],
         loadComponent: () => import('./audit/workspace-audit.component').then(x => x.WorkspaceAuditComponent),
