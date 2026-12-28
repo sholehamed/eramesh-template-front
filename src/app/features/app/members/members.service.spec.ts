@@ -32,7 +32,8 @@ describe('MembersService', () => {
     const list = http.expectOne(base + '/members?page=2');
     expect(list.request.method).toBe('GET');
     list.flush({ items: [], page: 2, hasNext: false, totalCount: 0 });
-    service.create({ ...body, tenantId: 'foreign', isActive: true } as MemberWrite).subscribe();
+    service.create({ ...body, tenantId: 'foreign', isActive: true, autoAssignedBranchId: 'spoofed' } as MemberWrite)
+      .subscribe(row => expect(row.autoAssignedBranchId).toBe('98765432-1111-2222-3333-123456789abc'));
     http.expectNone(base + '/members');
     http.expectOne(base + '/admin-capabilities').flush(caps);
     const create = http.expectOne(base + '/members');
@@ -40,7 +41,7 @@ describe('MembersService', () => {
     expect(create.request.body).toEqual({ userName: 'staff', firstName: 'A', lastName: 'B', email: null });
     expect(create.request.headers.has('Authorization')).toBe(false);
     expect(csrf).toBe(1);
-    create.flush({ id, isActive: false });
+    create.flush({ id, isActive: false, autoAssignedBranchId: '98765432-1111-2222-3333-123456789abc' });
   });
   it('checks invite and initial password capability separately, using exact target routes', () => {
     service.invite(id).subscribe();
@@ -173,14 +174,14 @@ describe('MembersService', () => {
     }
   });
   it('creates member and initial credential using one exact endpoint after both live capabilities and CSRF', () => {
-    service.createWithInitialPassword(body).subscribe();
+    service.createWithInitialPassword(body).subscribe(result => expect(result.member.autoAssignedBranchId).toBeNull());
     http.expectOne(base + '/admin-capabilities').flush(caps);
     const req = http.expectOne(base + '/members/with-initial-password');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ userName: 'staff', firstName: 'A', lastName: 'B', email: null });
     expect(req.request.headers.has('Authorization')).toBe(false);
     expect(csrf).toBe(1);
-    req.flush({ member: { id, userName: 'staff', isActive: false }, temporaryPassword: 'AAAAAA-AAAAAA-AAAAAA-AAAAAA', expiresAtUtc: '2030-01-01' });
+    req.flush({ member: { id, userName: 'staff', isActive: false, autoAssignedBranchId: null }, temporaryPassword: 'AAAAAA-AAAAAA-AAAAAA-AAAAAA', expiresAtUtc: '2030-01-01' });
     http.expectNone(base + '/members');
   });
   it('blocks atomic creation when the issue grant or live feature capability is absent; no fallback write', () => {

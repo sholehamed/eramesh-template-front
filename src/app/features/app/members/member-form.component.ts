@@ -93,6 +93,14 @@ export class MemberFormComponent extends BaseFormComponent implements OnInit {
             this.back();
             return;
           }
+          // The server reports the actual persisted allocation, not a branch
+          // guessed from the browser's cached workspace or the main-branch label.
+          if (typeof row.autoAssignedBranchId === 'string' &&
+              /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(row.autoAssignedBranchId) &&
+              row.autoAssignedBranchId !== '00000000-0000-0000-0000-000000000000')
+            this.notice.set('عضو به تنها شعبه اصلی تخصیص داده شد.');
+          else if (row.autoAssignedBranchId === null)
+            this.notice.set('عضو بدون تخصیص شعبه ایجاد شد؛ در صورت نیاز تخصیص را از صفحه اعضای شعبه انجام دهید.');
           const secret = toMemberSecret(credential, row.userName);
           if (!secret) {
             this.error.set('عضو ایجاد شده است، اما رمز معتبر دریافت نشد؛ برای بررسی به فهرست اعضا بازگردید.');

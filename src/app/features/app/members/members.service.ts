@@ -7,7 +7,7 @@ import { TenantWorkspaceService } from '../../../shared/services/tenant-workspac
 
 export interface MemberWrite { userName: string; email: string | null; firstName: string; lastName: string; }
 export type MemberLifecycleStatus = 'active' | 'pending_activation' | 'inactive_previously_activated' | 'inactive_unknown';
-export interface MemberRow { id: string; userName: string; email: string | null; firstName: string | null; lastName: string | null; isActive: boolean; lifecycleStatus?: MemberLifecycleStatus; canUpdate?: boolean; canChangeState?: boolean; stateVersion?: string | null; }
+export interface MemberRow { id: string; userName: string; email: string | null; firstName: string | null; lastName: string | null; isActive: boolean; autoAssignedBranchId?: string | null; lifecycleStatus?: MemberLifecycleStatus; canUpdate?: boolean; canChangeState?: boolean; stateVersion?: string | null; }
 export interface MemberProfile { id: string; userName: string; firstName: string | null; lastName: string | null; version: string; }
 export function memberLifecycleLabel(row: MemberRow): string {
   if (row.isActive === true && row.lifecycleStatus === 'active') return 'فعال';
