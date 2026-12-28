@@ -9,8 +9,10 @@ import {
     Validators
 } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { finalize } from 'rxjs';
+import { CaptchaComponent } from '../../../shared/components/share-captcha/share-captcha.component';
+import { ProductConfigurationService } from '../../../shared/services/product-configuration.service';
 
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -23,7 +25,8 @@ import {
     BillingCycle,
     CheckoutPlan,
     SignupCheckoutPayload,
-    SignupCheckoutService
+    SignupCheckoutService,
+    SignupCheckoutResponse
 } from './signup-checkout.service';
 
 const matchFields = (first: string, second: string): ValidatorFn => {
@@ -45,7 +48,8 @@ const matchFields = (first: string, second: string): ValidatorFn => {
         MatFormFieldModule,
         MatInputModule,
         MatSelectModule,
-        MatSlideToggleModule
+        MatSlideToggleModule,
+        CaptchaComponent
     ],
     templateUrl: './signup-checkout.component.html',
     styleUrl: './signup-checkout.component.scss'
@@ -58,64 +62,28 @@ export class SignupCheckoutComponent {
 
     readonly currentStep = signal(0);
     readonly submitting = signal(false);
-    readonly mockCheckoutId = signal<string | null>(null);
+    readonly receipt = signal<SignupCheckoutResponse | null>(null);
+    readonly signupError = signal('');
+    readonly catalogError = signal('');
+    readonly catalogLoading = signal(true);
+    readonly uncertain = signal(false);
+    readonly captchaToken = signal('');
+    readonly product = inject(ProductConfigurationService);
 
     readonly steps = [
         { title: 'انتخاب پلن', subtitle: 'پلن و دوره پرداخت' },
         { title: 'حساب مالک', subtitle: 'اطلاعات ورود و تماس' },
         { title: 'کسب‌وکار', subtitle: 'فضای کاری و شعبه' },
-        { title: 'مرور و پرداخت', subtitle: 'تأیید نهایی سفارش' }
+        { title: 'مرور و ثبت‌نام', subtitle: 'تأیید اطلاعات' }
     ];
 
-    // Mock plans — replace by GET /api/public/plans later.
-    readonly plans: CheckoutPlan[] = [
-        {
-            key: 'solo',
-            title: 'انفرادی',
-            subtitle: 'برای متخصص مستقل',
-            monthlyPrice: 690_000,
-            yearlyPrice: 6_900_000,
-            badge: null,
-            branchLimit: 1,
-            features: ['مدیریت نوبت‌ها', 'مشتریان', 'خدمات', 'گزارش پایه']
-        },
-        {
-            key: 'solo-pro',
-            title: 'انفرادی حرفه‌ای',
-            subtitle: 'برای رشد جدی‌تر',
-            monthlyPrice: 990_000,
-            yearlyPrice: 9_900_000,
-            badge: 'پیشنهادی',
-            branchLimit: 1,
-            features: ['همه امکانات انفرادی', 'گزارش پیشرفته', 'اتوماسیون بیشتر', 'پشتیبانی اولویت‌دار']
-        },
-        {
-            key: 'salon',
-            title: 'سالن',
-            subtitle: 'برای تیم و سالن',
-            monthlyPrice: 1_490_000,
-            yearlyPrice: 14_900_000,
-            badge: null,
-            branchLimit: 1,
-            features: ['پرسنل', 'شیفت و برنامه کاری', 'داشبورد مدیریتی', 'گزارش فروش']
-        },
-        {
-            key: 'salon-pro',
-            title: 'سالن حرفه‌ای',
-            subtitle: 'برای مجموعه‌های چندشعبه‌ای',
-            monthlyPrice: 2_290_000,
-            yearlyPrice: 22_900_000,
-            badge: 'کامل',
-            branchLimit: 5,
-            features: ['همه امکانات سالن', 'چند شعبه', 'گزارش تجمیعی', 'قابلیت‌های حرفه‌ای']
-        }
-    ];
+    readonly plans = signal<CheckoutPlan[]>([]);
 
     readonly form = this.fb.nonNullable.group({
         subscription: this.fb.nonNullable.group({
-            planKey: ['solo-pro', Validators.required],
+            planKey: ['', Validators.required],
             billingCycle: ['monthly' as BillingCycle, Validators.required],
-            promoCode: ['']
+            promoCode: ['', Validators.maxLength(40)]
         }),
 
         owner: this.fb.nonNullable.group(
@@ -124,7 +92,7 @@ export class SignupCheckoutComponent {
                 lastName: ['', [Validators.required, Validators.maxLength(80)]],
                 mobile: ['', [Validators.required, Validators.pattern(/^09\d{9}$/)]],
                 email: ['', [Validators.required, Validators.email]],
-                password: ['', [Validators.required, Validators.minLength(8)]],
+                password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128)]],
                 confirmPassword: ['', Validators.required]
             },
             { validators: matchFields('password', 'confirmPassword') }
@@ -165,12 +133,13 @@ export class SignupCheckoutComponent {
 
         legal: this.fb.nonNullable.group({
             acceptTerms: [false, Validators.requiredTrue],
-            acceptPrivacy: [false, Validators.requiredTrue]
+            acceptPrivacy: [false, Validators.requiredTrue],
+            captchaCode: ['', [Validators.required, Validators.maxLength(10)]]
         })
     });
 
     constructor() {
-        this.applyPlanFromRoute();
+        this.loadPlans();
 
         this.form.controls.branch.controls.enabled.valueChanges
             .pipe(takeUntilDestroyed(this.destroyRef))
@@ -186,22 +155,18 @@ export class SignupCheckoutComponent {
             });
     }
 
-    get selectedPlan(): CheckoutPlan {
-        return (
-            this.plans.find(
-                x => x.key === this.form.controls.subscription.controls.planKey.value
-            ) ?? this.plans[0]
-        );
+    get selectedPlan(): CheckoutPlan | null {
+        return this.plans().find(x => x.key === this.form.controls.subscription.controls.planKey.value) ?? null;
     }
 
     get billingCycle(): BillingCycle {
         return this.form.controls.subscription.controls.billingCycle.value;
     }
 
-    get selectedPrice(): number {
+    get selectedPrice(): number | null {
         return this.billingCycle === 'yearly'
-            ? this.selectedPlan.yearlyPrice
-            : this.selectedPlan.monthlyPrice;
+            ? this.selectedPlan?.yearlyPrice ?? null
+            : this.selectedPlan?.monthlyPrice ?? null;
     }
 
     get hasBranch(): boolean {
@@ -210,6 +175,7 @@ export class SignupCheckoutComponent {
 
     selectPlan(plan: CheckoutPlan): void {
         this.form.controls.subscription.controls.planKey.setValue(plan.key);
+        if (this.selectedPrice === null) this.setBillingCycle(plan.monthlyPrice !== null ? 'monthly' : 'yearly');
     }
 
     setBillingCycle(cycle: BillingCycle): void {
@@ -218,12 +184,13 @@ export class SignupCheckoutComponent {
 
     goToStep(index: number): void {
         // Allow going backwards freely; forward movement stays validated.
-        if (index <= this.currentStep()) {
+        if (!this.submitting() && !this.receipt() && !this.uncertain() && index <= this.currentStep()) {
             this.currentStep.set(index);
         }
     }
 
     next(): void {
+        if (this.submitting() || this.receipt() || this.uncertain()) return;
         const step = this.currentStep();
 
         if (!this.validateStep(step)) {
@@ -237,63 +204,77 @@ export class SignupCheckoutComponent {
     }
 
     previous(): void {
-        if (this.currentStep() > 0) {
+        if (!this.submitting() && !this.receipt() && !this.uncertain() && this.currentStep() > 0) {
             this.currentStep.update(value => value - 1);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     }
 
     submit(): void {
-        if (!this.validateStep(3)) {
-            return;
-        }
+        if (this.currentStep() !== 3 || this.submitting() || this.receipt() || this.uncertain() ||
+            this.product.status() !== 'ready' || this.catalogLoading() || this.selectedPrice === null ||
+            !this.captchaToken() || !this.validateStep(3)) return;
 
         this.form.markAllAsTouched();
-
-        if (this.form.invalid) {
-            return;
-        }
+        if (this.form.invalid) return;
 
         const payload = this.buildPayload();
-
-        // Useful while backend is not connected.
-        console.group('Shinera checkout payload');
-        console.log(payload);
-        console.groupEnd();
-
+        this.signupError.set('');
         this.submitting.set(true);
-        this.mockCheckoutId.set(null);
-
-        this.checkoutService
-            .startCheckout(payload)
-            .pipe(finalize(() => this.submitting.set(false)))
+        this.checkoutService.startCheckout(payload)
+            .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.submitting.set(false)))
             .subscribe({
                 next: response => {
-                    if (response.mode === 'mock') {
-                        this.mockCheckoutId.set(response.checkoutId);
+                    if (!response?.tenantId || !response.ownerUserId || !response.mainBranchId ||
+                        response.slug !== payload.tenant.slug.trim().toLowerCase() ||
+                        response.accountUsername !== payload.owner.mobile.trim() ||
+                        response.planStatus !== 'pending_activation') {
+                        this.uncertain.set(true);
+                        this.signupError.set('نتیجه ثبت‌نام قابل تأیید نیست. قبل از تلاش مجدد وضعیت حساب را بررسی کنید.');
                         return;
                     }
-
-                    window.location.assign(response.paymentUrl);
+                    this.receipt.set(response);
+                    this.form.controls.owner.controls.password.reset();
+                    this.form.controls.owner.controls.confirmPassword.reset();
+                    this.form.disable();
                 },
                 error: error => {
-                    console.error('Checkout failed', error);
+                    if (error?.status === 400 || error?.status === 409 || error?.status === 429) {
+                        this.signupError.set(error.status === 409 ? 'آدرس فضای کاری در دسترس نیست.' :
+                            error.status === 429 ? 'تعداد درخواست‌ها زیاد است. بعداً تلاش کنید.' :
+                            'اطلاعات ثبت‌نام یا کد امنیتی معتبر نیست. موارد را بازبینی و تصویر کد امنیتی را تازه کنید.');
+                    } else {
+                        this.uncertain.set(true);
+                        this.signupError.set('نتیجه ثبت‌نام نامشخص است. قبل از تلاش مجدد وضعیت حساب را بررسی کنید.');
+                    }
+                    this.captchaToken.set('');
+                    this.form.controls.legal.controls.captchaCode.reset();
                 }
             });
     }
 
-    formatMoney(value: number): string {
-        return new Intl.NumberFormat('fa-IR').format(value);
+    formatMoney(value: number | null): string {
+        return value === null ? 'ناموجود' : new Intl.NumberFormat('fa-IR').format(value);
     }
 
-    private applyPlanFromRoute(): void {
-        const planFromPath = this.route.snapshot.paramMap.get('plan');
-        const planFromQuery = this.route.snapshot.queryParamMap.get('plan');
-        const requestedPlan = planFromPath ?? planFromQuery;
-
-        if (requestedPlan && this.plans.some(x => x.key === requestedPlan)) {
-            this.form.controls.subscription.controls.planKey.setValue(requestedPlan);
-        }
+    loadPlans(): void {
+        this.catalogLoading.set(true);
+        this.catalogError.set('');
+        this.plans.set([]);
+        this.checkoutService.listPlans()
+            .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.catalogLoading.set(false)))
+            .subscribe({
+                next: plans => {
+                    this.plans.set(plans);
+                    const requested = this.route.snapshot.paramMap.get('plan') ?? this.route.snapshot.queryParamMap.get('plan');
+                    const selected = plans.find(x => x.key === requested);
+                    if (selected) this.selectPlan(selected);
+                    else this.form.controls.subscription.controls.planKey.setValue('');
+                    if (!plans.length) this.catalogError.set('در حال حاضر پلن قابل ثبت‌نام منتشر نشده است.');
+                    else if (requested && !selected) this.catalogError.set('پلن درخواستی در دسترس نیست؛ پلن دیگری انتخاب کنید.');
+                },
+                error: () => this.catalogError.set('دریافت پلن‌های منتشرشده ناموفق بود. دوباره تلاش کنید.')
+            });
     }
 
     private validateStep(step: number): boolean {
@@ -301,7 +282,7 @@ export class SignupCheckoutComponent {
             case 0: {
                 const group = this.form.controls.subscription;
                 group.markAllAsTouched();
-                return group.valid;
+                return group.valid && this.selectedPrice !== null && !this.catalogLoading();
             }
 
             case 1: {
@@ -396,10 +377,10 @@ export class SignupCheckoutComponent {
                   }
                 : null,
 
-            metadata: {
-                source: 'shinera-landing',
-                locale: 'fa-IR'
-            }
+            acceptTerms: raw.legal.acceptTerms,
+            acceptPrivacy: raw.legal.acceptPrivacy,
+            captchaToken: this.captchaToken(),
+            captchaCode: raw.legal.captchaCode
         };
     }
 }
