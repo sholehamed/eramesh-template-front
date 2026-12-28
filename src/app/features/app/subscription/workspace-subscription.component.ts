@@ -26,8 +26,13 @@ import { couponPattern, paymentCodePattern, OrderOffer, PlanOrder, SubscriptionS
             <p>شروع اعتبار: {{ date(current.startsAtUtc) }}</p>
             <p>پایان اعتبار: {{ date(current.endsAtUtc) }}</p>
           }
-          @if (current.reason === 'outside_subscription_period') {
-            <p>اشتراک خارج از دوره اعتبار است. تمدید پس از تکمیل چرخه تمدید در دسترس خواهد بود.</p>
+          @if (current.status === 'Active' && current.endsAtUtc) {
+            <p>مدت اعتبار باقی‌مانده: حدود {{ remainingDays(current.endsAtUtc) }} روز</p>
+          }
+          @if (current.reason === 'subscription_expired') {
+            <p>اعتبار اشتراک به پایان رسیده است. برای شروع دوره جدید می‌توانید پلن سفارش دهید.</p>
+          } @else if (current.reason === 'outside_subscription_period') {
+            <p>اشتراک خارج از دوره اعتبار است. برای بررسی با پشتیبانی تماس بگیرید.</p>
           } @else if (current.status === 'Invalid' || current.status === 'Unavailable') {
             <p role="alert">اعتبار تجاری اشتراک قابل تأیید نیست. برای بررسی با پشتیبانی تماس بگیرید.</p>
           }
@@ -138,9 +143,11 @@ export class WorkspaceSubscriptionComponent implements OnInit {
   canOperate(): boolean {
     const current = this.subscription();
     return !!this.scope && this.service.context() === this.scope && this.service.canOrder() &&
-      !!current && ['NotSubscribed', 'Pending'].includes(current.status);
+      !!current && (['NotSubscribed', 'Pending'].includes(current.status) ||
+        (current.status === 'Inactive' && current.reason === 'subscription_expired'));
   }
   subscriptionLabel(current: SubscriptionSnapshot): string {
+    if (current.status === 'Inactive' && current.reason === 'subscription_expired') return 'منقضی‌شده';
     return ({
       Active: 'اشتراک معتبر (اعتبار تجاری تأییدشده)',
       Inactive: 'اشتراک غیرفعال یا خارج از دوره اعتبار',
@@ -149,6 +156,10 @@ export class WorkspaceSubscriptionComponent implements OnInit {
       Invalid: 'اعتبار اشتراک تأیید نشد',
       Unavailable: 'اطلاعات اعتبار تجاری در دسترس نیست',
     })[current.status];
+  }
+  remainingDays(end: string): string {
+    // Display estimate only: checkout authorization is based on server status.
+    return new Intl.NumberFormat('fa-IR').format(Math.max(0, Math.ceil((Date.parse(end) - Date.now()) / 86400000)));
   }
   planTitle(version: string): string { return this.offers().find(x => x.versionId === version)?.title ?? version; }
   date(value: string): string {

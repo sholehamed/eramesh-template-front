@@ -51,6 +51,21 @@ describe('WorkspaceSubscriptionService', () => {
     http.expectOne(endpoint).flush(current);
   });
 
+  it('accepts only a well-formed server-confirmed expired period and denies reads without PAGE', () => {
+    const endpoint = environment.apiUrl + '/tenant/workspace/subscription/me';
+    const expired = { status: 'Inactive', reason: 'subscription_expired', subscriptionId: versionId,
+      planVersionId: versionId, startsAtUtc: '2026-11-28T00:00:00Z', endsAtUtc: '2026-12-28T00:00:00Z',
+      hasCommercialEntitlement: false, moduleCodes: [], capabilities: [] };
+    service.currentSubscription(service.context()!).subscribe(row => expect(row.reason).toBe('subscription_expired'));
+    http.expectOne(endpoint).flush(expired);
+    service.currentSubscription(service.context()!).subscribe({ error: err => expect(err.status).toBe(502) });
+    http.expectOne(endpoint).flush({ ...expired, subscriptionId: null, planVersionId: null,
+      startsAtUtc: null, endsAtUtc: null });
+    allowed = false;
+    service.currentSubscription(service.context()!).subscribe({ error: err => expect(err.status).toBe(403) });
+    http.expectNone(endpoint);
+  });
+
   it('only quotes versioned positive IRR offers and sends selection, not amount or tenant', () => {
     service.offers(service.context()!).subscribe(result => expect(result).toEqual([offer]));
     http.expectOne(environment.apiUrl + '/public/plans').flush([
