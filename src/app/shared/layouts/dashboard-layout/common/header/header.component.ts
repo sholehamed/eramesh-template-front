@@ -11,13 +11,14 @@ import { RouterLink, NavigationEnd, Router } from '@angular/router';
 import { Component, HostListener, inject, PLATFORM_ID, AfterViewInit, Input, signal, DestroyRef } from '@angular/core';
 import { AuthService } from '../../../../services/auth.service';
 import { CustomizerSettingsService } from '../../../../services/customizer-settings.service';
+import { TenantBranchContextComponent } from './tenant-branch-context.component';
 import { AvatarUploadComponent } from '../../../../components/avatar-upload/avatar-upload.component';
 
 
 
 @Component({
     selector: 'app-header',
-    imports: [RouterLink, MatButtonModule, MatMenuModule, NgClass, NavbarComponent, AvatarUploadComponent],
+    imports: [RouterLink, MatButtonModule, MatMenuModule, NgClass, NavbarComponent, AvatarUploadComponent, TenantBranchContextComponent],
     templateUrl: './header.component.html',
     styleUrl: './header.component.scss',
         standalone: true
