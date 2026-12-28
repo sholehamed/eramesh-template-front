@@ -14,6 +14,13 @@ export interface PlanOrder {
   quotedAtUtc: string; settledAtUtc: string | null;
   settlementKind: string | null; settlementReference: string | null;
 }
+export type SubscriptionStatus = 'Active' | 'Inactive' | 'Pending' | 'NotSubscribed' | 'Invalid' | 'Unavailable';
+export interface SubscriptionSnapshot {
+  status: SubscriptionStatus; reason: string; subscriptionId: string | null; planVersionId: string | null;
+  startsAtUtc: string | null; endsAtUtc: string | null; hasCommercialEntitlement: boolean;
+}
+interface SubscriptionResponse extends SubscriptionSnapshot { moduleCodes: string[]; capabilities: unknown[]; }
+const statuses: SubscriptionStatus[] = ['Active', 'Inactive', 'Pending', 'NotSubscribed', 'Invalid', 'Unavailable'];
 interface OrderResult { ok: boolean; code: string; order: PlanOrder | null; subscriptionId: string | null; }
 const guid = (v: unknown): v is string => typeof v === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v) &&
@@ -38,6 +45,27 @@ export class WorkspaceSubscriptionService {
   canRead(): boolean { return this.workspace.allows('TENANT.SUBSCRIPTION.READ', 'PAGE', '/dashboard/subscription'); }
   canOrder(): boolean {
     return this.canRead() && this.workspace.allows('TENANT.SUBSCRIPTION.ORDER', 'ACTION', '/dashboard/subscription');
+  }
+  currentSubscription(expected: string): Observable<SubscriptionSnapshot> {
+    if (!expected || !this.canRead() || this.context() !== expected) return throwError(denied);
+    return this.http.get<SubscriptionResponse>(environment.apiUrl + '/tenant/workspace/subscription/me').pipe(map(value => {
+      if (!this.canRead() || this.context() !== expected) throw denied();
+      if (!value || !statuses.includes(value.status) || typeof value.reason !== 'string' ||
+          value.hasCommercialEntitlement !== (value.status === 'Active') ||
+          !Array.isArray(value.moduleCodes) || value.moduleCodes.some(x => typeof x !== 'string') ||
+          !Array.isArray(value.capabilities)) throw invalid();
+      const noPeriod = value.subscriptionId === null && value.planVersionId === null &&
+        value.startsAtUtc === null && value.endsAtUtc === null;
+      const validPeriod = guid(value.subscriptionId) && guid(value.planVersionId) &&
+        typeof value.startsAtUtc === 'string' && typeof value.endsAtUtc === 'string' &&
+        Date.parse(value.startsAtUtc) < Date.parse(value.endsAtUtc);
+      if ((!noPeriod && !validPeriod) || (value.status === 'Active' && (!validPeriod || !value.moduleCodes.length)) ||
+          (value.status !== 'Active' && (value.moduleCodes.length || value.capabilities.length))) throw invalid();
+      // Project only facts required by the subscription page; no simulated entitlements.
+      return { status: value.status, reason: value.reason, subscriptionId: value.subscriptionId,
+        planVersionId: value.planVersionId, startsAtUtc: value.startsAtUtc, endsAtUtc: value.endsAtUtc,
+        hasCommercialEntitlement: value.hasCommercialEntitlement };
+    }));
   }
   offers(expected: string): Observable<OrderOffer[]> {
     if (!this.canRead() || this.context() !== expected) return throwError(denied);

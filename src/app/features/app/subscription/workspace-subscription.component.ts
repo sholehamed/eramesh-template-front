@@ -7,13 +7,33 @@ import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { EMPTY, finalize, forkJoin, switchMap } from 'rxjs';
 import { ConfirmDialogComponent, GridColumn, GridComponent, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
-import { couponPattern, paymentCodePattern, OrderOffer, PlanOrder, WorkspaceSubscriptionService } from './workspace-subscription.service';
+import { couponPattern, paymentCodePattern, OrderOffer, PlanOrder, SubscriptionSnapshot, WorkspaceSubscriptionService } from './workspace-subscription.service';
 
 @Component({
   selector: 'app-workspace-subscription',
   imports: [PageHeaderComponent, GridComponent, MatButtonModule, MatCardModule, MatDialogModule, ReactiveFormsModule, CustomInputComponent],
   template: `
     <app-page-header />
+    @if (service.context() === scope && service.canRead() && subscription(); as current) {
+      <mat-card class="mb-25 border-radius">
+        <mat-card-header><mat-card-title>وضعیت فعلی اشتراک</mat-card-title></mat-card-header>
+        <mat-card-content>
+          <p role="status">{{ subscriptionLabel(current) }}</p>
+          @if (current.planVersionId) {
+            <p>پلن: {{ planTitle(current.planVersionId) }}</p>
+          }
+          @if (current.startsAtUtc && current.endsAtUtc) {
+            <p>شروع اعتبار: {{ date(current.startsAtUtc) }}</p>
+            <p>پایان اعتبار: {{ date(current.endsAtUtc) }}</p>
+          }
+          @if (current.reason === 'outside_subscription_period') {
+            <p>اشتراک خارج از دوره اعتبار است. تمدید پس از تکمیل چرخه تمدید در دسترس خواهد بود.</p>
+          } @else if (current.status === 'Invalid' || current.status === 'Unavailable') {
+            <p role="alert">اعتبار تجاری اشتراک قابل تأیید نیست. برای بررسی با پشتیبانی تماس بگیرید.</p>
+          }
+        </mat-card-content>
+      </mat-card>
+    }
     <mat-card class="mb-25 border-radius">
       <mat-card-header><mat-card-title>سفارش‌های اشتراک</mat-card-title></mat-card-header>
       <mat-card-content>
@@ -82,7 +102,8 @@ export class WorkspaceSubscriptionComponent implements OnInit {
   readonly service = inject(WorkspaceSubscriptionService);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
-  private scope: string | null = null;
+  protected scope: string | null = null;
+  readonly subscription = signal<SubscriptionSnapshot | null>(null);
   readonly orders = signal<PlanOrder[]>([]);
   readonly offers = signal<OrderOffer[]>([]);
   readonly loading = signal(false);
@@ -109,12 +130,30 @@ export class WorkspaceSubscriptionComponent implements OnInit {
       const current = this.service.context();
       if (this.scope && current !== this.scope) {
         this.clearCodes();
-        this.orders.set([]); this.offers.set([]); this.blocked.set(true);
+        this.orders.set([]); this.offers.set([]); this.subscription.set(null); this.blocked.set(true);
         this.notice.set(''); this.error.set('فضای کاری تغییر کرده است. اطلاعات را به‌روزرسانی کنید.');
       }
     });
   }
-  canOperate(): boolean { return !!this.scope && this.service.context() === this.scope && this.service.canOrder(); }
+  canOperate(): boolean {
+    const current = this.subscription();
+    return !!this.scope && this.service.context() === this.scope && this.service.canOrder() &&
+      !!current && ['NotSubscribed', 'Pending'].includes(current.status);
+  }
+  subscriptionLabel(current: SubscriptionSnapshot): string {
+    return ({
+      Active: 'اشتراک معتبر (اعتبار تجاری تأییدشده)',
+      Inactive: 'اشتراک غیرفعال یا خارج از دوره اعتبار',
+      Pending: 'در انتظار تسویه',
+      NotSubscribed: 'اشتراک فعال ندارید',
+      Invalid: 'اعتبار اشتراک تأیید نشد',
+      Unavailable: 'اطلاعات اعتبار تجاری در دسترس نیست',
+    })[current.status];
+  }
+  planTitle(version: string): string { return this.offers().find(x => x.versionId === version)?.title ?? version; }
+  date(value: string): string {
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+  }
   private clearCodes(): void { this.couponForm.reset(); this.paymentForm.reset(); }
   readonly columns: GridColumn[] = [
     { key: 'id', label: 'شناسه سفارش', type: 'text' },
@@ -141,16 +180,18 @@ export class WorkspaceSubscriptionComponent implements OnInit {
   load(): void {
     if (this.loading() || this.busy()) return;
     this.clearCodes();
-    this.orders.set([]); this.offers.set([]); this.error.set('');
+    this.orders.set([]); this.offers.set([]); this.subscription.set(null); this.error.set('');
     const scope = this.scope = this.service.context();
     if (!scope || !this.service.canRead()) { this.error.set('دسترسی به سفارش‌ها تأیید نشد.'); return; }
     this.loading.set(true);
-    forkJoin({ orders: this.service.orders(scope), offers: this.service.offers(scope) })
+    forkJoin({ orders: this.service.orders(scope), offers: this.service.offers(scope),
+      subscription: this.service.currentSubscription(scope) })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false)))
       .subscribe({
         next: result => {
           if (this.service.context() !== scope) { this.error.set('فضای کاری تغییر کرده است.'); return; }
-          this.orders.set(result.orders); this.offers.set(result.offers); this.blocked.set(false);
+          this.orders.set(result.orders); this.offers.set(result.offers);
+          this.subscription.set(result.subscription); this.blocked.set(false);
         },
         error: err => this.error.set(err.status === 401 || err.status === 403 ?
           'دسترسی به سفارش‌ها تأیید نشد.' : 'دریافت سفارش‌ها یا پلن‌ها ناموفق بود. دوباره به‌روزرسانی کنید.'),
@@ -158,7 +199,7 @@ export class WorkspaceSubscriptionComponent implements OnInit {
   }
   create(offer: OrderOffer): void {
     const scope = this.scope;
-    if (!scope || this.service.context() !== scope || !this.service.canOrder() ||
+    if (!scope || !this.canOperate() ||
         this.busy() || this.loading() || this.blocked() || this.error() || this.couponForm.invalid ||
         this.pendingOrders().length || !this.offers().includes(offer)) return;
     const coupon = this.couponForm.controls.code.value || undefined;
@@ -222,7 +263,7 @@ export class WorkspaceSubscriptionComponent implements OnInit {
         if (attempted && !this.destroyRef.destroyed) this.load();
       }),
     ).subscribe({
-      next: () => this.notice.set('پرداخت با کد تأیید و اشتراک فعال شد.'),
+      next: () => this.notice.set('پرداخت با کد تأیید شد. وضعیت اعتبار اشتراک از سرور دریافت می‌شود.'),
       error: err => {
         this.blocked.set(true);
         const reason = err?.error?.code;

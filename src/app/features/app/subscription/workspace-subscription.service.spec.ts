@@ -34,6 +34,23 @@ describe('WorkspaceSubscriptionService', () => {
   });
   afterEach(() => http.verify());
 
+  it('reads the actual subscription status and rejects inconsistent active evidence', () => {
+    const endpoint = environment.apiUrl + '/tenant/workspace/subscription/me';
+    const current = { status: 'Active', reason: 'verified_subscription_shadow', subscriptionId: versionId,
+      planVersionId: versionId, startsAtUtc: '2026-12-28T00:00:00Z', endsAtUtc: '2027-01-28T00:00:00Z',
+      hasCommercialEntitlement: true, moduleCodes: ['synthetic'], capabilities: [] };
+    service.currentSubscription(service.context()!).subscribe(row => {
+      expect(row.status).toBe('Active'); expect(row.endsAtUtc).toBe(current.endsAtUtc);
+      expect(row).not.toHaveProperty('moduleCodes');
+    });
+    http.expectOne({ method: 'GET', url: endpoint }).flush(current);
+    service.currentSubscription(service.context()!).subscribe({ error: err => expect(err.status).toBe(502) });
+    http.expectOne(endpoint).flush({ ...current, hasCommercialEntitlement: false });
+    service.currentSubscription(service.context()!).subscribe({ error: err => expect(err.status).toBe(403) });
+    actor = 'other';
+    http.expectOne(endpoint).flush(current);
+  });
+
   it('only quotes versioned positive IRR offers and sends selection, not amount or tenant', () => {
     service.offers(service.context()!).subscribe(result => expect(result).toEqual([offer]));
     http.expectOne(environment.apiUrl + '/public/plans').flush([
