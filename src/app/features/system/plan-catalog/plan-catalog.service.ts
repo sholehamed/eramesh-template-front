@@ -10,6 +10,11 @@ export interface PlanRow {
   latestVersionNumber: number | null; latestVersionStatus: string | null;
   publishedVersions: number; latestPublishedVersionId: string | null;
 }
+export interface NewPlan {
+  code: string; name: string; description: string | null;
+  parentPlanVersionId: string | null; displayTitle: string; displaySubtitle: string | null;
+}
+export interface CatalogOperation { ok: boolean; code: string; id: string | null; }
 export interface CommercialModule { code: string; title: string; }
 export interface PendingOrder {
   id: string; tenantId: string; planVersionId: string; status: string;
@@ -46,7 +51,18 @@ export class PlanCatalogService {
         plans: this.http.get<PlanRow[]>(this.url),
         modules: this.http.get<CommercialModule[]>(this.url + '/commercial-modules'),
         orders: this.http.get<PendingOrder[]>(this.url + '/orders/pending'),
-      });
+      }).pipe(map(result => ({ ...result, canCreate: hasSystemUiAccess(snapshot, 'system.plan-catalog.create') })));
+    }));
+  }
+
+  create(input: NewPlan) {
+    return this.access.snapshot().pipe(switchMap(snapshot => {
+      if (!hasSystemUiAccess(snapshot, 'system.plan-catalog', 'system.plan-catalog.create'))
+        return throwError(() => new Error('access_denied'));
+      return this.http.post<CatalogOperation>(this.url, input).pipe(map(result => {
+        if (result?.ok !== true || result.code !== 'draft_created' || !result.id) throw new Error('invalid_receipt');
+        return result;
+      }));
     }));
   }
 

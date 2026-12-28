@@ -22,6 +22,10 @@ describe('System plan catalog', () => {
     const route = systemRoutes[0].children?.find(x => x.path === 'plan-catalog');
     expect(route?.canActivate).toContain(systemUiAccessGuard);
     expect(route?.data?.['uiKeys']).toEqual(['system.plan-catalog']);
+    const create = systemRoutes[0].children?.find(x => x.path === 'plan-catalog/create');
+    expect(create?.canActivate).toContain(systemUiAccessGuard);
+    expect(create?.data?.['uiKeys']).toEqual(['system.plan-catalog', 'system.plan-catalog.create']);
+    expect(create?.canDeactivate?.length).toBe(1);
   });
 
   it('reads the real catalog, modules and pending orders only after live page access', () => {
@@ -60,6 +64,29 @@ describe('System plan catalog', () => {
     http.expectOne('/api/system/UiAccess/me').flush(decision(true));
     http.expectOne(root + '/drafts/draft-id').flush({ id: 'draft-id', versionNumber: 1 });
     http.expectOne(root + '/drafts/draft-id/preview').flush({ versionId: 'different', versionNumber: 1 });
+    expect(failed).toBe(true);
+  });
+  it('only posts a draft after fresh parent and create PAGE decisions', () => {
+    const input = { code: 'solo', name: 'Solo', description: null, displayTitle: 'Solo',
+      displaySubtitle: null, parentPlanVersionId: null };
+    let id: string | null = null;
+    service.create(input).subscribe(result => id = result.id);
+    http.expectOne('/api/system/UiAccess/me').flush({ schemaVersion: 2, entries: [
+      ...decision(true).entries,
+      { key: 'system.plan-catalog.create', type: 'PAGE', allowed: true, route: '/system/plan-catalog/create' },
+    ] });
+    const post = http.expectOne({ method: 'POST', url: root });
+    expect(post.request.body).toEqual(input);
+    post.flush({ ok: true, code: 'draft_created', id: 'real-draft' });
+    expect(id).toBe('real-draft');
+  });
+
+  it('does not post when create PAGE is missing', () => {
+    let failed = false;
+    service.create({ code: 'solo', name: 'Solo', description: null, displayTitle: 'Solo',
+      displaySubtitle: null, parentPlanVersionId: null }).subscribe({ error: () => failed = true });
+    http.expectOne('/api/system/UiAccess/me').flush(decision(true));
+    http.expectNone(req => req.method === 'POST');
     expect(failed).toBe(true);
   });
 });
