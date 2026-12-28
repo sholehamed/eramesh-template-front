@@ -7,6 +7,7 @@ import { TenantWorkspaceService } from '../../../shared/services/tenant-workspac
 
 export interface BranchWrite { name: string; city: string; address: string; phone: string | null; }
 export interface WorkspaceBranch extends BranchWrite { id: string; isMain: boolean; version?: string | null; }
+export interface BranchPage { items: WorkspaceBranch[]; page: number; hasNext: boolean; totalCount: number; }
 export const branchVersionValid = (version: unknown): version is string =>
   typeof version === 'string' && /^[A-Za-z0-9+/]{10}[AEIMQUYcgkosw048]=$/.test(version) && version.length === 12;
 export const branchManage = 'TENANT.BRANCHES.MANAGE';
@@ -21,6 +22,28 @@ export class BranchesService {
   private readonly base = environment.apiUrl + '/tenant/workspace/branches';
   canManage(): boolean { return this.workspace.allows(branchManage, 'ACTION', branchRoute); }
   list() { return this.http.get<WorkspaceBranch[]>(this.base); }
+  page(page: number, pageSize: number, search: string) {
+    const term = search.trim();
+    if (!Number.isInteger(page) || page < 1 || page > 2147483647 || ![10, 25, 50].includes(pageSize) || term.length > 120)
+      return throwError(() => new HttpErrorResponse({ status: 400 }));
+    const previous = this.workspace.session();
+    if (!previous) return throwError(() => new HttpErrorResponse({ status: 403 }));
+    const actorId = previous.user.id, tenantId = previous.context.tenantId;
+    return this.http.get<BranchPage>(this.base + '/paged', { params: { page, pageSize, search: term } }).pipe(
+      switchMap(result => {
+        const current = this.workspace.session();
+        if (!current || current.user.id !== actorId || current.context.tenantId !== tenantId)
+          return throwError(() => new HttpErrorResponse({ status: 403 }));
+        if (!result || !Array.isArray(result.items) || result.items.length > pageSize ||
+            !Number.isSafeInteger(result.totalCount) || result.totalCount < 0 ||
+            result.page !== Math.min(page, Math.max(1, Math.ceil(result.totalCount / pageSize))) ||
+            result.hasNext !== (result.page < Math.max(1, Math.ceil(result.totalCount / pageSize))) ||
+            result.items.some(row => !row || typeof row.id !== 'string' || !branchIdValid(row.id)))
+          return throwError(() => new HttpErrorResponse({ status: 502 }));
+        return of(result);
+      }),
+    );
+  }
   detail(id: string) {
     if (!branchIdValid(id)) return throwError(() => new HttpErrorResponse({ status: 400 }));
     const previous = this.workspace.session();
