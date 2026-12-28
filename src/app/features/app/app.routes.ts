@@ -20,6 +20,13 @@ export default [
         data: { breadcrumb: 'ایجاد شعبه' } },
       { path: 'branches/:branchId/edit', canDeactivate: [unsavedChangesGuard], loadComponent: () => import('./branches/branch-form.component').then(x => x.BranchFormComponent),
         data: { breadcrumb: 'ویرایش شعبه' } },
+      { path: 'branches/:branchId/members', canActivate: [() => {
+        const workspace = inject(TenantWorkspaceService);
+        return (workspace.allows('TENANT.BRANCHES.ASSIGN-MEMBERS', 'ACTION', '/dashboard/branches') &&
+          workspace.allows('TENANT.MEMBERS.READ', 'PAGE', '/dashboard/members')) || inject(Router).createUrlTree(['/dashboard/branches']);
+      }], canDeactivate: [(component: { busy: () => boolean }) => !component.busy()],
+        loadComponent: () => import('./branches/branch-members.component').then(x => x.BranchMembersComponent),
+        data: { breadcrumb: 'اعضای شعبه' } },
       { path: 'members', loadComponent: () => import('./members/member-list.component').then(x => x.MemberListComponent),
         data: { breadcrumb: 'اعضا' } },
       { path: 'members/create', canDeactivate: [unsavedChangesGuard], loadComponent: () => import('./members/member-form.component').then(x => x.MemberFormComponent),

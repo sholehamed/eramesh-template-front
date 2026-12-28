@@ -3,7 +3,7 @@
 @if (notice()) { <p role="status">{{ notice() }}</p> }
 @if (loading()) { <p role="status">در حال دریافت شعب...</p> }
 @if (error()) { <p role="alert">{{ error() }}</p><button mat-button type="button" (click)="load()">تلاش مجدد</button> }
-<app-grid title="شعب" [columns]="columns" [data]="rows()" [autoLoad]="false" [enableActions]="service.canManage() || service.canChangeMain()"
+<app-grid title="شعب" [columns]="columns" [data]="rows()" [autoLoad]="false" [enableActions]="service.canManage() || service.canChangeMain() || service.canAssignMembers()"
     [pageSize]="query().pageSize" [pageSizeOptions]="[10, 25, 50]"
     [enableAddButton]="false" (queryChange)="load($event)">
     <ng-template #HeaderActions>
@@ -11,6 +11,7 @@
     </ng-template>
     <ng-template #actionTemplate let-row>
       @if (service.canManage()) { <button mat-button [routerLink]="['/dashboard/branches', row.id, 'edit']" [disabled]="loading() || changingMain()">ویرایش</button> }
+      @if (service.canAssignMembers()) { <button mat-button [routerLink]="['/dashboard/branches', row.id, 'members']" [disabled]="loading() || changingMain()">اعضای شعبه</button> }
       @if (!row.isMain && service.canChangeMain()) {
         <button mat-button type="button" [disabled]="loading() || changingMain()" (click)="changeMain(row.id)">تعیین به عنوان شعبه اصلی</button>
       }
