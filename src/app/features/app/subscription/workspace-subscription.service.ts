@@ -59,7 +59,9 @@ export class WorkspaceSubscriptionService {
       const validPeriod = guid(value.subscriptionId) && guid(value.planVersionId) &&
         typeof value.startsAtUtc === 'string' && typeof value.endsAtUtc === 'string' &&
         Date.parse(value.startsAtUtc) < Date.parse(value.endsAtUtc);
-      if ((!noPeriod && !validPeriod) || (value.status === 'Active' && (!validPeriod || !value.moduleCodes.length)) ||
+      if ((!noPeriod && !validPeriod) ||
+          (value.reason === 'subscription_expired' && (value.status !== 'Inactive' || !validPeriod)) ||
+          (value.status === 'Active' && (!validPeriod || !value.moduleCodes.length)) ||
           (value.status !== 'Active' && (value.moduleCodes.length || value.capabilities.length))) throw invalid();
       // Project only facts required by the subscription page; no simulated entitlements.
       return { status: value.status, reason: value.reason, subscriptionId: value.subscriptionId,
