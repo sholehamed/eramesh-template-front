@@ -21,7 +21,10 @@ export interface PendingOrder {
   billingCycle: string; currency: string; grossAmount: number; discountAmount: number;
   netAmount: number; quotedAtUtc: string;
 }
-export interface Price { billingCycle: string; currency: string; amount: number; }
+export interface Price {
+  billingCycle: string; currency: string; amount: number;
+  isActive?: boolean; saleStartsAtUtc?: string | null; saleEndsAtUtc?: string | null;
+}
 export interface DraftDetails {
   id: string; planId: string; versionNumber: number; planCode: string; parentPlanVersionId: string | null;
   fingerprint: string;
@@ -53,7 +56,8 @@ export class PlanCatalogService {
         plans: this.http.get<PlanRow[]>(this.url),
         modules: this.http.get<CommercialModule[]>(this.url + '/commercial-modules'),
         orders: this.http.get<PendingOrder[]>(this.url + '/orders/pending'),
-      }).pipe(map(result => ({ ...result, canCreate: hasSystemUiAccess(snapshot, 'system.plan-catalog.create'), canEdit: hasSystemUiAccess(snapshot, 'system.plan-catalog.edit') })));
+      }).pipe(map(result => ({ ...result, canCreate: hasSystemUiAccess(snapshot, 'system.plan-catalog.create'), canEdit: hasSystemUiAccess(snapshot, 'system.plan-catalog.edit'),
+        canRevise: hasSystemUiAccess(snapshot, 'system.plan-catalog.action.new-revision') })));
     }));
   }
 
@@ -97,6 +101,31 @@ export class PlanCatalogService {
     }));
   }
 
+  revise(planId: string) {
+    return this.access.snapshot().pipe(switchMap(snapshot => {
+      if (!hasSystemUiAccess(snapshot, 'system.plan-catalog', 'system.plan-catalog.action.new-revision'))
+        return throwError(() => new Error('access_denied'));
+      return this.http.post<CatalogOperation>(this.url + '/' + encodeURIComponent(planId) + '/drafts', {})
+        .pipe(map(result => {
+          if (result?.ok !== true || result.code !== 'revision_created' || !result.id) throw new Error('invalid_receipt');
+          return result;
+        }));
+    }));
+  }
+
+  publish(versionId: string, fingerprint: string) {
+    return this.access.snapshot().pipe(switchMap(snapshot => {
+      if (!hasSystemUiAccess(snapshot, 'system.plan-catalog', 'system.plan-catalog.action.publish') ||
+          !/^[a-f0-9]{64}$/.test(fingerprint)) return throwError(() => new Error('access_denied_or_missing_version'));
+      return this.http.post<CatalogOperation>(this.url + '/drafts/' + encodeURIComponent(versionId) + '/publish', { fingerprint })
+        .pipe(map(result => {
+          if (result?.ok !== true || result.code !== 'published' || result.id !== versionId)
+            throw new Error('invalid_receipt');
+          return result;
+        }));
+    }));
+  }
+
   review(versionId: string) {
     const url = this.url + '/drafts/' + encodeURIComponent(versionId);
     return this.access.snapshot().pipe(switchMap(snapshot => {
@@ -106,8 +135,10 @@ export class PlanCatalogService {
         preview: this.http.get<DraftPreview>(url + '/preview'),
       }).pipe(map(result => {
         if (result.draft.id !== versionId || result.preview.versionId !== versionId ||
-          result.draft.versionNumber !== result.preview.versionNumber) throw new Error('draft_changed');
-        return result;
+          result.draft.versionNumber !== result.preview.versionNumber ||
+          !/^[a-f0-9]{64}$/.test(result.draft.fingerprint) ||
+          result.draft.fingerprint !== result.preview.fingerprint) throw new Error('draft_changed');
+        return { ...result, canPublish: hasSystemUiAccess(snapshot, 'system.plan-catalog.action.publish') };
       }));
     }));
   }
