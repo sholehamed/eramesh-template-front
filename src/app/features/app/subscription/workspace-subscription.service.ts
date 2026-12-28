@@ -18,8 +18,26 @@ export type SubscriptionStatus = 'Active' | 'Inactive' | 'Pending' | 'NotSubscri
 export interface SubscriptionSnapshot {
   status: SubscriptionStatus; reason: string; subscriptionId: string | null; planVersionId: string | null;
   startsAtUtc: string | null; endsAtUtc: string | null; hasCommercialEntitlement: boolean;
+  moduleCodes: string[]; features: SubscriptionFeature[]; quotaCodes: string[];
 }
-interface SubscriptionResponse extends SubscriptionSnapshot { moduleCodes: string[]; capabilities: unknown[]; }
+export interface SubscriptionFeature { code: string; enabled: boolean | null; modes: string[]; }
+interface SubscriptionResponse extends Omit<SubscriptionSnapshot, 'features' | 'quotaCodes'> {
+  capabilities: ResolvedCapability[];
+}
+interface ResolvedCapability {
+  code: string; booleanValue: boolean | null; integerValue: number | null;
+  isUnlimited: boolean; modes: string[];
+}
+export type UsageState = 'Measured' | 'DomainCountUnavailable' | 'InvalidAllowance' |
+  'PeriodNotConfigured' | 'PeriodUnavailable' | 'PeriodConflict';
+export interface CapabilityUsage {
+  code: string; kind: 'PeriodQuota' | 'CountLimit'; state: UsageState; isUnlimited: boolean;
+  limit: string | null; currentUsage: string | null; remaining: string | null;
+  periodStartUtc: string | null; periodEndUtc: string | null; periodCadence: string | null; overLimit: boolean;
+}
+export interface UsageProjection {
+  status: SubscriptionStatus; reason: string; subscriptionId: string | null; items: CapabilityUsage[];
+}
 const statuses: SubscriptionStatus[] = ['Active', 'Inactive', 'Pending', 'NotSubscribed', 'Invalid', 'Unavailable'];
 interface OrderResult { ok: boolean; code: string; order: PlanOrder | null; subscriptionId: string | null; }
 const guid = (v: unknown): v is string => typeof v === 'string' &&
@@ -30,6 +48,56 @@ const invalid = () => new HttpErrorResponse({ status: 502 });
 export const couponPattern = /^[0-9A-Fa-f]{24}$/;
 export const paymentCodePattern = /^PAY-[0-9A-F]{32}$/i;
 const money = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const code = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
+const uniqueCodes = (values: string[]): boolean =>
+  new Set(values.map(v => v.toLowerCase())).size === values.length;
+const units = (v: unknown): v is string => typeof v === 'string' &&
+  /^(0|[1-9][0-9]{0,18})$/.test(v) && BigInt(v) <= 9223372036854775807n;
+const validDate = (v: unknown): v is string => typeof v === 'string' && Number.isFinite(Date.parse(v));
+const cadences = ['SubscriptionTerm', 'MonthlyAnniversary', 'YearlyAnniversary'];
+const usageStates: UsageState[] = ['Measured', 'DomainCountUnavailable', 'InvalidAllowance',
+  'PeriodNotConfigured', 'PeriodUnavailable', 'PeriodConflict'];
+
+function validCapability(x: ResolvedCapability): boolean {
+  if (!x || !code(x.code) || typeof x.isUnlimited !== 'boolean' || !Array.isArray(x.modes) ||
+      x.modes.some(v => !code(v)) || !uniqueCodes(x.modes) ||
+      (x.booleanValue !== null && typeof x.booleanValue !== 'boolean') ||
+      (x.integerValue !== null && (!Number.isInteger(x.integerValue) || x.integerValue < 0))) return false;
+  return Number(x.booleanValue !== null) + Number(x.integerValue !== null) +
+    Number(x.isUnlimited) + Number(x.modes.length > 0) === 1;
+}
+
+function validUsage(x: CapabilityUsage): boolean {
+  if (!x || !code(x.code) || !['PeriodQuota', 'CountLimit'].includes(x.kind) ||
+      !usageStates.includes(x.state) || typeof x.isUnlimited !== 'boolean' || typeof x.overLimit !== 'boolean' ||
+      (x.limit !== null && !units(x.limit)) || (x.currentUsage !== null && !units(x.currentUsage)) ||
+      (x.remaining !== null && !units(x.remaining)) ||
+      (x.periodCadence !== null && !cadences.includes(x.periodCadence))) return false;
+  const noPeriod = x.periodStartUtc === null && x.periodEndUtc === null;
+  const period = validDate(x.periodStartUtc) && validDate(x.periodEndUtc) &&
+    Date.parse(x.periodStartUtc) < Date.parse(x.periodEndUtc) && x.periodCadence !== null;
+  if ((!noPeriod && !period) || (x.isUnlimited && x.limit !== null)) return false;
+  if (x.kind === 'CountLimit' && (!noPeriod || x.periodCadence !== null ||
+      !['DomainCountUnavailable', 'InvalidAllowance'].includes(x.state))) return false;
+  if (x.state === 'DomainCountUnavailable' && x.kind !== 'CountLimit') return false;
+  if (x.state !== 'InvalidAllowance' && !x.isUnlimited && x.limit === null) return false;
+  if (x.state !== 'Measured')
+    return x.currentUsage === null && x.remaining === null && !x.overLimit;
+  if (x.kind !== 'PeriodQuota' || !period || !units(x.currentUsage)) return false;
+  if (x.isUnlimited) return x.remaining === null && !x.overLimit;
+  if (!units(x.limit) || !units(x.remaining)) return false;
+  const limit = BigInt(x.limit), used = BigInt(x.currentUsage);
+  return x.overLimit === (used > limit) && BigInt(x.remaining) === (used > limit ? 0n : limit - used);
+}
+
+// A renewal can occur between the two read calls: never attach another
+// period's measurements to the current plan. No client-estimated quota.
+export function usageForSubscription(current: SubscriptionSnapshot, usage: UsageProjection | null): UsageProjection | null {
+  if (current.status !== 'Active' || usage?.status !== 'Active' ||
+      usage.subscriptionId?.toLowerCase() !== current.subscriptionId?.toLowerCase()) return null;
+  const codes = new Set(current.quotaCodes.map(v => v.toLowerCase()));
+  return usage.items.length === codes.size && usage.items.every(x => codes.has(x.code.toLowerCase())) ? usage : null;
+}
 
 @Injectable({ providedIn: 'root' })
 export class WorkspaceSubscriptionService {
@@ -52,8 +120,9 @@ export class WorkspaceSubscriptionService {
       if (!this.canRead() || this.context() !== expected) throw denied();
       if (!value || !statuses.includes(value.status) || typeof value.reason !== 'string' ||
           value.hasCommercialEntitlement !== (value.status === 'Active') ||
-          !Array.isArray(value.moduleCodes) || value.moduleCodes.some(x => typeof x !== 'string') ||
-          !Array.isArray(value.capabilities)) throw invalid();
+          !Array.isArray(value.moduleCodes) || value.moduleCodes.some(x => !code(x)) || !uniqueCodes(value.moduleCodes) ||
+          !Array.isArray(value.capabilities) || value.capabilities.some(x => !validCapability(x)) ||
+          !uniqueCodes(value.capabilities.map(x => x.code))) throw invalid();
       const noPeriod = value.subscriptionId === null && value.planVersionId === null &&
         value.startsAtUtc === null && value.endsAtUtc === null;
       const validPeriod = guid(value.subscriptionId) && guid(value.planVersionId) &&
@@ -63,10 +132,26 @@ export class WorkspaceSubscriptionService {
           (value.reason === 'subscription_expired' && (value.status !== 'Inactive' || !validPeriod)) ||
           (value.status === 'Active' && (!validPeriod || !value.moduleCodes.length)) ||
           (value.status !== 'Active' && (value.moduleCodes.length || value.capabilities.length))) throw invalid();
-      // Project only facts required by the subscription page; no simulated entitlements.
+      // Numeric allowances in /me are JSON long values; never use them
+      // for display or arithmetic. /usage returns exact decimal strings.
       return { status: value.status, reason: value.reason, subscriptionId: value.subscriptionId,
         planVersionId: value.planVersionId, startsAtUtc: value.startsAtUtc, endsAtUtc: value.endsAtUtc,
-        hasCommercialEntitlement: value.hasCommercialEntitlement };
+        hasCommercialEntitlement: value.hasCommercialEntitlement, moduleCodes: value.moduleCodes,
+        features: value.capabilities.filter(x => x.booleanValue !== null || x.modes.length > 0)
+          .map(x => ({ code: x.code, enabled: x.booleanValue, modes: x.modes })),
+        quotaCodes: value.capabilities.filter(x => x.integerValue !== null || x.isUnlimited).map(x => x.code) };
+    }));
+  }
+  usage(expected: string): Observable<UsageProjection> {
+    if (!expected || !this.canRead() || this.context() !== expected) return throwError(denied);
+    return this.http.get<UsageProjection>(environment.apiUrl + '/tenant/workspace/subscription/usage').pipe(map(value => {
+      if (!this.canRead() || this.context() !== expected) throw denied();
+      if (!value || !statuses.includes(value.status) || typeof value.reason !== 'string' ||
+          !Array.isArray(value.items) || value.items.some(x => !validUsage(x)) ||
+          !uniqueCodes(value.items.map(x => x.code)) ||
+          (value.status === 'Active' ? !guid(value.subscriptionId) :
+            value.subscriptionId !== null || value.items.length !== 0)) throw invalid();
+      return value;
     }));
   }
   offers(expected: string): Observable<OrderOffer[]> {
