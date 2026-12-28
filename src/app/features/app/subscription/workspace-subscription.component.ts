@@ -1,40 +1,63 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CustomInputComponent } from '../../../shared/components/form-components';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { EMPTY, finalize, forkJoin, switchMap } from 'rxjs';
 import { ConfirmDialogComponent, GridColumn, GridComponent, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
-import { OrderOffer, PlanOrder, WorkspaceSubscriptionService } from './workspace-subscription.service';
+import { couponPattern, paymentCodePattern, OrderOffer, PlanOrder, WorkspaceSubscriptionService } from './workspace-subscription.service';
 
 @Component({
   selector: 'app-workspace-subscription',
-  imports: [PageHeaderComponent, GridComponent, MatButtonModule, MatCardModule, MatDialogModule],
+  imports: [PageHeaderComponent, GridComponent, MatButtonModule, MatCardModule, MatDialogModule, ReactiveFormsModule, CustomInputComponent],
   template: `
     <app-page-header />
     <mat-card class="mb-25 border-radius">
       <mat-card-header><mat-card-title>سفارش‌های اشتراک</mat-card-title></mat-card-header>
       <mat-card-content>
-        <p>ایجاد سفارش به معنی پرداخت یا فعال شدن اشتراک نیست. مبلغ نهایی در سفارش ثبت‌شده مشخص می‌شود.</p>
+        <p>مبلغ نهایی و وضعیت تسویه از سرور دریافت می‌شود. تخفیف کامل می‌تواند اشتراک را بدون پرداخت فعال کند.</p>
         <button mat-button type="button" [disabled]="loading() || busy()" (click)="load()">به‌روزرسانی</button>
         @if (loading()) { <p role="status">در حال دریافت اطلاعات...</p> }
         @if (error()) { <p role="alert">{{ error() }}</p> }
         @if (notice()) { <p role="status">{{ notice() }}</p> }
         @if (!loading() && !error() && !orders().length) { <p>هنوز سفارشی ثبت نشده است.</p> }
-        @if (orders().length) {
+        @if (orders().length && service.context() && service.canRead()) {
           <app-grid [columns]="columns" [data]="rows()" [autoLoad]="false"
             [enablePagination]="false" [enableSearch]="false" [enableAddButton]="false" />
         }
       </mat-card-content>
     </mat-card>
-    @if (service.canOrder() && !loading() && !error() && !blocked()) {
-      @if (orders().some(isPending)) {
-        <p role="status">یک سفارش در انتظار پرداخت دارید. ابتدا وضعیت همان سفارش را پیگیری کنید.</p>
+    @if (canOperate() && !loading() && !error() && !blocked()) {
+      @if (pendingOrders().length === 1) {
+        @if (pendingOrders()[0]; as order) {
+          <mat-card class="mb-25 border-radius">
+            <mat-card-header><mat-card-title>پرداخت سفارش با کد پرداخت</mat-card-title></mat-card-header>
+            <mat-card-content>
+              <p>مبلغ قابل پرداخت: {{ money(order.netAmount) }} ریال</p>
+              <p>کد پرداخت باید معادل مبلغ نهایی سفارش باشد. کد تخفیف در این مرحله قابل استفاده نیست.</p>
+              <form [formGroup]="paymentForm" (ngSubmit)="pay(order)">
+                <app-custom-input controlName="code" label="کد پرداخت" type="password" autocomplete="off"
+                  [validationErrors]="paymentErrors" />
+                <button mat-flat-button type="submit" [disabled]="paymentForm.invalid || busy() || order.netAmount <= 0">پرداخت و فعال‌سازی</button>
+              </form>
+            </mat-card-content>
+          </mat-card>
+        }
+      } @else if (pendingOrders().length > 1) {
+        <p role="alert">بیش از یک سفارش در انتظار پرداخت وجود دارد. برای بررسی با پشتیبانی تماس بگیرید.</p>
       } @else {
         <mat-card class="mb-25 border-radius">
           <mat-card-header><mat-card-title>پلن‌های قابل سفارش</mat-card-title></mat-card-header>
           <mat-card-content>
             @if (!offers().length) { <p>در حال حاضر طرح قابل خرید منتشر نشده است.</p> }
+            @if (offers().length) {
+              <form [formGroup]="couponForm">
+                <app-custom-input controlName="code" label="کد تخفیف (اختیاری)" type="password" autocomplete="off"
+                  [validationErrors]="couponErrors" />
+              </form>
+            }
             <div class="row">
               @for (offer of offers(); track offer.versionId + offer.cycle) {
                 <div class="col-md-6 col-lg-4">
@@ -43,7 +66,7 @@ import { OrderOffer, PlanOrder, WorkspaceSubscriptionService } from './workspace
                     <mat-card-content>
                       <p>{{ cycleLabel(offer.cycle) }}</p>
                       <p>{{ money(offer.amount) }} ریال</p>
-                      <button mat-flat-button type="button" [disabled]="busy()" (click)="create(offer)">ایجاد سفارش</button>
+                      <button mat-flat-button type="button" [disabled]="busy() || couponForm.invalid" (click)="create(offer)">ایجاد سفارش</button>
                     </mat-card-content>
                   </mat-card>
                 </div>
@@ -68,10 +91,37 @@ export class WorkspaceSubscriptionComponent implements OnInit {
   readonly error = signal('');
   readonly notice = signal('');
   readonly isPending = (row: PlanOrder) => row.status === 'Pending';
+  readonly pendingOrders = computed(() => this.orders().filter(this.isPending));
+  readonly couponForm = new FormGroup({
+    code: new FormControl('', { nonNullable: true, validators: [Validators.pattern(couponPattern)] }),
+  });
+  readonly paymentForm = new FormGroup({
+    code: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(paymentCodePattern)] }),
+  });
+  readonly couponErrors = [{ type: 'pattern', message: 'کد تخفیف باید ۲۴ نویسه هگزادسیمال باشد.' }];
+  readonly paymentErrors = [
+    { type: 'required', message: 'وارد کردن کد پرداخت الزامی است.' },
+    { type: 'pattern', message: 'قالب کد پرداخت معتبر نیست.' },
+  ];
+  constructor() {
+    this.destroyRef.onDestroy(() => this.clearCodes());
+    effect(() => {
+      const current = this.service.context();
+      if (this.scope && current !== this.scope) {
+        this.clearCodes();
+        this.orders.set([]); this.offers.set([]); this.blocked.set(true);
+        this.notice.set(''); this.error.set('فضای کاری تغییر کرده است. اطلاعات را به‌روزرسانی کنید.');
+      }
+    });
+  }
+  canOperate(): boolean { return !!this.scope && this.service.context() === this.scope && this.service.canOrder(); }
+  private clearCodes(): void { this.couponForm.reset(); this.paymentForm.reset(); }
   readonly columns: GridColumn[] = [
     { key: 'id', label: 'شناسه سفارش', type: 'text' },
     { key: 'title', label: 'پلن', type: 'text' },
     { key: 'cycle', label: 'دوره', type: 'text' },
+    { key: 'gross', label: 'مبلغ اولیه (ریال)', type: 'text' },
+    { key: 'discount', label: 'تخفیف (ریال)', type: 'text' },
     { key: 'amount', label: 'مبلغ نهایی (ریال)', type: 'text' },
     { key: 'state', label: 'وضعیت سفارش', type: 'text' },
     { key: 'date', label: 'تاریخ ثبت', type: 'text' },
@@ -80,7 +130,8 @@ export class WorkspaceSubscriptionComponent implements OnInit {
     pageNumber: 1, totalPages: 1, totalCount: this.orders().length,
     data: this.orders().map(row => ({ id: row.id,
       title: this.offers().find(x => x.versionId === row.planVersionId)?.title ?? row.planVersionId,
-      cycle: this.cycleLabel(row.billingCycle), amount: this.money(row.netAmount),
+      cycle: this.cycleLabel(row.billingCycle), gross: this.money(row.grossAmount),
+      discount: this.money(row.discountAmount), amount: this.money(row.netAmount),
       state: ({ Pending: 'در انتظار پرداخت', Settled: 'تسویه‌شده', Cancelled: 'لغوشده', Refunded: 'بازپرداخت‌شده' })[row.status],
       date: new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium' }).format(new Date(row.quotedAtUtc)) })),
   }));
@@ -89,6 +140,7 @@ export class WorkspaceSubscriptionComponent implements OnInit {
   ngOnInit(): void { this.load(); }
   load(): void {
     if (this.loading() || this.busy()) return;
+    this.clearCodes();
     this.orders.set([]); this.offers.set([]); this.error.set('');
     const scope = this.scope = this.service.context();
     if (!scope || !this.service.canRead()) { this.error.set('دسترسی به سفارش‌ها تأیید نشد.'); return; }
@@ -107,19 +159,23 @@ export class WorkspaceSubscriptionComponent implements OnInit {
   create(offer: OrderOffer): void {
     const scope = this.scope;
     if (!scope || this.service.context() !== scope || !this.service.canOrder() ||
-        this.busy() || this.loading() || this.blocked() || this.orders().some(this.isPending)) return;
+        this.busy() || this.loading() || this.blocked() || this.error() || this.couponForm.invalid ||
+        this.pendingOrders().length || !this.offers().includes(offer)) return;
+    const coupon = this.couponForm.controls.code.value || undefined;
+    this.couponForm.reset();
     this.busy.set(true); this.notice.set(''); this.error.set('');
     let attempted = false;
     this.dialog.open(ConfirmDialogComponent, { data: {
       title: 'ایجاد سفارش اشتراک',
       message: offer.title + ' — ' + this.cycleLabel(offer.cycle) + ' — ' + this.money(offer.amount) +
-        ' ریال. این اقدام پرداخت یا فعال‌سازی نیست.',
+        ' ریال پیش از تخفیف. ' + (coupon ? 'کد تخفیف در سرور بررسی می‌شود؛ تخفیف کامل می‌تواند اشتراک را فعال کند.' :
+          'این اقدام پرداخت یا فعال‌سازی نیست.'),
       acceptLabel: 'ایجاد سفارش', cancelLabel: 'انصراف',
     } }).afterClosed().pipe(
       switchMap(ok => {
         if (ok !== true) return EMPTY;
         attempted = true;
-        return this.service.create(offer, scope, crypto.randomUUID());
+        return this.service.create(offer, scope, crypto.randomUUID(), coupon);
       }),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => {
@@ -128,8 +184,53 @@ export class WorkspaceSubscriptionComponent implements OnInit {
       }),
     ).subscribe({
       next: row => this.notice.set(row.status === 'Pending' ?
-        'سفارش ثبت شد و در انتظار پرداخت است.' : 'وضعیت سفارش از سرور دریافت شد.'),
-      error: () => { this.blocked.set(true); this.notice.set('نتیجه ایجاد سفارش تأیید نشد. وضعیت سفارش‌ها را بررسی کنید.'); },
+        'سفارش ثبت شد و در انتظار پرداخت است.' : row.status === 'Settled' && row.settlementKind === 'ZeroTotalCoupon' ?
+          'سفارش با تخفیف کامل تسویه شد.' : 'وضعیت سفارش از سرور دریافت شد.'),
+      error: err => {
+        this.blocked.set(true);
+        const reason = err?.error?.code;
+        this.notice.set(reason === 'coupon_usage_exhausted' ? 'سقف استفاده از کد تخفیف تکمیل شده است.' :
+          ['coupon_invalid', 'coupon_invalid_or_expired', 'coupon_zero_discount'].includes(reason) ?
+            'کد تخفیف برای این سفارش معتبر نیست.' :
+            'نتیجه ایجاد سفارش تأیید نشد. وضعیت سفارش‌ها را بررسی کنید.');
+      },
+    });
+  }
+  pay(order: PlanOrder): void {
+    const scope = this.scope;
+    if (!scope || !this.canOperate() || this.busy() || this.loading() || this.blocked() ||
+        this.error() || this.paymentForm.invalid || order.netAmount <= 0 ||
+        this.pendingOrders().length !== 1 || this.pendingOrders()[0] !== order) return;
+    const code = this.paymentForm.controls.code.value;
+    this.paymentForm.reset();
+    this.busy.set(true); this.notice.set(''); this.error.set('');
+    let attempted = false;
+    this.dialog.open(ConfirmDialogComponent, { data: {
+      title: 'تأیید پرداخت با کد',
+      message: 'تسویه سفارش به مبلغ ' + this.money(order.netAmount) +
+        ' ریال با کد پرداخت. در صورت تأیید سرور، کد مصرف و اشتراک فعال خواهد شد.',
+      acceptLabel: 'تأیید پرداخت', cancelLabel: 'انصراف',
+    } }).afterClosed().pipe(
+      switchMap(ok => {
+        if (ok !== true) return EMPTY;
+        attempted = true;
+        return this.service.redeemPaymentCode(order, scope, code);
+      }),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => {
+        this.busy.set(false);
+        if (attempted && !this.destroyRef.destroyed) this.load();
+      }),
+    ).subscribe({
+      next: () => this.notice.set('پرداخت با کد تأیید و اشتراک فعال شد.'),
+      error: err => {
+        this.blocked.set(true);
+        const reason = err?.error?.code;
+        this.notice.set(reason === 'payment_code_amount_mismatch' ? 'مبلغ کد پرداخت با مبلغ نهایی سفارش برابر نیست.' :
+          ['invalid_payment_code', 'payment_code_invalid_or_unavailable'].includes(reason) ?
+            'کد پرداخت نامعتبر یا غیرقابل استفاده است.' :
+            'پرداخت تأیید نشد. مبلغ، اعتبار کد و وضعیت سفارش را بررسی کنید.');
+      },
     });
   }
 }
