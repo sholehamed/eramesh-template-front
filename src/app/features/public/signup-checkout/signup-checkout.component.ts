@@ -268,8 +268,15 @@ export class SignupCheckoutComponent {
                     this.plans.set(plans);
                     const requested = this.route.snapshot.paramMap.get('plan') ?? this.route.snapshot.queryParamMap.get('plan');
                     const selected = plans.find(x => x.key === requested);
-                    if (selected) this.selectPlan(selected);
-                    else this.form.controls.subscription.controls.planKey.setValue('');
+                    if (selected) {
+                        this.selectPlan(selected);
+                        const requestedCycle = this.route.snapshot.queryParamMap.get('billingCycle');
+                        if (requestedCycle === 'monthly' || requestedCycle === 'yearly') {
+                            this.setBillingCycle(requestedCycle);
+                            if (this.selectedPrice === null)
+                                this.catalogError.set('دوره پرداخت درخواستی دیگر در دسترس نیست؛ دوره دیگری انتخاب کنید.');
+                        }
+                    } else this.form.controls.subscription.controls.planKey.setValue('');
                     if (!plans.length) this.catalogError.set('در حال حاضر پلن قابل ثبت‌نام منتشر نشده است.');
                     else if (requested && !selected) this.catalogError.set('پلن درخواستی در دسترس نیست؛ پلن دیگری انتخاب کنید.');
                 },
