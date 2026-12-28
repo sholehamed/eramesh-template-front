@@ -5,14 +5,16 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { CustomInputComponent, CustomCheckboxComponent } from '../../../shared/components/form-components';
 import { Observable } from 'rxjs';
 import { PlanCatalogBillingComponent } from './plan-catalog-billing.component';
 import { GridColumn, GridComponent, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
-import { CatalogOperation, CommercialModule, DraftDetails, DraftPreview, PlanCatalogService, PlanRow } from './plan-catalog.service';
+import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, DraftPreview, PendingOrder, PlanCatalogService, PlanRow } from './plan-catalog.service';
 
 @Component({
   selector: 'app-plan-catalog',
-  imports: [PageHeaderComponent, GridComponent, MatCardModule, MatButtonModule, RouterLink, PlanCatalogBillingComponent],
+  imports: [PageHeaderComponent, GridComponent, MatCardModule, MatButtonModule, RouterLink, PlanCatalogBillingComponent, ReactiveFormsModule, CustomInputComponent, CustomCheckboxComponent],
   template: `
     <app-page-header />
     <div class="d-flex align-items-center justify-content-between mb-3">
@@ -94,7 +96,32 @@ import { CatalogOperation, CommercialModule, DraftDetails, DraftPreview, PlanCat
         } @empty { <li>ماژول تجاری ثبت‌شده‌ای برای این محصول وجود ندارد.</li> }</ul>
       </mat-card>
       <app-grid title="سفارش‌های در انتظار پرداخت" [columns]="orderColumns" [data]="orders()"
-        [autoLoad]="false" [enableSearch]="false" [enablePagination]="false" [enableAddButton]="false" />
+        [autoLoad]="false" [enableSearch]="false" [enablePagination]="false" [enableAddButton]="false" [enableActions]="canAttest()">
+        <ng-template #actionTemplate let-row>
+          @if (canAttest() && payable(row)) {
+            <button mat-button [disabled]="mutating() || reviewing()" (click)="selectAttestation(row.id)">تأیید پرداخت دستی</button>
+          }
+        </ng-template>
+      </app-grid>
+      @if (canAttest() && selectedOrder(); as order) {
+        <mat-card class="mb-25 p-3">
+          <h5>تأیید پرداخت خارج از سامانه</h5>
+          <p>شناسه سفارش: {{ order.id }}</p>
+          <p>مستأجر: {{ order.tenantId }}</p>
+          <p>مبلغ نهایی: {{ money(order.netAmount, order.currency) }}</p>
+          <p>ابتدا دریافت واقعی همین مبلغ را خارج از سامانه بررسی کنید. این اقدام جایگزین استعلام درگاه بانکی نیست.</p>
+          <form [formGroup]="attestationForm" (ngSubmit)="attest()">
+            <app-custom-input controlName="receiptReference" label="شماره پیگیری یا شناسه رسید" autocomplete="off"
+              [validationErrors]="referenceErrors" />
+            <app-custom-checkbox controlName="paymentVerified"
+              label="دریافت مبلغ نهایی همین سفارش را مستقلاً بررسی و تأیید کرده‌ام." />
+            <div class="d-flex flex-wrap gap-2">
+              <button mat-flat-button type="submit" [disabled]="mutating() || reviewing() || !attestationValid()">تأیید و فعال‌سازی اشتراک</button>
+              <button mat-button type="button" [disabled]="mutating()" (click)="clearAttestation()">انصراف</button>
+            </div>
+          </form>
+        </mat-card>
+      }
       @if (orders()?.totalCount === 100) { <p>حداکثر ۱۰۰ سفارش توسط سرویس برگردانده می‌شود.</p> }
       <app-plan-catalog-billing [planOptions]="publishedPlanOptions()" />
     }
@@ -105,6 +132,19 @@ export class PlanCatalogComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = inject(MatDialog);
   readonly canRevise = signal(false);
+  readonly canAttest = signal(false);
+  private readonly pendingOrders = signal<PendingOrder[]>([]);
+  readonly selectedOrder = signal<PendingOrder | null>(null);
+  readonly payable = canAttestOrder;
+  readonly attestationForm = new FormGroup({
+    receiptReference: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(6), Validators.maxLength(160)] }),
+    paymentVerified: new FormControl(false, { nonNullable: true, validators: Validators.requiredTrue }),
+  });
+  readonly referenceErrors = [
+    { type: 'required', message: 'شماره پیگیری الزامی است.' },
+    { type: 'minlength', message: 'شماره پیگیری حداقل ۶ نویسه باشد.' },
+    { type: 'maxlength', message: 'شماره پیگیری حداکثر ۱۶۰ نویسه باشد.' },
+  ];
   readonly mutating = signal(false);
   readonly notice = signal('');
   readonly canCreate = signal(false);
@@ -128,11 +168,36 @@ export class PlanCatalogComponent {
     { key: 'grossLabel', label: 'مبلغ پایه' }, { key: 'discountLabel', label: 'تخفیف' },
     { key: 'netLabel', label: 'قابل پرداخت' }, { key: 'quotedLabel', label: 'تاریخ سفارش' },
   ];
-  constructor() { this.load(); }
+  constructor() {
+    this.destroyRef.onDestroy(() => this.clearAttestation());
+    this.load();
+  }
+
+  selectAttestation(id: string) {
+    if (!this.canAttest() || this.loading() || this.reviewing() || this.mutating()) return;
+    this.clearAttestation();
+    const order = this.pendingOrders().find(x => x.id === id);
+    if (order && canAttestOrder(order)) this.selectedOrder.set(order);
+  }
+  clearAttestation() { this.selectedOrder.set(null); this.attestationForm.reset(); }
+  attestationValid() { return this.attestationForm.valid && validAttestation(this.attestationForm.getRawValue()); }
+  attest() {
+    const order = this.selectedOrder();
+    if (!this.canAttest() || !order || !this.pendingOrders().includes(order) || !canAttestOrder(order) ||
+        this.loading() || this.reviewing() || this.mutating() || !this.attestationValid()) return;
+    const input = this.attestationForm.getRawValue();
+    this.clearAttestation();
+    this.confirmMutation('تأیید نهایی پرداخت دستی',
+      'دریافت ' + this.money(order.netAmount, order.currency) + ' برای سفارش ' + order.id +
+      ' متعلق به مستأجر ' + order.tenantId + ' تأیید شود؟ در صورت پذیرش سرور اشتراک فعال خواهد شد.',
+      'تأیید پرداخت', () => this.service.attestExternal(order, input),
+      'پرداخت دستی ثبت و فعال‌سازی اشتراک توسط سرور تأیید شد.');
+  }
 
   load() {
     if (this.loading() || this.reviewing() || this.mutating()) return;
     this.loading.set(true); this.error.set(''); this.canCreate.set(false); this.canEdit.set(false); this.canRevise.set(false);
+    this.canAttest.set(false); this.pendingOrders.set([]); this.clearAttestation();
     this.plans.set(null); this.orders.set(null); this.modules.set([]); this.selected.set(null);
     this.service.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
@@ -145,6 +210,7 @@ export class PlanCatalogComponent {
           .map(x => ({ id: x.latestPublishedVersionId!, name: x.name })));
         this.modules.set(result.modules);
         this.canCreate.set(result.canCreate); this.canEdit.set(result.canEdit); this.canRevise.set(result.canRevise);
+        this.canAttest.set(result.canAttest); this.pendingOrders.set(result.orders);
         this.orders.set(this.page(result.orders.map(order => ({ ...order,
           cycleLabel: this.cycle(order.billingCycle), grossLabel: this.money(order.grossAmount, order.currency),
           discountLabel: this.money(order.discountAmount, order.currency), netLabel: this.money(order.netAmount, order.currency),
@@ -164,6 +230,7 @@ export class PlanCatalogComponent {
       error: () => {
         this.reviewing.set(false);
         this.canCreate.set(false); this.canEdit.set(false); this.canRevise.set(false);
+        this.canAttest.set(false); this.pendingOrders.set([]); this.clearAttestation();
         this.plans.set(null); this.orders.set(null); this.modules.set([]);
         this.error.set('بررسی پیش‌نویس ناموفق بود. برای دریافت مجدد اطلاعات بروزرسانی کنید.');
       },
@@ -187,8 +254,8 @@ export class PlanCatalogComponent {
       'نسخه پلن منتشر شد.');
   }
 
-  private confirmMutation(title: string, message: string, acceptLabel: string,
-    run: () => Observable<CatalogOperation>, success: string) {
+  private confirmMutation<T>(title: string, message: string, acceptLabel: string,
+    run: () => Observable<T>, success: string) {
     if (this.loading() || this.reviewing() || this.mutating()) return;
     this.mutating.set(true); this.notice.set('');
     this.dialog.open(ConfirmDialogComponent, { width: '420px', data: { title, message, acceptLabel } })
@@ -199,6 +266,7 @@ export class PlanCatalogComponent {
           error: () => {
             this.mutating.set(false); this.selected.set(null);
             this.canCreate.set(false); this.canEdit.set(false); this.canRevise.set(false);
+            this.canAttest.set(false); this.pendingOrders.set([]); this.clearAttestation();
             this.plans.set(null); this.orders.set(null); this.modules.set([]);
             this.error.set('نتیجه عملیات تأیید نشد. برای بررسی وضعیت واقعی، فهرست را بروزرسانی کنید.');
           },

@@ -21,6 +21,26 @@ export interface PendingOrder {
   billingCycle: string; currency: string; grossAmount: number; discountAmount: number;
   netAmount: number; quotedAtUtc: string;
 }
+export interface ManualAttestation { receiptReference: string; paymentVerified: boolean; }
+interface ExternalSettlementResult {
+  ok: boolean; code: string; subscriptionId: string | null;
+  order: (PendingOrder & { settlementKind: string; settlementReference: string; settledAtUtc: string }) | null;
+}
+const guid = (value: unknown): value is string => typeof value === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) &&
+  value !== '00000000-0000-0000-0000-000000000000';
+export function canAttestOrder(order: PendingOrder): boolean {
+  return !!order && guid(order.id) && guid(order.tenantId) && guid(order.planVersionId) &&
+    order.status === 'Pending' && order.currency === 'IRR' && ['monthly', 'yearly'].includes(order.billingCycle) &&
+    [order.grossAmount, order.discountAmount, order.netAmount].every(x => Number.isSafeInteger(x) && x >= 0) &&
+    order.netAmount > 0 && order.grossAmount === order.discountAmount + order.netAmount &&
+    Number.isFinite(Date.parse(order.quotedAtUtc));
+}
+export function validAttestation(input: ManualAttestation): boolean {
+  if (input?.paymentVerified !== true || typeof input.receiptReference !== 'string') return false;
+  const length = input.receiptReference.trim().length;
+  return length >= 6 && length <= 160 && !/[\x00-\x1f\x7f-\x9f]/.test(input.receiptReference);
+}
 export interface Price {
   billingCycle: string; currency: string; amount: number;
   isActive?: boolean; saleStartsAtUtc?: string | null; saleEndsAtUtc?: string | null;
@@ -64,7 +84,32 @@ export class PlanCatalogService {
         modules: this.http.get<CommercialModule[]>(this.url + '/commercial-modules'),
         orders: this.http.get<PendingOrder[]>(this.url + '/orders/pending'),
       }).pipe(map(result => ({ ...result, canCreate: hasSystemUiAccess(snapshot, 'system.plan-catalog.create'), canEdit: hasSystemUiAccess(snapshot, 'system.plan-catalog.edit'),
-        canRevise: hasSystemUiAccess(snapshot, 'system.plan-catalog.action.new-revision') })));
+        canRevise: hasSystemUiAccess(snapshot, 'system.plan-catalog.action.new-revision'),
+        canAttest: hasSystemUiAccess(snapshot, 'system.plan-catalog.action.attest-external') })));
+    }));
+  }
+
+  attestExternal(order: PendingOrder, input: ManualAttestation) {
+    if (!canAttestOrder(order) || !validAttestation(input))
+      return throwError(() => new Error('invalid_attestation'));
+    const body: ManualAttestation = { receiptReference: input.receiptReference.trim(), paymentVerified: true };
+    return this.access.snapshot().pipe(switchMap(snapshot => {
+      if (!hasSystemUiAccess(snapshot, 'system.plan-catalog', 'system.plan-catalog.action.attest-external'))
+        return throwError(() => new Error('access_denied'));
+      return this.http.post<ExternalSettlementResult>(this.url + '/orders/' + order.id + '/confirm-external', body)
+        .pipe(map(result => {
+          const row = result?.order;
+          if (result?.ok !== true || !['settled_and_activated', 'already_settled'].includes(result.code) ||
+              !guid(result.subscriptionId) || !row || row.id !== order.id || row.tenantId !== order.tenantId ||
+              row.planVersionId !== order.planVersionId || row.billingCycle !== order.billingCycle ||
+              row.currency !== order.currency || row.grossAmount !== order.grossAmount ||
+              row.discountAmount !== order.discountAmount || row.netAmount !== order.netAmount ||
+              row.status !== 'Settled' || row.settlementKind !== 'ExternalManual' ||
+              row.settlementReference !== body.receiptReference || !Number.isFinite(Date.parse(row.settledAtUtc)))
+            throw new Error('invalid_receipt');
+          // Do not retain or expose the sensitive receipt reference to the page.
+          return undefined;
+        }));
     }));
   }
 

@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import systemRoutes from '../system.routes';
 import { systemUiAccessGuard } from '../../../shared/guards/system-ui-access.guard';
-import { PlanCatalogService } from './plan-catalog.service';
+import { PendingOrder, PlanCatalogService } from './plan-catalog.service';
 
 describe('System plan catalog', () => {
   let service: PlanCatalogService, http: HttpTestingController;
@@ -70,6 +70,48 @@ describe('System plan catalog', () => {
     http.expectOne(root + '/drafts/draft-id/preview').flush({ versionId: 'different', versionNumber: 1 });
     expect(failed).toBe(true);
   });
+  const order: PendingOrder = {
+    id: '11111111-2222-3333-4444-555555555555', tenantId: '22222222-2222-3333-4444-555555555555',
+    planVersionId: '33333333-2222-3333-4444-555555555555', status: 'Pending', billingCycle: 'monthly',
+    currency: 'IRR', grossAmount: 12000, discountAmount: 2000, netAmount: 10000, quotedAtUtc: '2026-12-28T00:00:00Z',
+  };
+  const attestDecision = (allowed: boolean) => ({ schemaVersion: 2, entries: [
+    ...decision(true).entries,
+    { key: 'system.plan-catalog.action.attest-external', type: 'ACTION', allowed },
+  ] });
+  const attestation = { receiptReference: 'synthetic-receipt-123', paymentVerified: true };
+  const settlement = { ok: true, code: 'settled_and_activated', subscriptionId: order.planVersionId,
+    order: { ...order, status: 'Settled', settlementKind: 'ExternalManual',
+      settlementReference: attestation.receiptReference, settledAtUtc: '2026-12-28T00:01:00Z' } };
+
+  it('attests the exact pending order after fresh ACTION, sending only evidence and explicit confirmation', () => {
+    let success = false;
+    service.attestExternal(order, attestation).subscribe(() => success = true);
+    http.expectOne('/api/system/UiAccess/me').flush(attestDecision(true));
+    const post = http.expectOne({ method: 'POST', url: root + '/orders/' + order.id + '/confirm-external' });
+    expect(post.request.body).toEqual(attestation);
+    post.flush(settlement);
+    expect(success).toBe(true);
+  });
+
+  it('does not send an attestation without explicit verification, valid order or live permission', () => {
+    service.attestExternal(order, { ...attestation, paymentVerified: false }).subscribe({ error: err => expect(err.message).toBe('invalid_attestation') });
+    service.attestExternal({ ...order, netAmount: 0 }, attestation).subscribe({ error: err => expect(err.message).toBe('invalid_attestation') });
+    http.expectNone('/api/system/UiAccess/me');
+    service.attestExternal(order, attestation).subscribe({ error: err => expect(err.message).toBe('access_denied') });
+    http.expectOne('/api/system/UiAccess/me').flush(attestDecision(false));
+    http.expectNone(req => req.method === 'POST');
+  });
+
+  it('rejects a foreign or mismatched settlement receipt', () => {
+    let failed = false;
+    service.attestExternal(order, attestation).subscribe({ error: err => failed = err.message === 'invalid_receipt' });
+    http.expectOne('/api/system/UiAccess/me').flush(attestDecision(true));
+    http.expectOne(root + '/orders/' + order.id + '/confirm-external').flush({ ...settlement,
+      order: { ...settlement.order, tenantId: order.id } });
+    expect(failed).toBe(true);
+  });
+
   it('only posts a draft after fresh parent and create PAGE decisions', () => {
     const input = { code: 'solo', name: 'Solo', description: null, displayTitle: 'Solo',
       displaySubtitle: null, parentPlanVersionId: null };
