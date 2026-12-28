@@ -14,6 +14,10 @@ export interface PlanOrder {
   quotedAtUtc: string; settledAtUtc: string | null;
   settlementKind: string | null; settlementReference: string | null;
 }
+export interface OrderHistoryRow extends Omit<PlanOrder, 'settlementReference'> { planTitle: string; }
+export interface OrderHistoryPage {
+  pageNumber: number; totalPages: number; totalCount: number; data: OrderHistoryRow[];
+}
 export type SubscriptionStatus = 'Active' | 'Inactive' | 'Pending' | 'NotSubscribed' | 'Invalid' | 'Unavailable';
 export interface SubscriptionSnapshot {
   status: SubscriptionStatus; reason: string; subscriptionId: string | null; planVersionId: string | null;
@@ -190,6 +194,24 @@ export class WorkspaceSubscriptionService {
       if (!Array.isArray(rows) || rows.length > 50 || rows.some(r => !this.validate(r, tenant)) ||
           new Set(rows.map(r => r.id.toLowerCase())).size !== rows.length) throw invalid();
       return rows;
+    }));
+  }
+  history(expected: string, pageNumber: number, pageSize: number): Observable<OrderHistoryPage> {
+    const tenant = this.workspace.session()?.context.tenantId;
+    if (!tenant || this.context() !== expected || !this.canRead()) return throwError(denied);
+    if (!Number.isInteger(pageNumber) || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 50 ||
+        pageNumber < 1 || pageNumber > Math.floor(2147483647 / pageSize)) return throwError(invalid);
+    return this.http.get<OrderHistoryPage>(this.url + '/history', { params: { pageNumber, pageSize } }).pipe(map(page => {
+      if (this.context() !== expected || !this.canRead()) throw denied();
+      if (!page || page.pageNumber !== pageNumber || !Number.isInteger(page.totalCount) ||
+          page.totalCount < 0 || page.totalCount > 2147483647 || page.totalPages !== Math.ceil(page.totalCount / pageSize) ||
+          !Array.isArray(page.data) || page.data.length > pageSize ||
+          page.data.some(r => !r || !code(r.planTitle) || Object.hasOwn(r, 'settlementReference') ||
+            (r.settlementKind !== null && !code(r.settlementKind)) ||
+            (r.settledAtUtc !== null && !validDate(r.settledAtUtc)) ||
+            !this.validate({ ...r, settlementReference: null }, tenant)) ||
+          new Set(page.data.map(r => r.id.toLowerCase())).size !== page.data.length) throw invalid();
+      return page;
     }));
   }
   create(offer: OrderOffer, expected: string, key: string, couponCode?: string): Observable<PlanOrder> {

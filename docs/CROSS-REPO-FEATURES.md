@@ -429,3 +429,8 @@ Backend PR #25 exact head `6c054e31c21d82d5df0933608c4a990d91b4c61d`: 8/8 succes
 ### F07 — Cancel pending plan orders from Owner history
 
 - Frontend #65 merged after 6/6 green CI. Backend [#83](https://github.com/sholehamed/eramesh-template-back/pull/83) adds the registered TENANT.SUBSCRIPTION.CANCEL ACTION, exact local Owner-only pending cancellation; merge backend first. Existing workspace PAGE and fresh ACTION + BFF CSRF before POST, route order ID only, no client authority over tenant/amount/status. Existing shared grid action per Pending row, confirm explicit unpaid cancellation, keep history and prevent payment/refund confusion. Validate exact returned cancelled order/no settlement, no optimistic or automatically retried mutation, reload actual server history and subscription after attempt. Existing UI access projection handles new ACTION; no new route or grant. HTTP coverage for exact response, denied/changed permission and settled state; CI pending, no local runtime or live HTTPS testing. History pagination, payment records and self profile remain open.
+
+
+### F07 — Tenant order and settlement history paging
+
+- Backend #84 must merge first. Owner subscription PAGE uses the shared paginated grid with server-side 10/25/50 rows and historical immutable plan title, status, amounts, recorded settlement method and date. The recent pending-order read remains independent for checkout and cancellation; no payment credentials are included in the history response. Actor/tenant and PAGE rechecked on response; invalid pagination, malformed/foreign responses and revoked access tested. This is order/settlement history, not formal invoices or new refund/gateway integration. CI pending; no local runtime or live HTTPS testing.
