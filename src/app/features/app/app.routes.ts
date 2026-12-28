@@ -121,6 +121,10 @@ export default [
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./roles/role-permissions.component').then(x => x.RolePermissionsComponent),
         data: { breadcrumb: 'دسترسی‌های نقش' } },
+      { path: 'business/edit', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.BUSINESS.UPDATE', 'ACTION', '/dashboard/business') ||
+        inject(Router).createUrlTree(['/dashboard/business'])], canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./overview/workspace-business-form.component').then(x => x.WorkspaceBusinessFormComponent),
+        data: { breadcrumb: 'ویرایش اطلاعات کسب‌وکار' } },
       { path: 'business', loadComponent: () => import('./overview/workspace-business.component').then(x => x.WorkspaceBusinessComponent),
         data: { breadcrumb: 'اطلاعات کسب‌وکار' } },
     ],
