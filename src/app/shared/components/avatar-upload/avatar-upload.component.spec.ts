@@ -1,0 +1,74 @@
+import { TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
+import { AvatarUploadComponent } from './avatar-upload.component';
+import { FileService } from './upload.service';
+
+describe('AvatarUploadComponent upload lifecycle', () => {
+  it('clears busy on failure, prevents duplicate uploads and ignores destroyed requests', async () => {
+    const requests: Subject<string>[] = [];
+    const previews: string[] = [];
+    await TestBed.configureTestingModule({
+      imports: [AvatarUploadComponent],
+      providers: [{
+        provide: FileService,
+        useValue: {
+          uploadFile: () => { const stream = new Subject<string>(); requests.push(stream); return stream; },
+          preview: (id: string) => { previews.push(id); return new Subject<Blob>(); },
+        },
+      }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AvatarUploadComponent);
+    const component = fixture.componentInstance;
+    const values: (string | null)[] = [];
+    component.registerOnChange(id => values.push(id));
+    fixture.detectChanges();
+    const choose = () => component.onFileChange({
+      target: { files: [new File(['fixture'], 'avatar.png')], value: 'avatar.png' },
+    } as unknown as Event);
+
+    choose();
+    choose();
+    expect(requests).toHaveLength(1);
+    expect(component.isUploading).toBe(true);
+    requests[0].error({ status: 413 });
+    fixture.detectChanges();
+    expect(component.isUploading).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('۱۶ مگابایت');
+    expect(values).toEqual([]);
+
+    choose();
+    requests[1].next('accepted-id');
+    requests[1].complete();
+    expect(values).toEqual(['accepted-id']);
+    expect(previews).toEqual(['accepted-id']);
+    expect(component.isUploading).toBe(false);
+    expect(component.uploadError).toBe('');
+
+    choose();
+    fixture.destroy();
+    requests[2].next('late-id');
+    expect(values).toEqual(['accepted-id']);
+    expect(previews).toEqual(['accepted-id']);
+  });
+
+  it('cancels a stale preview when the bound media id changes', async () => {
+    const previews: Subject<Blob>[] = [];
+    await TestBed.configureTestingModule({
+      imports: [AvatarUploadComponent],
+      providers: [{
+        provide: FileService,
+        useValue: { preview: () => { const stream = new Subject<Blob>(); previews.push(stream); return stream; } },
+      }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AvatarUploadComponent);
+    const component = fixture.componentInstance;
+    component.writeValue('first');
+    component.writeValue('second');
+    expect(previews[0].observed).toBe(false);
+    previews[0].error({ status: 404 });
+    expect(component.previewError).toBe('');
+    previews[1].error({ status: 404 });
+    expect(component.previewError).not.toBe('');
+    fixture.destroy();
+  });
+});

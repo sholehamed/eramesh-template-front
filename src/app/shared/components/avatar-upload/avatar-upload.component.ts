@@ -14,6 +14,7 @@ import {
   ControlValueAccessor,
   NG_VALUE_ACCESSOR,
 } from '@angular/forms';
+import { finalize, Subscription } from 'rxjs';
 import { FileService } from './upload.service';
 
 @Component({
@@ -48,8 +49,13 @@ export class AvatarUploadComponent
   imageId: string | null = null;
 
   isUploading = false;
+  uploadError = '';
+  previewError = '';
   disabled = false;
 
+  private uploadSubscription?: Subscription;
+  private previewSubscription?: Subscription;
+  private destroyed = false;
   private objectUrl: string | null = null;
 
   private onChange: (value: string | null) => void = () => {};
@@ -83,14 +89,14 @@ export class AvatarUploadComponent
   }
 
   openFilePicker(): void {
-    if (this.disabled || !this.editable) return;
+    if (this.disabled || !this.editable || this.isUploading) return;
 
     this.onTouched();
     this.fileInput?.nativeElement.click();
   }
 
   onFileChange(event: Event): void {
-    if (this.disabled || !this.editable) return;
+    if (this.disabled || !this.editable || this.isUploading) return;
 
     const input = event.target as HTMLInputElement;
 
@@ -111,6 +117,11 @@ export class AvatarUploadComponent
   }
 
   private setImageId(value: string | null): void {
+    this.uploadSubscription?.unsubscribe();
+    this.previewSubscription?.unsubscribe();
+    this.uploadError = '';
+    this.previewError = '';
+    if (value !== this.imageId) this.clearPreview();
     this.imageId = value;
 
     if (value) {
@@ -122,39 +133,44 @@ export class AvatarUploadComponent
 
   private uploadFile(file: File): void {
     this.isUploading = true;
-
-    this.fileService.uploadFile(file).subscribe({
+    this.uploadError = '';
+    this.uploadSubscription = this.fileService.uploadFile(file).pipe(
+      finalize(() => {
+        this.isUploading = false;
+        if (!this.destroyed) this.cdr.markForCheck();
+      })
+    ).subscribe({
       next: (imageId) => {
+        this.previewSubscription?.unsubscribe();
+        this.clearPreview();
         this.imageId = imageId;
-
         this.onChange(imageId);
         this.onTouched();
-
-        this.loadImage(imageId);
+        if (this.imageId === imageId && !this.destroyed) this.loadImage(imageId);
       },
       error: (error) => {
-        console.error('Upload failed:', error);
-      },
-      complete: () => {
-        this.isUploading = false;
-        this.cdr.detectChanges();
+        this.uploadError = error?.status === 413
+          ? 'حجم فایل نباید از ۱۶ مگابایت بیشتر باشد.'
+          : 'بارگذاری فایل انجام نشد. فایل را بررسی و دوباره تلاش کنید.';
+        this.cdr.markForCheck();
       },
     });
   }
 
   private loadImage(id: string): void {
-    this.fileService.preview(id).subscribe({
+    this.previewSubscription?.unsubscribe();
+    this.previewError = '';
+    this.previewSubscription = this.fileService.preview(id).subscribe({
       next: (blob) => {
+        if (this.imageId !== id || this.destroyed) return;
         this.setPreview(blob);
-        this.cdr.detectChanges();
+        this.cdr.markForCheck();
       },
-      error: (error) => {
-        console.error('Load image failed:', error);
+      error: () => {
+        if (this.imageId !== id || this.destroyed) return;
         this.clearPreview();
-        this.cdr.detectChanges();
-      },
-      complete: () => {
-        this.cdr.detectChanges();
+        this.previewError = 'پیش‌نمایش هنوز در دسترس نیست.';
+        this.cdr.markForCheck();
       },
     });
   }
@@ -178,6 +194,9 @@ export class AvatarUploadComponent
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
+    this.uploadSubscription?.unsubscribe();
+    this.previewSubscription?.unsubscribe();
     this.revokeObjectUrl();
   }
 }
