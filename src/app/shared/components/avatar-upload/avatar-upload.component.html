@@ -40,6 +40,7 @@
     <!-- اینپوت فایل پنهان -->
     <input
       *ngIf="editable"
+      [disabled]="disabled || isUploading"
       class="hidden-file-input"
       #fileInput
       type="file"
@@ -48,4 +49,7 @@
       hidden
     />
   </div>
+  @if (isUploading) { <span role="status">در حال بارگذاری...</span> }
+  @if (uploadError) { <span role="alert">{{ uploadError }}</span> }
+  @if (previewError && (editable || refresh)) { <span role="status">{{ previewError }}</span> }
 </div>
