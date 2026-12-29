@@ -1508,3 +1508,44 @@
 ::ng-deep .dark-theme .profile-menu-dropdown .account-actions [mat-menu-item] {
     color: var(--whiteColor);
 }
+
+/* Keep the toolbar state layer independent of filled action buttons. */
+::ng-deep .header-area .inner-area {
+    .header-right-side > li > button[mat-button],
+    .header-right-side > button[mat-button],
+    .header-left-side > .burger-menu {
+        --mat-button-text-hover-state-layer-opacity: 0;
+        --mat-button-text-focus-state-layer-opacity: 0;
+        --toolbar-tint: color-mix(in srgb, var(--bodyColor) 12%, transparent);
+        border-radius: 9px;
+        transition: background-color 140ms ease, box-shadow 140ms ease;
+
+        .mat-mdc-button-persistent-ripple::before {
+            opacity: 0;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--primaryColor);
+            outline-offset: 3px;
+        }
+
+        @media (hover: hover) {
+            &:not(:disabled):hover {
+                background-color: var(--toolbar-tint);
+                box-shadow: 0 0 0 5px var(--toolbar-tint);
+            }
+        }
+
+        &:not(:disabled):active,
+        &[aria-expanded="true"] {
+            background-color: color-mix(in srgb, var(--bodyColor) 18%, transparent);
+        }
+    }
+
+    button.burger-menu {
+        background: transparent;
+        border: 0;
+        padding: 0;
+        color: inherit;
+    }
+}
