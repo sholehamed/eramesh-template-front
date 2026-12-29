@@ -1480,3 +1480,13 @@
 .role-selector{
 margin-top: 20px;
 }
+::ng-deep .sidebar-area .sidebar-inner .sidebar-menu a.sidebar-menu-link {
+    &:not(.active):is(:hover, :focus-visible) {
+        background-color: color-mix(in srgb, currentColor 10%, transparent);
+    }
+
+    &:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: -3px;
+    }
+}
