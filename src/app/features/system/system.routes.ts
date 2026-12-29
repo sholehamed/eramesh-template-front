@@ -36,6 +36,11 @@ export default [
         data: { breadcrumb: 'گروه‌های کاربری' },
       },
       {
+        path: 'profile',
+        data: { breadcrumb: 'پروفایل من' },
+        loadComponent: () => import('./system-profile.component').then(x => x.SystemProfileComponent),
+      },
+      {
         path: 'dashboard',
         data: { breadcrumb: 'داشبورد سیستم' },
         loadComponent: () =>
