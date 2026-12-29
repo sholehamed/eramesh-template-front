@@ -32,6 +32,22 @@ export class HeaderComponent implements AfterViewInit {
     readonly logoutPending = signal(false);
     readonly logoutError = signal('');
 
+    async logoutSystem(): Promise<void> {
+        if (this.scope !== 'system' || this.logoutPending()) return;
+        this.logoutPending.set(true);
+        this.logoutError.set('');
+        try {
+            // Let unsaved-change guards finish before clearing the current account.
+            if (await this.router.navigateByUrl('/system/auth/login', { replaceUrl: true })) {
+                this.auth.logout();
+            }
+        } catch {
+            this.logoutError.set('خروج تأیید نشد. دوباره تلاش کنید.');
+        } finally {
+            this.logoutPending.set(false);
+        }
+    }
+
     logoutWorkspace(): void {
         if (this.scope !== 'tenant' || this.logoutPending()) return;
         this.logoutPending.set(true);
