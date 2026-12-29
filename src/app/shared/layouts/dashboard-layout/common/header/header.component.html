@@ -210,75 +210,20 @@
                             }
                         </div>
                     </div>
-                    <ul class="list p-0 mt-0 mb-0 list-unstyled">
-                        <li>
-                            <a routerLink="/dashboard/my-profile" class="d-block position-relative">
-                                <i class="material-symbols-outlined">
-                                    account_circle
-                                </i>
-                                My Profile
-                            </a>
-                        </li>
-                        <li>
-                            <a routerLink="/dashboard/apps/chat" class="d-block position-relative">
-                                <i class="material-symbols-outlined">
-                                    chat
-                                </i>
-                                Messages
-                            </a>
-                        </li>
-                        <li>
-                            <a routerLink="/dashboard/apps" class="d-block position-relative">
-                                <i class="material-symbols-outlined">
-                                    format_list_bulleted
-                                </i>
-                                My Task
-                            </a>
-                        </li>
-                        <li>
-                            <a routerLink="/dashboard/ecommerce-page/checkout" class="d-block position-relative">
-                                <i class="material-symbols-outlined">
-                                    credit_card
-                                </i>
-                                Billing
-                            </a>
-                        </li>
-                    </ul>
-                    <div class="border-top"></div>
-                    <ul class="list p-0 mt-0 mb-0 list-unstyled">
-                        <li>
-                            <a routerLink="/dashboard/settings" class="d-block position-relative">
-                                <i class="material-symbols-outlined">
-                                    settings
-                                </i>
-                                Settings
-                            </a>
-                        </li>
-                        <li>
-                            <a routerLink="/dashboard/faq" class="d-block position-relative">
-                                <i class="material-symbols-outlined">
-                                    support
-                                </i>
-                                Support
-                            </a>
-                        </li>
-                        <li>
-                            <a routerLink="/authentication/lock-screen" class="d-block position-relative">
-                                <i class="material-symbols-outlined">
-                                    lock
-                                </i>
-                                Lock Screen
-                            </a>
-                        </li>
-                        <li>
-                            <a routerLink="/authentication/logout" class="d-block position-relative">
-                                <i class="material-symbols-outlined">
-                                    logout
-                                </i>
-                                Logout
-                            </a>
-                        </li>
-                    </ul>
+                    <div class="account-actions" dir="rtl">
+                        <a mat-menu-item routerLink="/dashboard/my-profile">
+                            <i class="material-symbols-outlined" aria-hidden="true">account_circle</i>
+                            پروفایل من
+                        </a>
+                        <a mat-menu-item routerLink="/dashboard/settings">
+                            <i class="material-symbols-outlined" aria-hidden="true">settings</i>
+                            تنظیمات کاربری
+                        </a>
+                        <a mat-menu-item routerLink="/authentication/logout">
+                            <i class="material-symbols-outlined" aria-hidden="true">logout</i>
+                            خروج از حساب
+                        </a>
+                    </div>
                 </mat-menu>
             </li>
             <li>
