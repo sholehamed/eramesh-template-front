@@ -192,6 +192,7 @@
                 </mat-menu>
             </li>
             <li>
+                @if (logoutError()) { <span role="alert">{{ logoutError() }}</span> }
                 <button mat-button [matMenuTriggerFor]="profileMenu" class="profile-menu-btn">
 <app-avatar-upload   [value]="auth.getUserPicture()" [refresh]="false"  [editable]="false" class="rounded-circle" style="margin-left: 5px;"  [size]="42"> </app-avatar-upload>  
                   <span class="fw-semibold text-black">
@@ -215,14 +216,14 @@
                             <i class="material-symbols-outlined" aria-hidden="true">account_circle</i>
                             پروفایل من
                         </a>
-                        <a mat-menu-item routerLink="/dashboard/settings">
+                        <button mat-menu-item type="button" (click)="settingsButtonToggle()">
                             <i class="material-symbols-outlined" aria-hidden="true">settings</i>
-                            تنظیمات کاربری
-                        </a>
-                        <a mat-menu-item routerLink="/authentication/logout">
+                            تنظیمات ظاهر
+                        </button>
+                        <button mat-menu-item type="button" [disabled]="logoutPending()" (click)="logoutSystem()">
                             <i class="material-symbols-outlined" aria-hidden="true">logout</i>
                             خروج از حساب
-                        </a>
+                        </button>
                     </div>
                 </mat-menu>
             </li>
