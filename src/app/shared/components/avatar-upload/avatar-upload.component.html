@@ -23,7 +23,8 @@
 
     <!-- دکمه ریلود پیش‌نمایش -->
     <button
-      *ngIf="imageId && refresh"
+      *ngIf="(imageId || selfPreview) && refresh"
+      [disabled]="externalBusy || isUploading"
       type="button"
       class="reload-button"
       title="Reload preview"
@@ -34,17 +35,17 @@
 
     <!-- اورلی برای حالت ویرایش -->
     <div class="overlay" *ngIf="canEdit">
-      <span>Upload</span>
+      <span>{{ selfPreview ? 'تغییر تصویر' : 'Upload' }}</span>
     </div>
 
     <!-- اینپوت فایل پنهان -->
     <input
       *ngIf="canEdit"
-      [disabled]="disabled || isUploading"
+      [disabled]="disabled || isUploading || externalBusy"
       class="hidden-file-input"
       #fileInput
       type="file"
-      accept="image/*"
+      [accept]="selfPreview ? 'image/jpeg,image/png,image/webp' : 'image/*'"
       (change)="onFileChange($event)"
       hidden
     />
