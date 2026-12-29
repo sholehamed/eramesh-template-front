@@ -6,7 +6,7 @@
 >
 
     <!-- Sidebar -->
-    <app-sidebar [scope]="panelScope" />
+    <app-sidebar #sidebar [scope]="panelScope" />
     
     <!-- Main Content -->
     <div
@@ -17,7 +17,7 @@
     >
     
         <!-- Header -->
-        <app-header [scope]="panelScope" />
+        <app-header [selectedRoleTitle]="sidebar.selectedRole()?.title" [scope]="panelScope" />
 
         <!-- Router Outlet -->
         <router-outlet />
