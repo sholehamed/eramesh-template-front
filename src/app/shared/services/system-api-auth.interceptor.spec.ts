@@ -23,6 +23,29 @@ describe('legacy System API auth boundary', () => {
     http = TestBed.inject(HttpClient);
     testing = TestBed.inject(HttpTestingController);
   });
+  it('authenticates only the local System userinfo read within Auth', () => {
+    const url = '/api/system/Auth/userinfo';
+    http.get(url).subscribe();
+    const read = testing.expectOne(url);
+    expect(read.request.headers.get('Authorization')).toBe('Bearer fixture-token');
+    read.flush({});
+    http.post(url, {}).subscribe();
+    const write = testing.expectOne(url);
+    expect(write.request.headers.has('Authorization')).toBe(false);
+    write.flush({});
+    for (const target of [url + '/other', 'https://other.invalid' + url]) {
+      http.get(target).subscribe();
+      const request = testing.expectOne(target);
+      expect(request.request.headers.has('Authorization')).toBe(false);
+      request.flush({});
+    }
+    accountType = 'tenant';
+    http.get(url).subscribe();
+    const tenant = testing.expectOne(url);
+    expect(tenant.request.headers.has('Authorization')).toBe(false);
+    tenant.flush({});
+  });
+
   afterEach(() => testing.verify());
 
   it('sends the existing System bearer only to the same-origin System API', () => {
