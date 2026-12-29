@@ -205,6 +205,9 @@
                             <span class="d-block text-black fw-medium">
                                 {{auth.getFullName()}}
                             </span>
+                            @if (selectedRoleTitle) {
+                                <span class="d-block" dir="auto">{{ selectedRoleTitle }}</span>
+                            }
                         </div>
                     </div>
                     <ul class="list p-0 mt-0 mb-0 list-unstyled">

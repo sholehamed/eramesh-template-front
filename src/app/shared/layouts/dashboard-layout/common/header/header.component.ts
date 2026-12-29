@@ -25,6 +25,7 @@ import { AvatarUploadComponent } from '../../../../components/avatar-upload/avat
 
 })
 export class HeaderComponent implements AfterViewInit {
+    @Input() selectedRoleTitle?: string | null;
     @Input() scope: 'system' | 'tenant' = 'system';
     readonly workspace = inject(TenantWorkspaceService);
     private readonly destroyRef = inject(DestroyRef);
