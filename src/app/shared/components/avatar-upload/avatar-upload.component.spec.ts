@@ -208,15 +208,20 @@ describe('AvatarUploadComponent fallback', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(AvatarUploadComponent);
     fixture.componentRef.setInput('editable', false);
+    fixture.componentInstance.imageSrc = 'blob:https://example.invalid/avatar';
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
-    expect(root.querySelector('.avatar-placeholder')).toBeTruthy();
-    fixture.componentInstance.imageSrc = 'blob:https://example.invalid/avatar';
-    fixture.componentRef.changeDetectorRef.markForCheck();
-    fixture.detectChanges();
-    root.querySelector('img.avatar-image')!.dispatchEvent(new Event('error'));
+    const image = root.querySelector<HTMLImageElement>('img.avatar-image');
+    expect(image).toBeTruthy();
+    image!.dispatchEvent(new Event('error'));
     fixture.detectChanges();
     expect(root.querySelector('img.avatar-image')).toBeNull();
     expect(root.querySelector('.avatar-placeholder')).toBeTruthy();
+
+    const empty = TestBed.createComponent(AvatarUploadComponent);
+    empty.componentRef.setInput('editable', false);
+    empty.detectChanges();
+    expect(empty.nativeElement.querySelector('.avatar-placeholder')).toBeTruthy();
+    expect(empty.nativeElement.querySelector('img.avatar-image')).toBeNull();
   });
 });
