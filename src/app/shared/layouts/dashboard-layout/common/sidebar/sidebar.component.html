@@ -47,19 +47,18 @@
                     </mat-accordion>
                 </div>
             } @else {
-            <!-- Role Selector -->
-            <div class="role-selector"   *ngIf="!isSidebarToggled() && roles().length > 1">
-                <mat-form-field appearance="outline">
-                    <mat-select 
-                        aria-label="نقش جاری"\n                        [value]="selectedRole()" 
-                        (selectionChange)="onRoleChange($event.value)"
-                    >
-                        <mat-option *ngFor="let role of roles()" [value]="role">
-                            {{role.title}}
-                        </mat-option>
-                    </mat-select>
-                </mat-form-field>
-            </div>
+            @if (roles().length > 1 && !isSidebarToggled()) {
+                <div class="role-selector">
+                    <span>نقش‌های من</span>
+                    @for (role of roles(); track role.id) { <div>{{ role.title }}</div> }
+                </div>
+            }
+            @if (menuFailed()) {
+                <p role="alert">دریافت منوی سیستم ممکن نشد.</p>
+                <button mat-button type="button" (click)="loadMenu()">تلاش مجدد</button>
+            } @else if (!isMenuLoading() && menuSections().length === 0) {
+                <p role="status">منوی قابل نمایش برای این حساب ثبت نشده است.</p>
+            }
 
             <!-- Loading State -->
             <div *ngIf="isMenuLoading()" class="loading-state">
