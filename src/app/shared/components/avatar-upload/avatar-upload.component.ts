@@ -6,6 +6,8 @@ import {
   forwardRef,
   ChangeDetectorRef,
   Input,
+  Output,
+  EventEmitter,
   OnChanges,
   SimpleChanges,
 } from '@angular/core';
@@ -14,7 +16,7 @@ import {
   ControlValueAccessor,
   NG_VALUE_ACCESSOR,
 } from '@angular/forms';
-import { finalize, Subscription } from 'rxjs';
+import { finalize, Observable, Subscription } from 'rxjs';
 import { FileService } from './upload.service';
 
 @Component({
@@ -38,7 +40,13 @@ export class AvatarUploadComponent
   @Input() label: string | null = null;
   // undefined = ordinary owner-only media; null = entity mode with no valid target.
   @Input() avatarUserId: string | null | undefined = undefined;
-  get canEdit(): boolean { return this.editable && this.avatarUserId === undefined; }
+  // Self-profile mode delegates only a local file selection to the caller.
+  // Never send a generic media ID or target-user upload from this mode.
+  @Input() selfPreview?: () => Observable<Blob>;
+  @Input() selfVersion?: string;
+  @Input() externalBusy = false;
+  @Output() selfFile = new EventEmitter<File>();
+  get canEdit(): boolean { return this.editable && (this.selfPreview !== undefined || this.avatarUserId === undefined); }
 
   // برای گرید معمولا false بگذار
   @Input() editable = true;
@@ -70,14 +78,23 @@ export class AvatarUploadComponent
   ) {}
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['avatarUserId']) this.clearPreview();
-    if (changes['value'] || changes['avatarUserId']) {
+    if (this.selfPreview !== undefined) {
+      if (changes['selfPreview'] || changes['selfVersion']) {
+        this.uploadSubscription?.unsubscribe();
+        this.imageId = null;
+        this.uploadError = '';
+        this.loadSelfPreview();
+      }
+      return;
+    }
+    if (changes['selfPreview'] || changes['avatarUserId']) this.clearPreview();
+    if (changes['value'] || changes['avatarUserId'] || changes['selfPreview']) {
       this.setImageId(this.value);
     }
   }
 
   writeValue(value: string | null): void {
-    this.setImageId(value);
+    if (this.selfPreview === undefined) this.setImageId(value);
   }
 
   registerOnChange(fn: (value: string | null) => void): void {
@@ -93,28 +110,30 @@ export class AvatarUploadComponent
   }
 
   openFilePicker(): void {
-    if (this.disabled || !this.canEdit || this.isUploading) return;
+    if (this.disabled || !this.canEdit || this.isUploading || this.externalBusy) return;
 
     this.onTouched();
     this.fileInput?.nativeElement.click();
   }
 
   onFileChange(event: Event): void {
-    if (this.disabled || !this.canEdit || this.isUploading) return;
+    if (this.disabled || !this.canEdit || this.isUploading || this.externalBusy) return;
 
     const input = event.target as HTMLInputElement;
 
     if (!input.files?.length) return;
 
     const file = input.files[0];
-    this.uploadFile(file);
-
     input.value = '';
+    if (this.selfPreview !== undefined) this.selfFile.emit(file);
+    else this.uploadFile(file);
   }
 
   reloadPreview(event?: Event): void {
     event?.stopPropagation();
 
+    if (this.externalBusy || this.isUploading) return;
+    if (this.selfPreview !== undefined) { this.loadSelfPreview(); return; }
     if (!this.imageId) return;
 
     this.loadImage(this.imageId);
@@ -158,6 +177,27 @@ export class AvatarUploadComponent
           : error?.status === 403
             ? 'اجازه بارگذاری فایل را ندارید.'
             : 'بارگذاری فایل انجام نشد. فایل را بررسی و دوباره تلاش کنید.';
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private loadSelfPreview(): void {
+    this.previewSubscription?.unsubscribe();
+    this.clearPreview();
+    this.previewError = '';
+    const load = this.selfPreview, version = this.selfVersion;
+    if (!load || version === undefined) return;
+    this.previewSubscription = load().subscribe({
+      next: blob => {
+        if (this.destroyed || this.selfPreview !== load || this.selfVersion !== version) return;
+        this.setPreview(blob);
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        if (this.destroyed || this.selfPreview !== load || this.selfVersion !== version) return;
+        this.clearPreview();
+        this.previewError = 'پیش‌نمایش در دسترس نیست.';
         this.cdr.markForCheck();
       },
     });

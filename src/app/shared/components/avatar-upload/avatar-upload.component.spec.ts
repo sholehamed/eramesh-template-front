@@ -155,4 +155,47 @@ describe('AvatarUploadComponent upload lifecycle', () => {
     expect(component.previewError).not.toBe('');
     fixture.destroy();
   });
+
+  it('self-profile mode delegates selected files without a generic upload or target id', async () => {
+    const previews: Subject<Blob>[] = [];
+    const direct: string[] = [];
+    const generic: File[] = [];
+    await TestBed.configureTestingModule({
+      imports: [AvatarUploadComponent],
+      providers: [{
+        provide: FileService,
+        useValue: {
+          preview: (id: string) => { direct.push(id); return new Subject<Blob>(); },
+          uploadFile: (file: File) => { generic.push(file); return new Subject<string>(); },
+        },
+      }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AvatarUploadComponent);
+    const component = fixture.componentInstance;
+    const files: File[] = [];
+    const values: (string | null)[] = [];
+    component.selfFile.subscribe(file => files.push(file));
+    component.registerOnChange(id => values.push(id));
+    fixture.componentRef.setInput('selfPreview', () => { const s = new Subject<Blob>(); previews.push(s); return s; });
+    fixture.componentRef.setInput('selfVersion', 'first');
+    fixture.detectChanges();
+    const file = new File(['fixture'], 'avatar.png', { type: 'image/png' });
+    const choose = () => component.onFileChange({ target: { files: [file], value: 'avatar.png' } } as unknown as Event);
+    choose();
+    expect(files).toEqual([file]);
+    expect(generic).toEqual([]);
+    expect(values).toEqual([]);
+    fixture.componentRef.setInput('externalBusy', true);
+    fixture.detectChanges();
+    choose();
+    expect(files).toHaveLength(1);
+    fixture.componentRef.setInput('selfVersion', 'second');
+    fixture.detectChanges();
+    expect(previews[0].observed).toBe(false);
+    expect(previews).toHaveLength(2);
+    previews[1].error({ status: 404 });
+    expect(component.imageSrc).toBeNull();
+    expect(direct).toEqual([]);
+    fixture.destroy();
+  });
 });
