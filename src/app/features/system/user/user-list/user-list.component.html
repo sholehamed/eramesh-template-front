@@ -9,8 +9,9 @@
   (selectedIdsChange)="idsChanged($event)"
   (queryChange)="loadUsers($event)"
 >
- <ng-template gridCellTemplate="logo" let-value="value">
-      <app-avatar-upload   [value]="value" [refresh]="false"  [editable]="false"  [size]="60"> </app-avatar-upload>
+ <ng-template gridCellTemplate="logo">
+      <!-- Direct media IDs are owner-only; use the default avatar until a scoped user-avatar API exists. -->
+      <app-avatar-upload   [refresh]="false"  [editable]="false"  [size]="60"> </app-avatar-upload>
             
     </ng-template>
 <ng-template gridHeaderFilterTemplate="firstName">
@@ -41,8 +42,9 @@
                     </button>
              }
         </ng-template>
-        <ng-template gridCellTemplate="avatar" let-value="value">
-      <app-avatar-upload   [value]="value" [refresh]="false"  [editable]="false"  [size]="60"> </app-avatar-upload>
+        <ng-template gridCellTemplate="avatar">
+      <!-- Direct media IDs are owner-only; use the default avatar until a scoped user-avatar API exists. -->
+      <app-avatar-upload   [refresh]="false"  [editable]="false"  [size]="60"> </app-avatar-upload>
             
     </ng-template>
 

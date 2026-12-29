@@ -151,7 +151,9 @@ export class AvatarUploadComponent
       error: (error) => {
         this.uploadError = error?.status === 413
           ? 'حجم فایل نباید از ۱۶ مگابایت بیشتر باشد.'
-          : 'بارگذاری فایل انجام نشد. فایل را بررسی و دوباره تلاش کنید.';
+          : error?.status === 403
+            ? 'اجازه بارگذاری فایل را ندارید.'
+            : 'بارگذاری فایل انجام نشد. فایل را بررسی و دوباره تلاش کنید.';
         this.cdr.markForCheck();
       },
     });
@@ -169,7 +171,8 @@ export class AvatarUploadComponent
       error: () => {
         if (this.imageId !== id || this.destroyed) return;
         this.clearPreview();
-        this.previewError = 'پیش‌نمایش هنوز در دسترس نیست.';
+        // Missing, pending and unowned media deliberately cannot be distinguished.
+        this.previewError = 'پیش‌نمایش در دسترس نیست.';
         this.cdr.markForCheck();
       },
     });

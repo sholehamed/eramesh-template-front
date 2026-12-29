@@ -51,6 +51,54 @@ describe('AvatarUploadComponent upload lifecycle', () => {
     expect(previews).toEqual(['accepted-id']);
   });
 
+  it('does not request a preview for a read-only placeholder without media id', async () => {
+    const previews: string[] = [];
+    await TestBed.configureTestingModule({
+      imports: [AvatarUploadComponent],
+      providers: [{
+        provide: FileService,
+        useValue: { preview: (id: string) => { previews.push(id); return new Subject<Blob>(); } },
+      }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AvatarUploadComponent);
+    fixture.componentRef.setInput('editable', false);
+    fixture.componentRef.setInput('refresh', false);
+    fixture.detectChanges();
+    expect(previews).toEqual([]);
+    expect(fixture.componentInstance.imageSrc).toBeNull();
+    fixture.destroy();
+  });
+
+  it('keeps the previous value on forbidden upload and falls back on unavailable preview', async () => {
+    const upload = new Subject<string>();
+    const preview = new Subject<Blob>();
+    await TestBed.configureTestingModule({
+      imports: [AvatarUploadComponent],
+      providers: [{
+        provide: FileService,
+        useValue: { uploadFile: () => upload, preview: () => preview },
+      }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AvatarUploadComponent);
+    const component = fixture.componentInstance;
+    const values: (string | null)[] = [];
+    component.registerOnChange(id => values.push(id));
+    component.writeValue('existing-id');
+    preview.error({ status: 404 });
+    expect(component.imageSrc).toBeNull();
+    expect(component.previewError).toBe('پیش‌نمایش در دسترس نیست.');
+    component.onFileChange({
+      target: { files: [new File(['fixture'], 'avatar.png')], value: 'avatar.png' },
+    } as unknown as Event);
+    upload.error({ status: 403 });
+    fixture.detectChanges();
+    expect(component.isUploading).toBe(false);
+    expect(component.imageId).toBe('existing-id');
+    expect(component.uploadError).toBe('اجازه بارگذاری فایل را ندارید.');
+    expect(values).toEqual([]);
+    fixture.destroy();
+  });
+
   it('cancels a stale preview when the bound media id changes', async () => {
     const previews: Subject<Blob>[] = [];
     await TestBed.configureTestingModule({
