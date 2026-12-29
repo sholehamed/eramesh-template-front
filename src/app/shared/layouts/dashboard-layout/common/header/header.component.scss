@@ -1481,7 +1481,7 @@
     .account-actions {
         padding-inline: 8px;
 
-        a[mat-menu-item] {
+        [mat-menu-item] {
             color: var(--blackColor);
             border-radius: 8px;
             min-height: 44px;
@@ -1505,6 +1505,6 @@
     }
 }
 
-::ng-deep .dark-theme .profile-menu-dropdown .account-actions a[mat-menu-item] {
+::ng-deep .dark-theme .profile-menu-dropdown .account-actions [mat-menu-item] {
     color: var(--whiteColor);
 }
