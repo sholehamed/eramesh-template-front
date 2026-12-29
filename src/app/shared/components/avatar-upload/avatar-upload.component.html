@@ -8,7 +8,7 @@
     class="avatar-container"
     [style.width.px]="size"
     [style.height.px]="size"
-    [class.readonly]="!editable"
+    [class.readonly]="!canEdit"
     (click)="openFilePicker()"
   >
     <img
@@ -33,13 +33,13 @@
     </button>
 
     <!-- اورلی برای حالت ویرایش -->
-    <div class="overlay" *ngIf="editable">
+    <div class="overlay" *ngIf="canEdit">
       <span>Upload</span>
     </div>
 
     <!-- اینپوت فایل پنهان -->
     <input
-      *ngIf="editable"
+      *ngIf="canEdit"
       [disabled]="disabled || isUploading"
       class="hidden-file-input"
       #fileInput
@@ -51,5 +51,5 @@
   </div>
   @if (isUploading) { <span role="status">در حال بارگذاری...</span> }
   @if (uploadError) { <span role="alert">{{ uploadError }}</span> }
-  @if (previewError && (editable || refresh)) { <span role="status">{{ previewError }}</span> }
+  @if (previewError && (canEdit || refresh)) { <span role="status">{{ previewError }}</span> }
 </div>

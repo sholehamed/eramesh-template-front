@@ -27,6 +27,13 @@ describe('FileService buffered upload', () => {
     http.expectNone(url);
   });
 
+  it('requests a user-bound thumbnail by user id, not a media id', () => {
+    service.previewUserAvatar('user-id').subscribe(blob => expect(blob.type).toBe('image/png'));
+    const req = http.expectOne({ method: 'GET', url: environment.apiUrl + '/system/Users/user-id/avatar' });
+    expect(req.request.responseType).toBe('blob');
+    req.flush(new Blob(['fixture'], { type: 'image/png' }));
+  });
+
   it('preserves the multipart route and mediaId response', () => {
     const file = new File(['image'], 'avatar.png', { type: 'image/png' });
     service.uploadFile(file).subscribe(id => expect(id).toBe('synthetic-id'));
