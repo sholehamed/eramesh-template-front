@@ -46,6 +46,40 @@ jobs:
       - uses: actions/checkout@v4
       - name: Frontend Docker build (no publish)
         run: docker build --tag eramesh-template-front:ci .
+      - name: Smoke test built SPA image routing
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe_dir=$(mktemp -d)
+          container=""
+          cleanup() {
+            if [[ -n "$container" ]]; then
+              docker rm -f "$container" >/dev/null 2>&1 || true
+            fi
+            rm -rf "$probe_dir"
+          }
+          trap cleanup EXIT
+          container=$(docker run --rm -d -p 127.0.0.1::80 eramesh-template-front:ci)
+          origin="http://$(docker port "$container" 80/tcp)"
+          curl --retry 10 --retry-connrefused --retry-delay 1 --max-time 5 \
+            --fail --silent --show-error "$origin/index.html" -o "$probe_dir/index.html"
+          test -s "$probe_dir/index.html"
+          for path in / /auth/login /dashboard /system /api-guide /health-guide; do
+            curl --fail --silent --show-error --max-time 5 "$origin$path" -o "$probe_dir/response"
+            cmp "$probe_dir/index.html" "$probe_dir/response"
+          done
+          for path in /api /api/ /api/public/product /API/system/Auth/login \
+            /bff /bff/session /BFF/session /.well-known /.well-known/ \
+            /.well-known/openid-configuration /.well-known/jwks \
+            /signin-oidc /SIGNIN-OIDC /signin-oidc/invalid \
+            /health /health/live /health/ready; do
+            status=$(curl --silent --show-error --max-time 5 --output "$probe_dir/response" \
+              --write-out '%{http_code}' "$origin$path")
+            if [[ "$status" != 404 ]] || cmp -s "$probe_dir/index.html" "$probe_dir/response"; then
+              echo "Reserved backend path incorrectly served by SPA: $path ($status)" >&2
+              exit 1
+            fi
+          done
 
   front-dependency-report:
     runs-on: ubuntu-latest
