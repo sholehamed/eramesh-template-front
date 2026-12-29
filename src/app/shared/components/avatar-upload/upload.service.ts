@@ -27,6 +27,12 @@ export class FileService {
       .pipe(map((response) => response.mediaId));
   }
 
+  previewUserAvatar(userId: string): Observable<Blob> {
+    return this.http.get(`${environment.apiUrl}/system/Users/${encodeURIComponent(userId)}/avatar`, {
+      responseType: 'blob',
+    });
+  }
+
   preview(id: string): Observable<Blob> {
     return this.http.get(`${this.baseUrl}/media/${id}/preview/3`, {
       responseType: 'blob',

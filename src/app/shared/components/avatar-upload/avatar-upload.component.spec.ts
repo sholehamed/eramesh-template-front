@@ -99,6 +99,42 @@ describe('AvatarUploadComponent upload lifecycle', () => {
     fixture.destroy();
   });
 
+  it('uses only the entity avatar route and cancels stale rows even with the same media reference', async () => {
+    const previews: { id: string; stream: Subject<Blob> }[] = [];
+    const direct: string[] = [];
+    await TestBed.configureTestingModule({
+      imports: [AvatarUploadComponent],
+      providers: [{
+        provide: FileService,
+        useValue: {
+          preview: (id: string) => { direct.push(id); return new Subject<Blob>(); },
+          previewUserAvatar: (id: string) => {
+            const stream = new Subject<Blob>();
+            previews.push({ id, stream });
+            return stream;
+          },
+        },
+      }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AvatarUploadComponent);
+    fixture.componentRef.setInput('value', 'media');
+    fixture.componentRef.setInput('avatarUserId', 'user-1');
+    fixture.detectChanges();
+    expect(previews.map(x => x.id)).toEqual(['user-1']);
+    expect(fixture.componentInstance.canEdit).toBe(false);
+    fixture.componentRef.setInput('avatarUserId', 'user-2');
+    fixture.detectChanges();
+    expect(previews[0].stream.observed).toBe(false);
+    expect(previews.map(x => x.id)).toEqual(['user-1', 'user-2']);
+    previews[1].stream.error({ status: 404 });
+    expect(fixture.componentInstance.imageSrc).toBeNull();
+    fixture.componentRef.setInput('avatarUserId', null);
+    fixture.detectChanges();
+    expect(previews).toHaveLength(2);
+    expect(direct).toEqual([]);
+    fixture.destroy();
+  });
+
   it('cancels a stale preview when the bound media id changes', async () => {
     const previews: Subject<Blob>[] = [];
     await TestBed.configureTestingModule({

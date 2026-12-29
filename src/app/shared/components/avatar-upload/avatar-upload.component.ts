@@ -36,6 +36,9 @@ export class AvatarUploadComponent
 {
   @Input() value: string | null = null;
   @Input() label: string | null = null;
+  // undefined = ordinary owner-only media; null = entity mode with no valid target.
+  @Input() avatarUserId: string | null | undefined = undefined;
+  get canEdit(): boolean { return this.editable && this.avatarUserId === undefined; }
 
   // برای گرید معمولا false بگذار
   @Input() editable = true;
@@ -67,7 +70,8 @@ export class AvatarUploadComponent
   ) {}
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['value']) {
+    if (changes['avatarUserId']) this.clearPreview();
+    if (changes['value'] || changes['avatarUserId']) {
       this.setImageId(this.value);
     }
   }
@@ -89,14 +93,14 @@ export class AvatarUploadComponent
   }
 
   openFilePicker(): void {
-    if (this.disabled || !this.editable || this.isUploading) return;
+    if (this.disabled || !this.canEdit || this.isUploading) return;
 
     this.onTouched();
     this.fileInput?.nativeElement.click();
   }
 
   onFileChange(event: Event): void {
-    if (this.disabled || !this.editable || this.isUploading) return;
+    if (this.disabled || !this.canEdit || this.isUploading) return;
 
     const input = event.target as HTMLInputElement;
 
@@ -162,14 +166,22 @@ export class AvatarUploadComponent
   private loadImage(id: string): void {
     this.previewSubscription?.unsubscribe();
     this.previewError = '';
-    this.previewSubscription = this.fileService.preview(id).subscribe({
+    const avatarUserId = this.avatarUserId;
+    if (avatarUserId === null || avatarUserId === '') {
+      this.clearPreview();
+      return;
+    }
+    const request = avatarUserId === undefined
+      ? this.fileService.preview(id)
+      : this.fileService.previewUserAvatar(avatarUserId);
+    this.previewSubscription = request.subscribe({
       next: (blob) => {
-        if (this.imageId !== id || this.destroyed) return;
+        if (this.imageId !== id || this.avatarUserId !== avatarUserId || this.destroyed) return;
         this.setPreview(blob);
         this.cdr.markForCheck();
       },
       error: () => {
-        if (this.imageId !== id || this.destroyed) return;
+        if (this.imageId !== id || this.avatarUserId !== avatarUserId || this.destroyed) return;
         this.clearPreview();
         // Missing, pending and unowned media deliberately cannot be distinguished.
         this.previewError = 'پیش‌نمایش در دسترس نیست.';
