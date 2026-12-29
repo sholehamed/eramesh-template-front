@@ -236,6 +236,14 @@ export class AvatarUploadComponent
     this.imageSrc = this.objectUrl;
   }
 
+  onPreviewError(event: Event): void {
+    const image = event.target as HTMLImageElement;
+    if (!this.imageSrc || (image.currentSrc || image.src) !== this.imageSrc) return;
+    this.clearPreview();
+    this.previewError = 'پیش‌نمایش در دسترس نیست.';
+    this.cdr.markForCheck();
+  }
+
   private clearPreview(): void {
     this.revokeObjectUrl();
     this.imageSrc = null;
