@@ -574,9 +574,9 @@
             }
         }
         &.profile-menu-dropdown {
-            width: 195px;
+            width: 248px;
             height: auto;
-            max-width: 195px;
+            max-width: calc(100vw - 32px);
             margin-top: 14px;
             overflow: hidden;
             border-radius: 7px;
@@ -1108,8 +1108,8 @@
                 }
             }
             &.profile-menu-dropdown {
-                width: 195px;
-                max-width: 195px;
+                width: 248px;
+                max-width: calc(100vw - 32px);
                 margin-top: 13px;
     
                 .mat-mdc-menu-content {
@@ -1476,4 +1476,35 @@
         }
     }
 
+}
+::ng-deep .mat-mdc-menu-panel.profile-menu-dropdown {
+    .account-actions {
+        padding-inline: 8px;
+
+        a[mat-menu-item] {
+            color: var(--blackColor);
+            border-radius: 8px;
+            min-height: 44px;
+            text-align: start;
+
+            i {
+                vertical-align: middle;
+                margin-inline-end: 10px;
+                font-size: 21px;
+            }
+
+            &:hover, &:focus-visible {
+                background-color: color-mix(in srgb, currentColor 10%, transparent);
+            }
+
+            &:focus-visible {
+                outline: 2px solid currentColor;
+                outline-offset: -3px;
+            }
+        }
+    }
+}
+
+::ng-deep .dark-theme .profile-menu-dropdown .account-actions a[mat-menu-item] {
+    color: var(--whiteColor);
 }
