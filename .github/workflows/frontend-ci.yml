@@ -53,20 +53,28 @@ jobs:
           probe_dir=$(mktemp -d)
           container=""
           cleanup() {
+            local result=$?
             if [[ -n "$container" ]]; then
+              if [[ "$result" != 0 ]]; then
+                docker logs "$container" >&2 || true
+              fi
               docker rm -f "$container" >/dev/null 2>&1 || true
             fi
             rm -rf "$probe_dir"
           }
           trap cleanup EXIT
-          container=$(docker run --rm -d -p 127.0.0.1::80 eramesh-template-front:ci)
+          container=$(docker run -d -p 127.0.0.1::80 eramesh-template-front:ci)
           origin="http://$(docker port "$container" 80/tcp)"
-          curl --retry 10 --retry-connrefused --retry-delay 1 --max-time 5 \
+          curl --retry 10 --retry-all-errors --retry-delay 1 --retry-max-time 30 --max-time 5 \
             --fail --silent --show-error "$origin/index.html" -o "$probe_dir/index.html"
           test -s "$probe_dir/index.html"
           for path in / /auth/login /dashboard /system /api-guide /health-guide; do
-            curl --fail --silent --show-error --max-time 5 "$origin$path" -o "$probe_dir/response"
-            cmp "$probe_dir/index.html" "$probe_dir/response"
+            status=$(curl --silent --show-error --max-time 5 --output "$probe_dir/response" \
+              --write-out '%{http_code}' "$origin$path")
+            if [[ "$status" != 200 ]] || ! cmp -s "$probe_dir/index.html" "$probe_dir/response"; then
+              echo "SPA path did not serve index.html: $path ($status)" >&2
+              exit 1
+            fi
           done
           for path in /api /api/ /api/public/product /API/system/Auth/login \
             /bff /bff/session /BFF/session /.well-known /.well-known/ \
