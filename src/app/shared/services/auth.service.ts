@@ -125,8 +125,12 @@ export class AuthService {
   })
 );
   }
+  readCurrentUser(): Observable<UserInfo> {
+    return this._http.get<UserInfo>(environment.apiUrl + '/system/Auth/userinfo');
+  }
+
   CallUserInfo() {
-    this._http.get<UserInfo>(environment.apiUrl + '/system/Auth/userinfo').subscribe((d) => {
+    this.readCurrentUser().subscribe((d) => {
       this.saveUserInfo(d);
     });
   }
