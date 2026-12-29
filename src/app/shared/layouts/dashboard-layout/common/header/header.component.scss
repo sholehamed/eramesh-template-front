@@ -1494,7 +1494,7 @@
             }
 
             &:hover, &:focus-visible {
-                background-color: color-mix(in srgb, currentColor 10%, transparent);
+                background-color: var(--panel-hover);
             }
 
             &:focus-visible {
@@ -1516,7 +1516,7 @@
     .header-left-side > .burger-menu {
         --mat-button-text-hover-state-layer-opacity: 0;
         --mat-button-text-focus-state-layer-opacity: 0;
-        --toolbar-tint: color-mix(in srgb, var(--bodyColor) 12%, transparent);
+        --toolbar-tint: var(--panel-hover);
         border-radius: 9px;
         transition: background-color 140ms ease, box-shadow 140ms ease;
 

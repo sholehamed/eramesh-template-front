@@ -703,3 +703,44 @@ img {
         color: var(--errorColor);
     }
 }
+/* Same neutral tint as the panel sidebar. Resolve currentColor on each control. */
+:root {
+  --panel-hover: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.settings-sidebar .settings-header button.close-btn {
+  --mat-button-text-hover-state-layer-opacity: 0;
+  --mat-button-text-focus-state-layer-opacity: 0;
+  border-radius: 8px;
+  min-width: 32px;
+  min-height: 32px;
+
+  .mat-mdc-button-persistent-ripple::before {
+    opacity: 0;
+  }
+}
+
+.settings-sidebar .settings-body button.switch-btn > :is(.first, .second) {
+  border-radius: 7px;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+@media (hover: hover) {
+  .settings-sidebar .settings-header button.close-btn:hover,
+  .settings-sidebar .settings-body button.switch-btn:not(:disabled) > :is(.first, .second):hover {
+    background-color: var(--panel-hover);
+    box-shadow: 0 0 0 4px var(--panel-hover);
+  }
+
+  .main-content :is(button, a)[mat-button]:not(:disabled, .mat-primary, .mat-warn, .mat-accent, .bg-primary, .mat-mdc-button-disabled, [aria-expanded="true"]):hover {
+    --mat-button-text-hover-state-layer-opacity: 0;
+    background-color: var(--panel-hover);
+  }
+}
+
+/* The global :focus reset uses !important. Restore keyboard focus only. */
+:is(.settings-sidebar, .header-area, .sidebar-area, .profile-menu-dropdown, .main-content)
+  :is(button, a):focus-visible {
+  outline: 2px solid currentColor !important;
+  outline-offset: -2px;
+}

@@ -12,7 +12,8 @@
         <button
             [ngClass]="{'active': themeService.isNavbarToggled()}"
             (click)="toggle()"
-            class="close-btn text-white p-0 h-auto border-radius-0"
+            class="close-btn text-white p-0 h-auto"
+            aria-label="بستن تنظیمات ظاهر"
             type="button"
             mat-button
         >
