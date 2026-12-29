@@ -67,4 +67,45 @@ describe('PersonalProfileService', () => {
     http.expectNone(url);
     expect(csrf).toBe(1);
   });
+
+  it('uploads raw own avatar with CSRF and strong version, and rejects stale or invalid results', () => {
+    const endpoint = url + '/avatar';
+    const file = new File(['image'], 'avatar.png', { type: 'image/png' });
+    const updated = { ...profile, version: 'AQAAAAAAAAA=' };
+    service.replaceAvatar(initial, profile, file).subscribe(row => expect(row).toEqual(updated));
+    const req = http.expectOne({ method: 'PUT', url: endpoint });
+    expect(req.request.body).toBe(file);
+    expect(req.request.headers.get('Content-Type')).toBe('image/png');
+    expect(req.request.headers.get('If-Match')).toBe('"AAAAAAAAAAA="');
+    expect(csrf).toBe(1);
+    req.flush(updated);
+    service.replaceAvatar(initial, profile, new File(['x'], 'bad.svg', { type: 'image/svg+xml' }))
+      .subscribe({ error: e => expect(e.status).toBe(415) });
+    service.replaceAvatar(initial, profile, new File([new Uint8Array(2 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' }))
+      .subscribe({ error: e => expect(e.status).toBe(413) });
+    service.replaceAvatar(initial, { ...profile, canEdit: false }, file)
+      .subscribe({ error: e => expect(e.status).toBe(403) });
+    http.expectNone(endpoint);
+    expect(csrf).toBe(1);
+    service.replaceAvatar(initial, profile, file).subscribe({ error: e => expect(e.status).toBe(502) });
+    http.expectOne(endpoint).flush(profile);
+    service.replaceAvatar(initial, profile, file).subscribe({ error: e => expect(e.status).toBe(403) });
+    session = { ...initial };
+    http.expectOne(endpoint).flush(updated);
+  });
+
+  it('reads only a bounded thumbnail for the current session', () => {
+    const endpoint = url + '/avatar';
+    const blob = new Blob(['fixture'], { type: 'image/webp' });
+    service.previewAvatar(initial).subscribe(row => expect(row).toBe(blob));
+    const req = http.expectOne({ method: 'GET', url: endpoint });
+    expect(req.request.responseType).toBe('blob');
+    req.flush(blob);
+    service.previewAvatar(initial).subscribe({ error: e => expect(e.status).toBe(502) });
+    http.expectOne(endpoint).flush(new Blob(['bad'], { type: 'text/html' }));
+    service.previewAvatar(initial).subscribe({ error: e => expect(e.status).toBe(403) });
+    session = { ...initial };
+    http.expectOne(endpoint).flush(blob);
+    expect(csrf).toBe(0);
+  });
 });
