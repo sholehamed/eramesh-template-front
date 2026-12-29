@@ -87,3 +87,13 @@
   cursor: pointer;
   /* استایل‌های قبلی خودتان را اینجا حفظ کنید */
 }
+
+.avatar-placeholder {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border: 0;
+}

@@ -14,11 +14,13 @@
     <img
       *ngIf="imageSrc; else defaultAvatar"
       [src]="imageSrc"
+      alt=""
+      (error)="onPreviewError($event)"
       class="avatar-image"
     />
 
     <ng-template #defaultAvatar>
-      <img src="images/users/user65.jpg" class="avatar-image" />
+      <span class="avatar-image avatar-placeholder material-symbols-outlined" aria-hidden="true" [style.font-size.px]="size * 0.6">person</span>
     </ng-template>
 
     <!-- دکمه ریلود پیش‌نمایش -->

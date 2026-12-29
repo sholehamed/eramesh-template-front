@@ -199,3 +199,29 @@ describe('AvatarUploadComponent upload lifecycle', () => {
     fixture.destroy();
   });
 });
+
+describe('AvatarUploadComponent fallback', () => {
+  it('uses a local placeholder for missing and broken images without retrying', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AvatarUploadComponent],
+      providers: [{ provide: FileService, useValue: {} }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AvatarUploadComponent);
+    fixture.componentRef.setInput('editable', false);
+    fixture.componentInstance.imageSrc = 'blob:https://example.invalid/avatar';
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const image = root.querySelector<HTMLImageElement>('img.avatar-image');
+    expect(image).toBeTruthy();
+    image!.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(root.querySelector('img.avatar-image')).toBeNull();
+    expect(root.querySelector('.avatar-placeholder')).toBeTruthy();
+
+    const empty = TestBed.createComponent(AvatarUploadComponent);
+    empty.componentRef.setInput('editable', false);
+    empty.detectChanges();
+    expect(empty.nativeElement.querySelector('.avatar-placeholder')).toBeTruthy();
+    expect(empty.nativeElement.querySelector('img.avatar-image')).toBeNull();
+  });
+});
