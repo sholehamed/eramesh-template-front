@@ -94,3 +94,25 @@ Reviewer / approval:
 Status: NOT RUN | FAILED | PASSED.
 
 All deployments remain proposed until real credentials/resource access and owner-approved targets are available. This document does not create resources, publish images or connect an account.
+
+Deployment checkpoints from [backend PR #95](https://github.com/sholehamed/eramesh-template-back/pull/95) (pending CI/merge; not authorization to promote):
+
+### Schema-only Migrator checkpoint
+
+The separate Migrator image now accepts `migrate` (e.g. `dotnet Migrator.dll migrate`); no command defaults to schema mutation. Set `Database__Provider=PostgreSql|SqlServer` and `ConnectionStrings__Application` using runtime-only migration privileges and a pre-created target database. On an initial or legacy installation that has not applied the reviewed normalized Permission.Code migration, explicitly approve `Identity__PlatformPermissions__AllowCodeUniquenessMigration=true` after reviewing the target. Without approval the job fails before schema writes. The job holds a database-local session lock, applies Identity then Media, verifies ledgers and exits nonzero on failure. A partial failure across module migrations is not a transactional rollback of the full deployment; inspect sanitized evidence and rerun the same approved version. Do not start the API after failure or assume a successful schema-only run has provisioned any login/seed data. See the session and background job schema preparation checkpoint below; the production runtime gate remains open.
+
+
+### Core Seed and initial System administrator
+
+Run the explicit `bootstrap` command with the schema-only job settings and installation metadata (`Product__Key`, `Product__DisplayName`, `Tenant__WorkspaceBaseDomain`). When there has never been a System identity, provide the following install-job-only runtime secrets/settings:
+
+- `Identity__Bootstrap__InitialSystemAdmin__Enabled=true`
+- `Identity__Bootstrap__InitialSystemAdmin__UserName`
+- `Identity__Bootstrap__InitialSystemAdmin__Email`
+- `Identity__Bootstrap__InitialSystemAdmin__Password` (15–128 characters, letters/digits/symbols, must not contain username; use an independently generated strong secret)
+
+Use the existing BFF client settings when BFF is enabled (client ID, high-entropy secret, exact redirect URIs). Bootstrap seeds Master, reviewed permissions/menus and the one-time System administrator via the same trusted Identity scope; the command never runs Development user/sample seed, even if a development environment variable is present. Remove the initial admin password and disable its opt-in after success; do not pass it to the API runtime. Rerunning will not reset or reactivate existing users. A partial failure across seed contributors is not a guaranteed atomic full-install rollback; inspect evidence and use the reviewed reconciliation path if the first-install catalog is incomplete. The runtime startup transition remains separate; this is not a customer deployment authorization.
+
+### Session and background job schema preparation
+
+Both deployment modes now prepare Hangfire in the Application database and, only when `Identity__Bff__Enabled=true`, prepare the explicitly selected BFF session provider. Set exactly one of `Identity__Bff__PostgreSql__Enabled=true` or `Identity__Bff__SqlServer__Enabled=true` matching Database__Provider. Provide `ConnectionStrings__BffSessions` with migration privileges to a pre-provisioned database (may be the same as Application, or separate); runtime uses the named connection with restricted permissions. No implicit session database fallback. The BFF deployment lock is separate from the Application lock, and the reviewed DDL is verified in its transaction. The Hangfire provider installer runs without a worker; currently the default SQL Server heavy upgrade policy is preserved (known supported version 5/7/9; PostgreSQL 23), and the job verifies the ledger and monitoring read. Existing stores are not dropped. Back up, drain traffic and review upgrades before running the job; failure is not global rollback across schema stages. The runtime still has legacy startup migration/seed/Hangfire preparation and PostgreSQL host refusal until the next increment; do not promote yet.
