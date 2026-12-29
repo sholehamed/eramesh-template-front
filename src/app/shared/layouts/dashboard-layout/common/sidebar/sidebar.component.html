@@ -48,10 +48,10 @@
                 </div>
             } @else {
             <!-- Role Selector -->
-            <div class="role-selector"   *ngIf="!isSidebarToggled()&&roles().length > 0">
+            <div class="role-selector"   *ngIf="!isSidebarToggled() && roles().length > 1">
                 <mat-form-field appearance="outline">
                     <mat-select 
-                        [(value)]="selectedRole" 
+                        aria-label="نقش جاری"\n                        [value]="selectedRole()" 
                         (selectionChange)="onRoleChange($event.value)"
                     >
                         <mat-option *ngFor="let role of roles()" [value]="role">
