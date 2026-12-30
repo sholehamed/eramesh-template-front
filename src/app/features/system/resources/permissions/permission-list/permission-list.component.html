@@ -22,7 +22,7 @@
     <app-text-filter [grid]="grid" field="code" label="جستجوی کد"></app-text-filter>
 </ng-template>
 <ng-template [gridCellTemplate]="'isActive'" let-value="value" let-row="row">
-    <app-cell-toggle [disabled]="!(canChangeState(row))" (toggleChanged)="changeState(row.id)"  [value]="value" ></app-cell-toggle>
+    <app-cell-toggle trueLabel="فعال" falseLabel="غیرفعال" [disabled]="!(canChangeState(row))" (toggleChanged)="changeState(row.id)"  [value]="value" ></app-cell-toggle>
 </ng-template>
  <ng-template #HeaderActions>
           @if (canEditPage('create')) {
@@ -47,7 +47,7 @@
             <i class="ri-more-fill" aria-hidden="true"></i>
         </button>
 
-        <mat-menu #actionMenu="matMenu" class="card-header-menu" xPosition="before">
+        <mat-menu #actionMenu="matMenu" class="grid-actions-menu" xPosition="before">
             @if (canEditPage('edit') && isEditable(row)) {
                 <button mat-menu-item [routerLink]="row.id+'/edit'" type="button"><i class="ri-edit-line" aria-hidden="true"></i> ویرایش</button>
             }
