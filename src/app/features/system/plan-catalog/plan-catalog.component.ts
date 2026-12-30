@@ -19,13 +19,15 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
   imports: [SkeletonComponent, LoadingButtonComponent, PageHeaderComponent, GridComponent, MatCardModule, MatButtonModule, RouterLink, PlanCatalogBillingComponent, ReactiveFormsModule, CustomInputComponent, CustomCheckboxComponent],
   template: `
     <app-page-header />
-    <div class="d-flex align-items-center justify-content-between mb-3">
+    <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
       <p class="mb-0">کاتالوگ مرکزی پلن‌ها و سفارش‌های در انتظار پرداخت</p>
-      <div class="d-flex gap-2">
+      <div class="action-toolbar">
         @if (canCreate() && !loading() && !error() && !mutating()) {
-          <button mat-flat-button routerLink="/system/plan-catalog/create">پلن جدید</button>
+          <button mat-flat-button type="button" routerLink="/system/plan-catalog/create">
+            <i class="material-symbols-outlined" aria-hidden="true">add</i>پلن جدید
+          </button>
         }
-        <app-loading-button label="به‌روزرسانی" variant="outlined" [loading]="loading()" (action)="load()" loadingLabel="در حال دریافت…"
+        <app-loading-button label="به‌روزرسانی" icon="refresh" variant="outlined" [loading]="loading()" (action)="load()" loadingLabel="در حال دریافت…"
               [disabled]="reviewing() || mutating()" />
       </div>
     </div>
