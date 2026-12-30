@@ -2,6 +2,9 @@
 @if (access === 'forbidden') { <p role="alert">مدیریت مستقیم این حساب از این صفحه مجاز نیست.</p> }
 
 <app-grid #grid
+  [loading]="gridRequest.loading()"
+  [loadError]="gridRequest.error()"
+  [allowRetry]="gridRequest.allowRetry()"
   [columns]="columns"
   [data]="list()"
   [enableActions]="false"
