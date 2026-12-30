@@ -454,6 +454,35 @@ body[data-palette] {
     }
   }
 
+  // Match projected Material buttons and the native search input, including borders.
+  .refined-search-actions-row {
+    .refined-input-search, .refined-header-actions button.mdc-button {
+      box-sizing: border-box;
+      height: var(--action-height);
+      min-height: var(--action-height);
+      margin: 0;
+    }
+    .refined-header-actions button.mdc-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding-block: 0 !important;
+      .mdc-button__label {
+        display: inline-flex;
+        align-items: center;
+        line-height: 1.5;
+        i.material-symbols-outlined {
+          display: inline-grid;
+          place-items: center;
+          width: 20px;
+          height: 20px;
+          line-height: 20px;
+          font-size: 20px;
+        }
+      }
+    }
+  }
+
   .mat-mdc-dialog-actions, .modal-footer {
     flex-wrap: wrap;
     gap: var(--action-gap);
