@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 // Keep raw color values in the shared palette, including preview and shadow colors.
 const themedFiles = [
+  'src/app/shared/components/switch.component.css',
   'src/app/shared/components/skeleton/skeleton.component.ts',
   'src/app/shared/components/avatar-upload/avatar-upload.component.scss',
   'src/app/shared/components/chips-group-autocomplete/chips-group-autocomplete.component.scss',
@@ -138,6 +139,8 @@ for (const [, args] of palettes) {
     for (const tone of ['successColor', 'warningColor', 'errorColor']) {
       check(tone, token('cardBgColor'), 'feedback dismiss action');
     }
+    check('cardBgColor', token('choice-outline'), 'off switch thumb');
+    check('choice-mark', token('errorColor'), 'warning switch thumb');
     const rowHover = mix(token('primaryColor'), token('cardBgColor'), gridOpacity);
     for (const tone of ['primaryColor', 'errorColor']) {
       check(tone, mix(token(tone), rowHover, hoverOpacity), 'action on hovered grid row');
