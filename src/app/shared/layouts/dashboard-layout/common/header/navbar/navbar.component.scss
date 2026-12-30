@@ -24,5 +24,5 @@ a[mat-menu-item]:focus-visible {
   outline: var(--focus-ring) !important;
   outline-offset: -3px;
 }
-i { font-size: 19px; vertical-align: middle; margin-inline: 4px; }
+i { font-size: var(--icon-size-19); vertical-align: middle; margin-inline: 4px; }
 @media (max-width: 991px) { :host { display: none; } }
