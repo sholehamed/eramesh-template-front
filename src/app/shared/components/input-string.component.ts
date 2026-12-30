@@ -47,12 +47,11 @@ const UNSET = Symbol('unset');
     }
 
     <mat-form-field subscriptSizing="dynamic">
-      @if (placeholder) {
-        <mat-label>{{ placeholder }}</mat-label>
-      }
 
       <input matInput
              [type]="inputType"
+             [placeholder]="placeholder"
+             [attr.aria-label]="label ? null : (placeholder || controlName)"
              [id]="controlName"
              [formControlName]="controlName"
              [attr.aria-invalid]="!!errorMessage"
@@ -383,7 +382,7 @@ export class CustomInputComponent implements OnInit {
   @Input({ required: true }) controlName!: string;
   @Input() label = '';
   @Input() placeholder = '';
-  @Input() type: 'text' | 'password' | 'email' | 'number' = 'text';
+  @Input() type: 'text' | 'password' | 'email' | 'tel' | 'number' = 'text';
   @Input() validationErrors: ValidationError[] = [];
   @Input() icon?: string;
   @Input() autocomplete?: string;
