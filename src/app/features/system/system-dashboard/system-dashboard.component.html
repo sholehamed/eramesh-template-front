@@ -45,9 +45,22 @@
         <mat-card-content>
           @if (canOpenTenants()) { <button mat-button routerLink="/system/tenants" type="button">فهرست مستأجرها</button> }
           @if (chartData.days.length) {
-            <h2>روزهای ثبت‌نام مستأجرهای اخیر</h2>
-            <p>فقط موارد همین فهرست، به وقت تهران</p>
-            <div class="days-scroll">
+            @if (chartData.trend; as trend) {
+              <div class="trend-heading">
+                <h2>ثبت‌نام مستأجرها</h2>
+                <div role="group" aria-label="بازه ثبت‌نام">
+                  @for (days of periods; track days) {
+                    <button mat-button type="button" [attr.aria-pressed]="period() === days"
+                            (click)="period.set(days)">{{ days }} روز</button>
+                  }
+                </div>
+              </div>
+              <p aria-live="polite">{{ trend.total }} ثبت‌نام در {{ period() }} روز اخیر، تا این لحظه به وقت تهران</p>
+            } @else {
+              <h2>روزهای ثبت‌نام مستأجرهای اخیر</h2>
+              <p>فقط موارد همین فهرست، به وقت تهران</p>
+            }
+            <div class="days-scroll" tabindex="0" role="region" aria-label="نمودار روزانه ثبت‌نام">
               <ol class="days" dir="ltr">
                 @for (day of chartData.days; track day.label) {
                   <li>
