@@ -2,12 +2,13 @@
 <div
 [ngClass]="{'active': themeService.isNavbarToggled()}"
     [class.component-dark-theme]="themeService.isDarkTheme()"
+    dir="rtl" lang="fa" role="region" aria-label="تنظیمات ظاهر"
     class="settings-sidebar bg-white transition box-shadow"
     [class.component-rtl-enabled]="themeService.isRTLEnabledTheme()"
 >
     <div class="settings-header bg-primary d-flex align-items-center justify-content-between">
         <h4 class="m-0 lh-1 text-white fw-semibold">
-            Theme Settings
+            تنظیمات ظاهر
         </h4>
         <button
             [ngClass]="{'active': themeService.isNavbarToggled()}"
@@ -25,12 +26,14 @@
     <ng-scrollbar visibility="hover">
         <div class="settings-body">
             <span class="title d-block text-black fw-semibold">
-                LTR/RTL Mode
+                جهت چیدمان
             </span>
             <button
                 class="switch-btn ltr-rtl-btn bg-transparent border-none p-0"
                 (click)="toggleRTLEnabledTheme()"
                 [class.active]="themeService.isRTLEnabledTheme()"
+                type="button"
+                [attr.aria-label]="'جهت چیدمان، ' + (themeService.isRTLEnabledTheme() ? 'راست به چپ' : 'چپ به راست')"
             >
                 <div class="first">
                     <div class="box position-relative">
@@ -45,7 +48,7 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            LTR
+                            چپ به راست
                         </span>
                     </div>
                 </div>
@@ -62,19 +65,21 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            RTL
+                            راست به چپ
                         </span>
                     </div>
                 </div>
             </button>
             <mat-divider></mat-divider>
             <span class="title d-block text-black fw-semibold">
-                Light/Dark Mode
+                پوسته
             </span>
             <button
                 class="switch-btn light-dark-btn bg-transparent border-none p-0"
                 (click)="toggleTheme()"
                 [class.active]="themeService.isDarkTheme()"
+                type="button"
+                [attr.aria-label]="'پوسته، ' + (themeService.isDarkTheme() ? 'تیره' : 'روشن')"
             >
                 <div class="first">
                     <div class="box position-relative">
@@ -89,7 +94,7 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Light
+                            روشن
                         </span>
                     </div>
                 </div>
@@ -106,19 +111,21 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Dark
+                            تیره
                         </span>
                     </div>
                 </div>
             </button>
             <mat-divider></mat-divider>
             <span class="title d-block text-black fw-semibold">
-                Horizontal Layout
+                نوع منو
             </span>
             <button
                 class="switch-btn horizontal-layout-btn bg-transparent border-none p-0"
                 (click)="toggleNavbarTheme()"
                 [class.active]="themeService.isNavbarTheme()"
+                type="button"
+                [attr.aria-label]="'نوع منو، ' + (themeService.isNavbarTheme() ? 'منوی بالا' : 'منوی کناری')"
             >
                 <div class="first">
                     <div class="box position-relative">
@@ -133,7 +140,7 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Sidebar
+                            منوی کناری
                         </span>
                     </div>
                 </div>
@@ -146,19 +153,21 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Navbar
+                            منوی بالا
                         </span>
                     </div>
                 </div>
             </button>
             <mat-divider></mat-divider>
             <span class="title d-block text-black fw-semibold">
-                Body BG Color
+                پس‌زمینه صفحه
             </span>
             <button
                 class="switch-btn body-bg-color-btn bg-transparent border-none p-0"
                 (click)="toggleBodyBGTheme()"
                 [class.active]="themeService.isBodyBGTheme()"
+                type="button"
+                [attr.aria-label]="'پس‌زمینه صفحه، ' + (themeService.isBodyBGTheme() ? 'سفید' : 'خاکستری')"
             >
                 <div class="first">
                     <div class="box position-relative">
@@ -174,7 +183,7 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            BG Gray
+                            خاکستری
                         </span>
                     </div>
                 </div>
@@ -192,19 +201,21 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            BG White
+                            سفید
                         </span>
                     </div>
                 </div>
             </button>
             <mat-divider></mat-divider>
             <span class="title d-block text-black fw-semibold">
-                Left/Right Sidebar
+                جای منوی کناری
             </span>
             <button
                 class="switch-btn left-right-sidebar-btn bg-transparent border-none p-0"
                 (click)="toggleRightSidebarTheme()"
                 [class.active]="themeService.isRightSidebarTheme()"
+                type="button"
+                [attr.aria-label]="'جای منوی کناری، ' + (themeService.isRightSidebarTheme() ? 'راست' : 'چپ')"
             >
                 <div class="first">
                     <div class="box position-relative">
@@ -219,7 +230,7 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Left
+                            چپ
                         </span>
                     </div>
                 </div>
@@ -236,19 +247,21 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Right
+                            راست
                         </span>
                     </div>
                 </div>
             </button>
             <mat-divider></mat-divider>
             <span class="title d-block text-black fw-semibold">
-                Compact Sidebar
+                نمایش منوی کناری
             </span>
             <button
                 class="switch-btn compact-sidebar-btn bg-transparent border-none p-0"
                 (click)="toggleHideSidebarTheme()"
                 [class.active]="themeService.isHideSidebarTheme()"
+                type="button"
+                [attr.aria-label]="'نمایش منوی کناری، ' + (themeService.isHideSidebarTheme() ? 'پنهان' : 'نمایش')"
             >
                 <div class="first">
                     <div class="box position-relative">
@@ -263,7 +276,7 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Show
+                            نمایش
                         </span>
                     </div>
                 </div>
@@ -280,19 +293,21 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Hide
+                            پنهان
                         </span>
                     </div>
                 </div>
             </button>
             <mat-divider></mat-divider>
             <span class="title d-block text-black fw-semibold">
-                Card Border
+                حاشیه کارت‌ها
             </span>
             <button
                 class="switch-btn card-border-btn bg-transparent border-none p-0"
                 (click)="toggleCardBorderedTheme()"
                 [class.active]="themeService.isCardBorderedTheme()"
+                type="button"
+                [attr.aria-label]="'حاشیه کارت‌ها، ' + (themeService.isCardBorderedTheme() ? 'با حاشیه' : 'بدون حاشیه')"
             >
                 <div class="first">
                     <div class="box position-relative">
@@ -313,7 +328,7 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Without
+                            بدون حاشیه
                         </span>
                     </div>
                 </div>
@@ -336,19 +351,21 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            With
+                            با حاشیه
                         </span>
                     </div>
                 </div>
             </button>
             <mat-divider></mat-divider>
             <span class="title d-block text-black fw-semibold">
-                Card Shape
+                گوشه‌های کارت‌ها
             </span>
             <button
                 class="switch-btn card-shape-btn bg-transparent border-none p-0"
                 (click)="toggleCardWithoutBorderRadiusTheme()"
                 [class.active]="themeService.isCardWithoutBorderRadiusTheme()"
+                type="button"
+                [attr.aria-label]="'گوشه‌های کارت‌ها، ' + (themeService.isCardWithoutBorderRadiusTheme() ? 'زاویه‌دار' : 'گرد')"
             >
                 <div class="first">
                     <div class="box position-relative">
@@ -369,7 +386,7 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Radius
+                            گرد
                         </span>
                     </div>
                 </div>
@@ -392,19 +409,21 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Square
+                            زاویه‌دار
                         </span>
                     </div>
                 </div>
             </button>
             <mat-divider></mat-divider>
             <span class="title d-block text-black fw-semibold">
-                Card Box Shadow
+                سایه کارت‌ها
             </span>
             <button
                 class="switch-btn card-shadow-btn bg-transparent border-none p-0"
                 (click)="toggleCardWithBoxShadowTheme()"
                 [class.active]="themeService.isCardWithBoxShadowTheme()"
+                type="button"
+                [attr.aria-label]="'سایه کارت‌ها، ' + (themeService.isCardWithBoxShadowTheme() ? 'با سایه' : 'بدون سایه')"
             >
                 <div class="first">
                     <div class="box position-relative">
@@ -425,7 +444,7 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Without
+                            بدون سایه
                         </span>
                     </div>
                 </div>
@@ -448,19 +467,21 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            With
+                            با سایه
                         </span>
                     </div>
                 </div>
             </button>
             <mat-divider></mat-divider>
             <span class="title d-block text-black fw-semibold">
-                Sidebar
+                رنگ منوی کناری
             </span>
             <button
                 class="switch-btn sidebar-btn bg-transparent border-none p-0"
                 (click)="toggleSidebarTheme()"
                 [class.active]="themeService.isSidebarDarkTheme()"
+                type="button"
+                [attr.aria-label]="'رنگ منوی کناری، ' + (themeService.isSidebarDarkTheme() ? 'تیره' : 'روشن')"
             >
                 <div class="first">
                     <div class="box position-relative">
@@ -475,7 +496,7 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Light
+                            روشن
                         </span>
                     </div>
                 </div>
@@ -492,19 +513,21 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Dark
+                            تیره
                         </span>
                     </div>
                 </div>
             </button>
             <mat-divider></mat-divider>
             <span class="title d-block text-black fw-semibold">
-                Header
+                رنگ نوار بالا
             </span>
             <button
                 class="switch-btn header-btn bg-transparent border-none p-0"
                 (click)="toggleHeaderTheme()"
                 [class.active]="themeService.isHeaderDarkTheme()"
+                type="button"
+                [attr.aria-label]="'رنگ نوار بالا، ' + (themeService.isHeaderDarkTheme() ? 'تیره' : 'روشن')"
             >
                 <div class="first">
                     <div class="box position-relative">
@@ -519,7 +542,7 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Light
+                            روشن
                         </span>
                     </div>
                 </div>
@@ -536,7 +559,7 @@
                     <div class="sub-title d-flex align-items-center">
                         <div class="dot-checkbox position-relative"></div>
                         <span class="d-block fw-semibold">
-                            Dark
+                            تیره
                         </span>
                     </div>
                 </div>
