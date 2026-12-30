@@ -29,7 +29,7 @@
     align-items: center;
     justify-content: center;
     gap: var(--space-3);
-    height: 38px;
+    height: var(--control-default);
     min-width: auto !important;
     padding: 0 15px !important;
     border-radius: var(--radius-control) !important;
@@ -38,7 +38,7 @@
     line-height: 1;
     letter-spacing: 0;
     box-shadow: var(--shadow-action);
-    transition: background-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    transition: background-color var(--motion-control) var(--motion-easing), box-shadow var(--motion-control) var(--motion-easing), transform var(--motion-control) var(--motion-easing);
 
     i {
         margin: 0;
@@ -48,7 +48,7 @@
 
     &:hover {
         box-shadow: var(--shadow-action-hover);
-        transform: translateY(-1px);
+        transform: translateY(var(--motion-lift));
     }
 }
 
@@ -74,7 +74,7 @@
 
 .refined-input-search {
     width: 100%;
-    height: 38px;
+    height: var(--control-default);
     padding: 0 var(--space-7) 0 40px;
     border-radius: var(--radius-control);
     font-size: var(--type-control);
@@ -82,7 +82,7 @@
     background: var(--surfaceColor);
     color: var(--headingColor);
     border: 1px solid var(--borderColor);
-    transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    transition: border-color var(--motion-control) var(--motion-easing), background-color var(--motion-control) var(--motion-easing), box-shadow var(--motion-control) var(--motion-easing);
 
     &::placeholder {
         opacity: 1;
@@ -146,7 +146,7 @@
 
     tr.mat-mdc-row,
     tr.mat-row {
-        transition: background-color 0.18s ease;
+        transition: background-color var(--motion-control) var(--motion-easing);
 
         &:hover {
             background: color-mix(in srgb, var(--primaryColor) var(--grid-hover-opacity), var(--cardBgColor));
@@ -208,7 +208,7 @@
     opacity: 1;
     background: transparent !important;
     line-height: 1 !important;
-    transition: color 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+    transition: color var(--motion-control) var(--motion-easing), background-color var(--motion-control) var(--motion-easing), opacity var(--motion-control) var(--motion-easing);
 
     i {
         font-size: 17px;
@@ -304,8 +304,8 @@
         .mat-icon-button {
             &:not(:disabled):hover { background-color: var(--panel-hover); }
             &:focus-visible { outline: 2px solid var(--primaryColor) !important; }
-            width: 34px;
-            height: 34px;
+            width: var(--control-pager);
+            height: var(--control-pager);
             padding: 5px;
             border-radius: var(--radius-action);
         }
@@ -463,7 +463,7 @@
 
     .refined-input-search {
         width: 100%;
-        height: 38px;
+        height: var(--control-default);
         font-size: var(--type-compact);
     }
 
@@ -474,31 +474,28 @@
         gap: var(--space-3);
         flex: 0 0 auto;
         white-space: nowrap;
-::ng-deep {
-    button{
-        height: 30px!important;
-        margin-top: 10px;
-    }
-}
         ::ng-deep {
+            button {
+                height: var(--control-dense) !important;
+            }
+
             button,
             .mat-mdc-button,
             .mat-mdc-raised-button,
             .mat-mdc-flat-button,
             .mat-mdc-stroked-button {
-                height: 38px;
+                height: var(--control-compact);
                 min-width: auto !important;
                 padding: 0 var(--space-6) !important;
                 border-radius: var(--radius-control) !important;
                 font-size: var(--type-compact);
                 white-space: nowrap;
-                 height: 32px;
-            margin-top: 10px;
+                margin-top: var(--space-5);
             }
 
             .mat-mdc-icon-button {
-                width: 38px;
-                height: 38px;
+                width: var(--control-default);
+                height: var(--control-default);
                 padding: 0 !important;
             }
         }
