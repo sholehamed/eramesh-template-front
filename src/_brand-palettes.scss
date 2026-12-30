@@ -101,6 +101,9 @@
 
 // تنظیمات مشترک همه پالت‌ها
 body[data-palette] {
+  // شدت هاور بین صفر و یک تعریف می‌شود.
+  --interaction-hover: 0.1;
+  --panel-hover: color-mix(in srgb, currentColor calc(var(--interaction-hover) * 100%), transparent);
   --toolbar-active-opacity: 14%;
   --grid-hover-opacity: 6%;
   --navigation-selected-opacity: 12%;
@@ -118,6 +121,13 @@ body[data-palette] {
   --successColor: #096348;
   --warningColor: #754305;
 
+  // رنگ‌ها را در محدوده تیره مستقل هدر و سایدبار هم محاسبه کن.
+  &, .header-area.dark-header, .sidebar-area.dark-sidebar {
+    --disabled-text: var(--mutedColor);
+    --disabled-surface: var(--surfaceColor);
+    --interaction-selected: color-mix(in srgb, var(--primaryColor) var(--navigation-selected-opacity), transparent);
+    --mat-option-selected-state-layer-color: var(--interaction-selected);
+  }
   &.dark-theme, .header-area.dark-header, .sidebar-area.dark-sidebar {
     --blackColor: var(--headingColor);
     --mat-button-text-label-text-color: var(--primaryColor);
@@ -158,10 +168,10 @@ body[data-palette] {
   --mat-form-field-error-text-color: var(--errorColor);
   --mat-button-protected-container-color: var(--cardBgColor);
   --mat-button-protected-label-text-color: var(--primaryColor);
-  --mat-button-protected-disabled-label-text-color: var(--mutedColor);
-  --mat-button-protected-disabled-container-color: var(--surfaceColor);
+  --mat-button-protected-disabled-label-text-color: var(--disabled-text);
+  --mat-button-protected-disabled-container-color: var(--disabled-surface);
   --mat-button-filled-state-layer-color: var(--on-primary);
-  --mat-button-filled-hover-state-layer-opacity: 0.1;
+  --mat-button-filled-hover-state-layer-opacity: var(--interaction-hover);
   --mat-select-panel-background-color: var(--cardBgColor);
   --mat-select-enabled-trigger-text-color: var(--headingColor);
   --mat-form-field-filled-input-text-color: var(--headingColor);
@@ -176,20 +186,20 @@ body[data-palette] {
   --mdc-filled-button-container-color: var(--primaryColor);
   --mat-button-text-label-text-color: var(--primaryColor);
   --mat-button-outlined-label-text-color: var(--primaryColor);
-  --mat-button-filled-disabled-container-color: var(--surfaceColor);
-  --mat-button-filled-disabled-label-text-color: var(--mutedColor);
-  --mat-button-outlined-disabled-label-text-color: var(--mutedColor);
-  --mat-button-text-disabled-label-text-color: var(--mutedColor);
-  --mat-form-field-outlined-disabled-input-text-color: var(--mutedColor);
-  --mat-form-field-filled-disabled-input-text-color: var(--mutedColor);
+  --mat-button-filled-disabled-container-color: var(--disabled-surface);
+  --mat-button-filled-disabled-label-text-color: var(--disabled-text);
+  --mat-button-outlined-disabled-label-text-color: var(--disabled-text);
+  --mat-button-text-disabled-label-text-color: var(--disabled-text);
+  --mat-form-field-outlined-disabled-input-text-color: var(--disabled-text);
+  --mat-form-field-filled-disabled-input-text-color: var(--disabled-text);
 
   --mat-form-field-filled-label-text-color: var(--bodyColor);
   --mat-form-field-outlined-label-text-color: var(--bodyColor);
   --mat-form-field-filled-input-text-placeholder-color: var(--mutedColor);
   --mat-form-field-outlined-input-text-placeholder-color: var(--mutedColor);
-  --mat-form-field-filled-disabled-label-text-color: var(--mutedColor);
-  --mat-form-field-outlined-disabled-label-text-color: var(--mutedColor);
-  --mat-select-disabled-trigger-text-color: var(--mutedColor);
+  --mat-form-field-filled-disabled-label-text-color: var(--disabled-text);
+  --mat-form-field-outlined-disabled-label-text-color: var(--disabled-text);
+  --mat-select-disabled-trigger-text-color: var(--disabled-text);
   --mat-sys-surface-container: var(--surfaceColor);
   --mat-sys-surface-container-low: var(--cardBgColor);
   --mat-sys-surface-container-high: var(--surfaceColor);
@@ -210,9 +220,9 @@ body[data-palette] {
   --mat-dialog-subhead-color: var(--headingColor);
   --mat-paginator-container-background-color: var(--cardBgColor);
   --mat-paginator-container-text-color: var(--bodyColor);
-  --mat-paginator-disabled-icon-color: var(--mutedColor);
-  --mat-checkbox-disabled-label-color: var(--mutedColor);
-  --mat-option-selected-state-layer-color: color-mix(in srgb, var(--primaryColor) 12%, transparent);
+  --mat-paginator-disabled-icon-color: var(--disabled-text);
+  --mat-checkbox-disabled-label-color: var(--disabled-text);
+
   --mat-option-hover-state-layer-color: var(--panel-hover);
 
   --alert-tint: 8%;
