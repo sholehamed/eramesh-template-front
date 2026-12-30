@@ -1,3 +1,6 @@
+import { FormRequest } from '../../../../shared/components/form-request';
+import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
+import { LoadingButtonComponent } from '../../../../shared/components/loading-button.component';
 import { Component, inject, Input, OnInit } from '@angular/core';
 import { FormGroup, FormControl, Validators, ReactiveFormsModule } from '@angular/forms';
 import { BaseFormComponent } from '../../../../shared/components/base-form.component';
@@ -20,7 +23,7 @@ import { CustomizerSettingsService } from '../../../../shared/services/customize
 
 @Component({
   selector: 'app-user-form.component',
-    imports: [NoAutofillDirective, ReactiveFormsModule, MatCardModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatCheckboxModule, AvatarUploadComponent, CustomInputComponent, CustomToggleComponent, PageHeaderComponent],
+    imports: [SkeletonComponent, LoadingButtonComponent, NoAutofillDirective, ReactiveFormsModule, MatCardModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatCheckboxModule, AvatarUploadComponent, CustomInputComponent, CustomToggleComponent, PageHeaderComponent],
   templateUrl: './user-form.component.html',
   styleUrl: './user-form.component.scss',
 })
@@ -36,27 +39,21 @@ update:boolean=false;
     map(taken => (taken ? { usernameTaken: true } : null))
   );
 
-ngOnInit() {
-//   this.form.disable();
-// ['email', 'lastName'].forEach(name =>
-//   this.form.get(name)?.enable()
-// );
+  readonly request = new FormRequest();
 
-
-  if (this.userId) {
-    this.update=true
-    this.load();
+  ngOnInit(): void {
+    if (this.userId) {
+      this.update = true;
+      this.load();
+    }
   }
-}
- 
-load(){
-  this.service.getById(this.userId).subscribe({
-     next: (item:any) => {
-      
+
+  load(): void {
+    this.request.load(() => this.service.getById(this.userId), item => {
       this.form.patchValue(item);
-    },
-  })
-}
+    });
+  }
+
   override form: FormGroup<any> = new FormGroup({
     firstName: new FormControl('', {
       nonNullable: true,
@@ -89,56 +86,10 @@ load(){
   ),
   },
 );
- debugForm(group: FormGroup = this.form, path = ''): void {
-  if (group.errors) {
-    console.log(`[GROUP ${path || 'root'}]`, group.errors);
-  }
 
-  Object.entries(group.controls).forEach(([name, control]) => {
-    const full = path ? `${path}.${name}` : name;
-
-    if (control instanceof FormGroup) {
-      this.debugForm(control, full);
-      return;
-    }
-
-    if (control.invalid || control.pending) {
-      console.log(full, {
-        status: control.status,
-        errors: control.errors,
-        touched: control.touched,
-        disabled: control.disabled
-      });
-    }
-  });
-}
-
-  Submit(){
-    this.debugForm()
-    debugger
-
-    var t=this.form.invalid
-
-
-    if(!this.update){
-      this.service.create(this.form).subscribe({
-        next:value=>{
-          this.back()
-        },
-        error(err) {
-          alert(err)
-        },
-      })
-    }
-    else{
-      this.service.update(this.userId,this.form).subscribe({
-        next:value=>{
-          this.back()
-        },
-        error(err) {
-          alert(err)
-        },
-      })
-    }
+  Submit(): void {
+    this.request.save(this.form, () => this.update
+      ? this.service.update(this.userId, this.form)
+      : this.service.create(this.form), () => this.back());
   }
 }

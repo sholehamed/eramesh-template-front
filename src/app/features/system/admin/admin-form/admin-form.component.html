@@ -40,12 +40,16 @@
             <p>وضعیت حساب: {{ current.isActive ? 'فعال' : 'غیرفعال' }}</p>
             <p>وضعیت قفل: {{ current.isLockedOut ? 'قفل' : 'باز' }}</p>
             @if (form.dirty) { <p>پیش از تغییر وضعیت، تغییرات پروفایل را ذخیره کنید.</p> }
-            <button mat-button type="button" [disabled]="!canChangeState" (click)="changeState()">
-                {{ lifecycleAction() === 'state' ? 'در حال تغییر وضعیت…' : current.isActive ? 'تعلیق حساب' : 'فعال‌سازی مجدد حساب' }}
-            </button>
-            <button mat-button type="button" [disabled]="!canChangeLock || !current.isActive" (click)="changeLock()">
-                {{ lifecycleAction() === 'lock' ? 'در حال تغییر قفل…' : current.isLockedOut ? 'باز کردن قفل' : 'قفل حساب' }}
-            </button>
+            <div class="form-actions d-flex flex-wrap gap-2">
+                <app-loading-button variant="outlined" [disabled]="!canChangeState"
+                    [label]="current.isActive ? 'تعلیق حساب' : 'فعال‌سازی مجدد حساب'"
+                    [loading]="lifecycleAction() === 'state'" loadingLabel="در حال تغییر وضعیت…"
+                    (action)="changeState()" />
+                <app-loading-button variant="outlined" [disabled]="!canChangeLock || !current.isActive"
+                    [label]="current.isLockedOut ? 'باز کردن قفل' : 'قفل حساب'"
+                    [loading]="lifecycleAction() === 'lock'" loadingLabel="در حال تغییر قفل…"
+                    (action)="changeLock()" />
+            </div>
         </mat-card-content>
     </mat-card>
 }

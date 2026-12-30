@@ -20,6 +20,8 @@
                         <app-custom-select [validationErrors]="[{type:'required',message:'منبع  الزامی میباشد'}]" [searchable]="true" (searchChanged)="searchModule($event)" placeholder="منبع" [autoSelectFirst]="true"  [options]="resources()" controlName="resourceId" label="منبع"></app-custom-select>
                             <app-custom-input [validationErrors]="[{type:'required',message:'کد  الزامی میباشد'}]" class="col-sm-4" appNoAutofill  type="text"  label="کد"   controlName="key"></app-custom-input> 
                             <app-custom-input [validationErrors]="[{type:'required',message:'عنوان  الزامی میباشد'}]" class="col-sm-4"   type="text"  label="عنوان" controlName="title"></app-custom-input>
+                            <app-custom-input class="col-sm-4" type="text" label="نام" controlName="name"
+                                [validationErrors]="[{type:'required',message:'نام الزامی است.'}]"></app-custom-input>
                             <app-custom-select  placeholder="نوع " [autoSelectFirst]="true"  [options]="uiResourceType" controlName="type" label="نوع  "></app-custom-select>
                         </div>
                         <div class="row" [attr.inert]="request.saving() ? '' : null">
