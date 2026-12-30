@@ -4,6 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "test:palette": "node scripts/check-palette-contrast.mjs",
     "prebuild": "node scripts/check-palette-contrast.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
