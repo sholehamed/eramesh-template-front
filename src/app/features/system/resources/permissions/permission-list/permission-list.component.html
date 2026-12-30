@@ -11,13 +11,12 @@
   [enableSelection]="true"
   (queryChange)="loadList($event)"
 >
-<ng-template gridHeaderFilterTemplate="title">
-    <app-text-filter [grid]="grid" field="title" label="جستجوی عنوان "></app-text-filter>
-  </ng-template>
-  <ng-template gridHeaderFilterTemplate="module">
-                               <app-select-filter [searchable]="true"  [grid]="grid" field="moduleId" (searchChanged)="searchModule($event)" placeholder="ماژول"  [options]="modules()" fi label="ماژول"></app-select-filter>
-
-  </ng-template>
+<ng-template gridHeaderFilterTemplate="name">
+    <app-text-filter [grid]="grid" field="name" label="نام مجوز" />
+</ng-template>
+<ng-template gridHeaderFilterTemplate="isActive">
+    <app-select-filter [grid]="grid" field="isActive" label="وضعیت" [options]="statusOptions" [showNeutralOption]="true" />
+</ng-template>
 <ng-template [gridHeaderFilterTemplate]="'code'">
     <app-text-filter [grid]="grid" field="code" label="جستجوی کد"></app-text-filter>
 </ng-template>
@@ -27,7 +26,7 @@
  <ng-template #HeaderActions>
           @if (canEditPage('create')) {
             <button
-                    class="add-btn refined-add-btn"
+                    class="refined-add-btn"
                     type="button"
                     routerLink="create"
                     mat-button>
