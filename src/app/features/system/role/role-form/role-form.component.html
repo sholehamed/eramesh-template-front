@@ -1,1 +1,33 @@
-<p>role-form.component works!</p>
+<app-page-header />
+<mat-card>
+  <mat-card-content>
+    @if (request.loading()) {
+      <p role="status">در حال دریافت اطلاعات نقش…</p>
+      <app-skeleton kind="form" />
+    } @else if (request.loadFailed() || protectedRole()) {
+      <p role="alert">{{ protectedRole() ? 'نقش مدیر اصلی سیستم قابل ویرایش نیست.' : 'دریافت اطلاعات نقش انجام نشد.' }}</p>
+      <div class="action-toolbar">
+        @if (request.loadFailed()) {
+          <button type="button" mat-flat-button (click)="load()">تلاش دوباره</button>
+        }
+        <button type="button" mat-stroked-button (click)="back()">بازگشت به نقش‌ها</button>
+      </div>
+    } @else {
+      <form [formGroup]="form" (ngSubmit)="save()" [attr.aria-busy]="request.saving()">
+        <div class="row" [attr.inert]="request.saving() ? '' : null">
+          <app-custom-input class="col-md-8" label="نام نقش" controlName="name" [validationErrors]="nameErrors" />
+          <app-custom-toggle class="col-md-4 align-self-center" label="فعال است" controlName="isActive" />
+          <app-custom-text-erea class="col-12" label="توضیحات" controlName="description" />
+        </div>
+        @if (request.saveFailed()) {
+          <p role="alert">ذخیرهٔ نقش انجام نشد. اطلاعات واردشده را بررسی کنید و دوباره تلاش کنید.</p>
+        }
+        <div class="form-actions">
+          <app-loading-button type="submit" [label]="roleId ? 'ذخیره تغییرات' : 'ایجاد نقش'"
+            icon="save" [loading]="request.saving()" loadingLabel="در حال ذخیره…" />
+          <button type="button" mat-stroked-button [disabled]="request.saving()" (click)="back()">لغو</button>
+        </div>
+      </form>
+    }
+  </mat-card-content>
+</mat-card>
