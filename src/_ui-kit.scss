@@ -2393,7 +2393,7 @@ input {
         min-height: auto;
         padding: 10px 20px;
         color: var(--blackColor);
-        --mat-minimal-pseudo-checkbox-selected-checkmark-color: var(--whiteColor);
+        --mat-minimal-pseudo-checkbox-selected-checkmark-color: var(--on-primary, var(--whiteColor));
         --mat-full-pseudo-checkbox-selected-icon-color: var(--primaryColor);
 
         .mdc-list-item__primary-text {
@@ -2406,7 +2406,9 @@ input {
         }
         &:focus, &.mat-mdc-option-active {
             &.mdc-list-item {
-                background-color: #ECF0FF;
+                background-color: var(--option-focus-bg, var(--surfaceColor));
+                outline: 2px solid currentColor;
+                outline-offset: -3px;
 
                 .mdc-list-item__primary-text {
                     color: var(--blackColor);
@@ -2417,16 +2419,23 @@ input {
             &:not(.mdc-list-item--disabled) {
                 &:not(.mat-mdc-option-multiple) {
                     background-color: var(--primaryColor);
+                    color: var(--on-primary, var(--whiteColor));
 
                     .mdc-list-item__primary-text {
-                        color: var(--whiteColor);
+                        color: var(--on-primary, var(--whiteColor));
                     }
                 }
             }
         }
+        &.mdc-list-item--disabled {
+            .mdc-list-item__primary-text {
+                color: var(--mutedColor);
+                opacity: 1;
+            }
+        }
         .mat-pseudo-checkbox {
             margin-right: 10px;
-            --mat-minimal-pseudo-checkbox-selected-checkmark-color: var(--whiteColor);
+            --mat-minimal-pseudo-checkbox-selected-checkmark-color: var(--on-primary, var(--whiteColor));
         }
     }
     &::-webkit-scrollbar {
