@@ -148,6 +148,7 @@ for (const [, args] of palettes) {
     for (const k of ['bodyColor','headingColor','successColor','mutedColor','primaryColor']) {
       check(k, rowHover, 'grid row hover');
     }
+    check('primaryColor', mix(token('primaryColor'), token('cardBgColor'), .08), 'toolbar refresh hover');
     check('primaryColor', mix(token('primaryColor'), token('surfaceColor'), .08), 'grid filter hover');
     check('on-primary', token('primaryColor'), 'primaryColor');
     check('on-primary', token('primaryHoverColor'), 'primaryHoverColor');
