@@ -25,8 +25,8 @@ import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
       <mat-label>{{ label }}</mat-label>
 
       <mat-select
-        [value]="selectedValue"
-        (selectionChange)="onSelectionChange($event.value)"
+        [value]="draft" [compareWith]="sameValue"
+        (selectionChange)="draft = $event.value"
         (openedChange)="onPanelToggle($event)">
 
         @if (searchable) {
@@ -51,13 +51,17 @@ import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
           </mat-option>
         }
       </mat-select>
-      @if (selectedValue != null && selectedValue !== '' && selectedValue !== neutralOptionValue) {
+      @if (draft != null && draft !== '' && !sameValue(draft, neutralOptionValue)) {
         <button type="button" mat-icon-button matSuffix [attr.aria-label]="'پاک کردن فیلتر ' + (label || field)"
-                (click)="$event.stopPropagation(); onSelectionChange(neutralOptionValue)">
+                (click)="$event.stopPropagation(); draft = neutralOptionValue">
           <i class="material-symbols-outlined" aria-hidden="true">close</i>
         </button>
       }
     </mat-form-field>
+    <div class="action-toolbar grid-filter-actions">
+      <button type="button" mat-flat-button (click)="apply()">اعمال</button>
+      <button type="button" mat-stroked-button (click)="grid.closeFilter()">لغو</button>
+    </div>
   `,
 })
 export class SelectFilterComponent implements OnInit {
@@ -89,7 +93,14 @@ export class SelectFilterComponent implements OnInit {
 
   private readonly destroyRef = inject(DestroyRef);
 
+  draft: any;
+  readonly sameValue = (a: unknown, b: unknown) =>
+    a === b || (a != null && b != null && String(a) === String(b));
+
   ngOnInit(): void {
+    const saved = this.grid.filterValue(this.field);
+    this.draft = saved === undefined ? this.selectedValue :
+      (this.options?.find(item => this.sameValue(item[this.idField], saved))?.[this.idField] ?? saved);
     if (this.searchable) {
       this.searchCtrl.valueChanges
         .pipe(
@@ -103,10 +114,10 @@ export class SelectFilterComponent implements OnInit {
     }
   }
 
-  onSelectionChange(value: any): void {
-    
-    this.selectedValue = value;
-    this.grid.setColumnFilter(this.field, value === this.neutralOptionValue ? null : value, 'Equals');
+  apply(): void {
+    const value = this.draft;
+    this.grid.closeFilter();
+    this.grid.setColumnFilter(this.field, this.sameValue(value, this.neutralOptionValue) ? null : value, 'Equals');
     this.selectionChanged.emit(value);
   }
 
