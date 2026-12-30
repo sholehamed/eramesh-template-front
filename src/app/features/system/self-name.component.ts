@@ -15,8 +15,12 @@ import { CustomInputComponent } from '../../shared/components/input-string.compo
         <form class="mt-3" [formGroup]="form" (ngSubmit)="save()">
           <app-custom-input label="نام" controlName="firstName" [validationErrors]="errors" />
           <app-custom-input label="نام خانوادگی" controlName="lastName" [validationErrors]="errors" />
-          <button mat-button type="submit" [disabled]="busy() || form.invalid || !form.dirty">ذخیره</button>
-          <button mat-button type="button" [disabled]="busy()" (click)="cancel()">انصراف</button>
+          <div class="form-actions">
+            <button mat-flat-button type="submit" [disabled]="busy() || form.invalid || !form.dirty">
+              {{ busy() ? 'در حال ذخیره…' : 'ذخیره' }}
+            </button>
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="cancel()">انصراف</button>
+          </div>
         </form>
       } @else {
         <button mat-button type="button" (click)="edit(name)">ویرایش نام</button>
