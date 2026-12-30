@@ -102,6 +102,7 @@
 // تنظیمات مشترک همه پالت‌ها
 body[data-palette] {
   --toolbar-active-opacity: 14%;
+  --grid-hover-opacity: 6%;
   --navigation-selected-opacity: 12%;
   --primaryColor: var(--brand-ink);
   --primaryHoverColor: color-mix(in srgb, var(--primaryColor) 82%, black);
