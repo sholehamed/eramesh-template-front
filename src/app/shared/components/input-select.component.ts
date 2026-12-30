@@ -83,11 +83,6 @@ import { MatIconModule } from '@angular/material/icon';
       }
     </div>
   `,
-  styles: [`
-    /* ngx-mat-select-search استایل خودش رو داره، تنظیم اضافی در صورت نیاز */
-    ::ng-deep .mat-select-search-inner {
-      border-bottom: 1px solid var(--borderColor);
-    }`]
 })
 export class CustomSelectComponent implements OnInit {
   @Input({ required: true }) controlName!: string;
