@@ -1,3 +1,6 @@
+import { LoadingButtonComponent } from '../../../../../shared/components/loading-button.component';
+import { FormRequest } from '../../../../../shared/components/form-request';
+import { SkeletonComponent } from '../../../../../shared/components/skeleton/skeleton.component';
 import { AfterViewInit, Component, inject, Input, signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { FormGroup, FormControl, Validators, ReactiveFormsModule } from '@angular/forms';
@@ -20,7 +23,7 @@ import { CustomInputComponent, CustomSelectComponent, CustomTextEreaComponent, C
 import { CustomizerSettingsService } from '../../../../../shared/services/customizer-settings.service';
 @Component({
   selector: 'app-ui-resource-form.component',
-    imports: [NoAutofillDirective, ReactiveFormsModule, MatCardModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatCheckboxModule, CustomInputComponent, CustomToggleComponent, CustomInputComponent, CustomTextEreaComponent, CustomSelectComponent, PageHeaderComponent],
+    imports: [LoadingButtonComponent, SkeletonComponent, NoAutofillDirective, ReactiveFormsModule, MatCardModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatCheckboxModule, CustomInputComponent, CustomToggleComponent, CustomInputComponent, CustomTextEreaComponent, CustomSelectComponent, PageHeaderComponent],
   templateUrl: './ui-resource-form.component.html',
   styleUrl: './ui-resource-form.component.scss',
 })
@@ -78,13 +81,12 @@ ngOnInit() {
   }
 }
  
-load(){
-  this.service.getById(this.uiResourceId!).subscribe({
-     next: (item:any) => {
-      
-      this.userForm.patchValue(item);
-    },
-  })
+readonly request = new FormRequest();
+
+load() {
+  this.request.load(() => this.service.getById(this.uiResourceId!), (item: any) => {
+    this.userForm.patchValue(item);
+  });
 }
 userForm = new FormGroup({
   resourceId: new FormControl('', {nonNullable: true,validators: [Validators.required],}),
@@ -99,28 +101,9 @@ userForm = new FormGroup({
   },
 );
  
-  Submit(){
-    if(!this.update){
-      this.service.create(this.userForm).subscribe({
-        next:value=>{
-          this.back()
-        },
-        error(err) {
-          alert(err)
-        },
-      })
-    }
-    else{
-      this.service.update(this.uiResourceId!,this.userForm).subscribe({
-        next:value=>{
-          this.back()
-        },
-        error(err) {
-          alert(err)
-        },
-      })
-    }
+  Submit() {
+    this.request.save(this.userForm, () => this.update
+      ? this.service.update(this.uiResourceId!, this.userForm)
+      : this.service.create(this.userForm), () => this.back());
   }
 }
-
-
