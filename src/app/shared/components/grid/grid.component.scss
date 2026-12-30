@@ -11,6 +11,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-8);
+    .refined-card-search:only-child { width: 100%; }
     padding: var(--space-9) var(--space-11);
     border-bottom: 1px solid var(--borderColor);
 }
@@ -158,7 +159,7 @@
     max-width: 100%;
     min-height: 48px;
 
-    span {
+    > span {
         display: inline-block;
         overflow: hidden;
         color: inherit;
@@ -203,26 +204,19 @@
     }
 }
 
-.grid-header-filter-menu {
-    .mat-mdc-menu-content,
-    .mat-menu-content {
-        padding: 0 !important;
-    }
-
-    .mat-mdc-menu-panel,
-    .mat-menu-panel {
-        border-radius: var(--radius-tile) !important;
-        box-shadow: var(--shadow-popover) !important;
-    }
-}
-
 .grid-header-filter-content {
-    width: min(272px, calc(100vw - 40px));
-    box-sizing: border-box;
+    padding: 20px;
+    background: var(--cardBgColor);
+    color: var(--headingColor);
+    h3 { margin: 0 0 16px; font-size: 16px; color: inherit; }
     ::ng-deep .filter-field { width: 100%; min-width: 0; }
-    padding: var(--space-7);
-    border-radius: var(--radius-tile);
+    ::ng-deep .grid-filter-actions {
+        margin-top: 16px;
+        button { flex: 1 1 90px; }
+    }
 }
+
+.search-confirm { margin-block-start: 10px; justify-content: flex-end; }
 
 .refined-customer-info {
     gap: 11px;
@@ -351,6 +345,14 @@
   margin-right: 4px;
 }
 .refined-search-actions-row {
+    --grid-control-size: var(--action-height, 40px);
+    .refined-input-search,
+    ::ng-deep .refined-header-actions button.mdc-button {
+        box-sizing: border-box;
+        height: var(--grid-control-size) !important;
+        min-height: var(--grid-control-size) !important;
+        padding-block: 0 !important;
+    }
     display: flex;
     align-items: center;
     justify-content: flex-end;
@@ -393,7 +395,7 @@
 
     .refined-search-box {
         width: auto;
-        flex: 1 1 10rem;
+        flex: 1 1 110px;
         min-width: 0;
     }
 
@@ -450,6 +452,8 @@
             height: auto;
             padding-inline: 12px;
             gap: 6px;
+            .select-column { min-height: 44px; }
+            .select-column .mobile-label { margin-inline-start: 6px; }
             background: var(--cardBgColor);
         }
 
@@ -498,6 +502,12 @@
                 > td.select-column { border-inline-start: 0; }
             }
         }
+        &.with-selection tr.mat-mdc-row {
+            grid-template-columns: auto minmax(0, 1fr);
+            > td.mat-mdc-cell { grid-column: 1 / -1; }
+            > td.select-column { grid-column: 1; padding-inline-end: 8px; }
+            > td.select-column + td { grid-column: 2; }
+        }
         tr.mat-mdc-row td.mat-mdc-cell {
             display: flex;
             align-items: center;
@@ -510,18 +520,18 @@
             padding: 8px 0;
             white-space: normal;
             overflow-wrap: anywhere;
-            border: 0;
+            border: 0 !important;
 
             .mobile-label { color: var(--mutedColor); font-size: var(--type-compact); max-width: 42%; }
-            .grid-value { display: block; min-width: 0; text-align: end; color: var(--headingColor); }
+            .grid-value { display: block; min-width: 0; text-align: end; color: var(--headingColor); unicode-bidi: plaintext; }
             &:first-child, &.select-column + td {
                 font-weight: var(--type-semibold);
-                border-bottom: 1px solid var(--borderColor);
+                border-bottom: 1px solid var(--borderColor) !important;
             }
             &.action-column {
                 justify-content: flex-end;
                 flex-wrap: wrap;
-                border-top: 1px solid var(--borderColor);
+                border-top: 1px solid var(--borderColor) !important;
                 gap: 6px;
             }
         }
