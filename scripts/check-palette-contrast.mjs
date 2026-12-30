@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 // Keep raw color values in the shared palette, including preview and shadow colors.
 const themedFiles = [
+  'src/app/shared/components/chips-group-autocomplete/chips-group-autocomplete.component.scss',
   'src/app/shared/components/input-string.component.ts',
   'src/app/shared/components/input-select.component.ts',
   'src/app/shared/components/input-text-erea.component.ts',
@@ -122,6 +123,10 @@ for (const [, args] of palettes) {
       check('mutedColor', token(surface), 'pending feedback on ' + surface);
       check('primaryColor', token(surface), 'field focus on ' + surface);
     }
+    check('headingColor', token('surfaceColor'), 'chip label and remove icon');
+    check('on-primary', token('primaryColor'), 'chip group badge');
+    check('headingColor', mix(token('primaryColor'), token('cardBgColor'), selectedOpacity), 'active suggestion');
+    check('mutedColor', token('cardBgColor'), 'search placeholder and option group');
     const rowHover = mix(token('primaryColor'), token('cardBgColor'), gridOpacity);
     for (const tone of ['primaryColor', 'errorColor']) {
       check(tone, mix(token(tone), rowHover, hoverOpacity), 'action on hovered grid row');

@@ -265,7 +265,12 @@ private initializeValue(): void {
   }
  
 
+  get locked(): boolean {
+    return this.readonly || !!this.control?.disabled;
+  }
+
   selected(event: MatAutocompleteSelectedEvent): void {
+    if (this.locked) return;
     const item = event.option.value as GenericOption;
     this.addItem(item);
     this.searchCtrl.setValue('', { emitEvent: true });
@@ -273,7 +278,7 @@ private initializeValue(): void {
   }
 
   remove(item: GenericOption): void {
-    if (this.readonly) return;
+    if (this.locked) return;
 
     const updated = this.selectedItems.filter(
       selected => this.getOptionKey(selected) !== this.getOptionKey(item)
@@ -281,11 +286,11 @@ private initializeValue(): void {
 
     this.updateControlValue(updated);
     this.itemRemoved.emit(item);
-    this.announcer.announce(`Removed ${item.name}`);
+    this.announcer.announce(`${item.name || item.id} حذف شد`);
   }
 
   addFromText(event: MatChipInputEvent): void {
-    if (this.readonly) return;
+    if (this.locked) return;
 
     const value = (event.value || '').trim();
 
