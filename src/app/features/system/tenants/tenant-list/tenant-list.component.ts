@@ -1,3 +1,4 @@
+import { GridRequest } from '../../../../shared/components/grid/grid-request';
 import { CommonModule } from '@angular/common';
 import { Component, inject, Input, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -36,7 +37,8 @@ export class TenantListComponent implements OnInit {
   themeService: CustomizerSettingsService = inject(CustomizerSettingsService);
   service: TenantsService = inject(TenantsService);
 
-list = signal<PagedList | null>(null);
+  readonly list = signal<PagedList | null>(null);
+  readonly gridRequest = new GridRequest(this.list);
 
   columns: GridColumn[] = [
    {
@@ -74,21 +76,7 @@ changeState(row: { id: string; isMaster?: boolean }) {
   loadUsers(query: GridQuery): void {
     this.lastQuery = query;
 
-    this.service.pagedList(query).subscribe({
-      next: (res) => {
-
-       this.list.set({
-  pageNumber: res.pageNumber,
-  totalPages: res.totalPages,
-  totalCount: res.totalCount,
-  data: res.data ?? []
-});
-      },
-      error: (err) => {
-        
-        console.error(err);
-      }
-    });
+    this.gridRequest.load(this.service.pagedList(query));
   }
 }
 
