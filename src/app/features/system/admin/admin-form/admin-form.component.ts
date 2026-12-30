@@ -1,3 +1,4 @@
+import { LoadingButtonComponent } from '../../../../shared/components/loading-button.component';
 import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
 import { Component, DestroyRef, inject, Input, OnChanges, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -14,7 +15,7 @@ import { AdminLifecycle, AdminsService } from '../admins.service';
 
 @Component({
   selector: 'app-admin-form',
-  imports: [SkeletonComponent, ReactiveFormsModule, MatButtonModule, MatCardModule, CustomInputComponent, PageHeaderComponent],
+  imports: [LoadingButtonComponent, SkeletonComponent, ReactiveFormsModule, MatButtonModule, MatCardModule, CustomInputComponent, PageHeaderComponent],
   templateUrl: './admin-form.component.html',
 })
 export class AdminFormComponent extends BaseFormComponent implements OnChanges, OnInit {
@@ -33,6 +34,7 @@ export class AdminFormComponent extends BaseFormComponent implements OnChanges, 
   readonly notice = signal('');
   readonly loading = signal(false);
   readonly busy = signal(false);
+  readonly lifecycleAction = signal<'state' | 'lock' | null>(null);
   readonly needsReload = signal(false);
   readonly account = signal<AdminLifecycle | null>(null);
   get editing(): boolean { return !!this.userId; }
@@ -49,7 +51,7 @@ export class AdminFormComponent extends BaseFormComponent implements OnChanges, 
     this.readRequest?.unsubscribe();
     this.writeRequest?.unsubscribe();
     this.isSaving = false;
-    this.busy.set(false);
+    this.lifecycleAction.set(null); this.busy.set(false);
     this.loading.set(false);
     this.account.set(null);
     this.notice.set('');
@@ -128,7 +130,7 @@ export class AdminFormComponent extends BaseFormComponent implements OnChanges, 
     this.busy.set(true);
     this.syncForm();
     this.writeRequest = this.service.create(this.form).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
-      if (!this.editing) { this.isSaving = false; this.busy.set(false); this.syncForm(); }
+      if (!this.editing) { this.isSaving = false; this.lifecycleAction.set(null); this.busy.set(false); this.syncForm(); }
     })).subscribe({
       next: account => {
         if (this.editing) return;
@@ -154,7 +156,7 @@ export class AdminFormComponent extends BaseFormComponent implements OnChanges, 
     if (!this.canChangeState || !current || !this.userId) return;
     const id = this.userId;
     const desired = !current.isActive;
-    this.confirmMutation(id, desired ? 'فعال‌سازی مجدد حساب' : 'تعلیق حساب',
+    this.confirmMutation(id, 'state', desired ? 'فعال‌سازی مجدد حساب' : 'تعلیق حساب',
       desired ? 'فقط حسابی که قبلاً ورود اولیه را تکمیل کرده باشد قابل فعال‌سازی مجدد است.' : 'حساب تعلیق و اعتبار نشست‌های قبلی تغییر می‌کند.',
       () => this.service.setState(id, desired, current.version), 'وضعیت حساب به‌روز شد.');
   }
@@ -164,12 +166,13 @@ export class AdminFormComponent extends BaseFormComponent implements OnChanges, 
     if (!this.canChangeLock || !current?.isActive || !this.userId) return;
     const id = this.userId;
     const desired = !current.isLockedOut;
-    this.confirmMutation(id, desired ? 'قفل حساب' : 'باز کردن قفل حساب',
+    this.confirmMutation(id, 'lock', desired ? 'قفل حساب' : 'باز کردن قفل حساب',
       desired ? 'دسترسی ورود این حساب مسدود می‌شود.' : 'قفل ورود و شمارنده تلاش‌های ناموفق پاک می‌شود.',
       () => this.service.setLock(id, desired, current.version), 'وضعیت قفل به‌روز شد.');
   }
 
-  private confirmMutation(id: string, title: string, message: string, request: () => Observable<AdminLifecycle>, success: string): void {
+  private confirmMutation(id: string, action: 'state' | 'lock', title: string, message: string, request: () => Observable<AdminLifecycle>, success: string): void {
+    this.lifecycleAction.set(action);
     this.writeLifecycle(id, () => this.dialog.open(ConfirmDialogComponent, {
       width: '400px', data: { title, message, acceptLabel: 'تأیید', cancelLabel: 'انصراف' },
     }).afterClosed().pipe(switchMap(confirmed => confirmed === true && this.userId === id ? request() : EMPTY)), success);
@@ -183,7 +186,7 @@ export class AdminFormComponent extends BaseFormComponent implements OnChanges, 
     this.busy.set(true);
     this.syncForm();
     this.writeRequest = request().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
-      if (this.userId === id) { this.isSaving = false; this.busy.set(false); this.syncForm(); }
+      if (this.userId === id) { this.isSaving = false; this.lifecycleAction.set(null); this.busy.set(false); this.syncForm(); }
     })).subscribe({
       next: view => {
         if (this.userId !== id) return;
