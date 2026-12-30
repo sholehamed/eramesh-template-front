@@ -1,6 +1,9 @@
 <app-page-header />
 @if (access === 'forbidden') { <p role="alert">دسترسی به صفحه یا عملیات درخواستی تأیید نشد.</p> }
 <app-grid #grid
+  [loading]="gridRequest.loading()"
+  [loadError]="gridRequest.error()"
+  [allowRetry]="gridRequest.allowRetry()"
   [columns]="columns"
   [data]="list()"
   [enableActions]="true"

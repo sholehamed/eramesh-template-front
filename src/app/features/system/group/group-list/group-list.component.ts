@@ -1,3 +1,4 @@
+import { GridRequest } from '../../../../shared/components/grid/grid-request';
 import { createSystemUiAccessState } from '../../../../shared/services/system-ui-access.service';
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
@@ -53,7 +54,8 @@ export class GroupListComponent implements OnInit {
   themeService: CustomizerSettingsService = inject(CustomizerSettingsService);
   service: GroupsService = inject(GroupsService);
 
-  list = signal<PagedList | null>(null);
+  readonly list = signal<PagedList | null>(null);
+  readonly gridRequest = new GridRequest(this.list);
 
   columns: GridColumn[] = [
     {
@@ -83,18 +85,6 @@ export class GroupListComponent implements OnInit {
     });
   }
   loadList(query: GridQuery): void {
-    this.service.pagedList(query).subscribe({
-      next: (res) => {
-        this.list.set({
-          pageNumber: res.pageNumber,
-          totalPages: res.totalPages,
-          totalCount: res.totalCount,
-          data: res.data ?? [],
-        });
-      },
-      error: (err) => {
-        console.error(err);
-      },
-    });
+    this.gridRequest.load(this.service.pagedList(query));
   }
 }
