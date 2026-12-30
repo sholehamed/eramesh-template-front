@@ -67,76 +67,17 @@
 
                     </div>
 
-                    <form>
-
+                    <form [formGroup]="contact">
                         <div class="form-row">
-
-                            <div class="form-group">
-                                <label class="main-label d-block">
-                                    نام و نام خانوادگی
-                                </label>
-
-                                <mat-form-field appearance="outline">
-                                    <mat-label>
-                                        نام شما
-                                    </mat-label>
-
-                                    <input matInput>
-                                </mat-form-field>
-                            </div>
-
-                            <div class="form-group">
-                                <label class="main-label d-block">
-                                    ایمیل
-                                </label>
-
-                                <mat-form-field appearance="outline">
-                                    <mat-label>
-                                        آدرس ایمیل
-                                    </mat-label>
-
-                                    <input
-                                        matInput
-                                        type="email"
-                                    >
-                                </mat-form-field>
-                            </div>
-
+                            <app-custom-input controlName="contactName" label="نام و نام خانوادگی"
+                                placeholder="نام شما" autocomplete="name" />
+                            <app-custom-input controlName="contactEmail" label="ایمیل"
+                                placeholder="آدرس ایمیل" type="email" autocomplete="email" />
                         </div>
-
-                        <div class="form-group">
-                            <label class="main-label d-block">
-                                شماره تماس
-                            </label>
-
-                            <mat-form-field appearance="outline">
-                                <mat-label>
-                                    شماره تماس شما
-                                </mat-label>
-
-                                <input
-                                    matInput
-                                    type="tel"
-                                >
-                            </mat-form-field>
-                        </div>
-
-                        <div class="form-group">
-                            <label class="main-label d-block">
-                                پیام شما
-                            </label>
-
-                            <mat-form-field appearance="outline">
-                                <mat-label>
-                                    درباره چه چیزی می‌خواهید با ما صحبت کنید؟
-                                </mat-label>
-
-                                <textarea
-                                    matInput
-                                    rows="4"
-                                ></textarea>
-                            </mat-form-field>
-                        </div>
+                        <app-custom-input controlName="contactPhone" label="شماره تماس"
+                            placeholder="شماره تماس شما" type="tel" autocomplete="tel" />
+                        <app-custom-text-erea controlName="contactMessage" label="پیام شما"
+                            placeholder="درباره چه چیزی می‌خواهید با ما صحبت کنید؟" [rows]="4" />
 
                         <button
                             type="button"

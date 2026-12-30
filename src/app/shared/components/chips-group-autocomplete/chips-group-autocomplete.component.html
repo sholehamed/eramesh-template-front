@@ -6,9 +6,6 @@
       }
 
       <mat-form-field class="w-100" subscriptSizing="dynamic" [class.field-invalid]="!!getErrorMessage()">
-        @if (placeholder) {
-          <mat-label>{{ placeholder }}</mat-label>
-        }
 
         <mat-chip-grid
           #chipGrid
@@ -38,6 +35,7 @@
           [matAutocompleteDisabled]="locked"
           [formControl]="searchCtrl"
           [placeholder]="placeholder"
+          [attr.aria-label]="label ? null : (placeholder || controlName)"
           [matChipInputFor]="chipGrid"
           [matAutocomplete]="auto"
           [matChipInputSeparatorKeyCodes]="separatorKeysCodes"

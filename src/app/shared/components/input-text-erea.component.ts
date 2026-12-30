@@ -31,11 +31,9 @@ import { ValidationError } from './input-string.component';
         </label>
     }
     <mat-form-field subscriptSizing="dynamic">
-        @if (placeholder) {
-            <mat-label>{{ placeholder }}</mat-label>
-        }
         <textarea matInput [rows]="rows"
-               [type]="inputType"
+               [placeholder]="placeholder"
+               [attr.aria-label]="label ? null : (placeholder || controlName)"
                [id]="id || controlName"
           [attr.aria-errormessage]="getErrorMessage() ? (id || controlName) + '-error' : null"
           [attr.aria-invalid]="!!getErrorMessage()"
