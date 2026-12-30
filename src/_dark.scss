@@ -811,26 +811,6 @@
         }
     }
 
-    // Datepicker Calendar
-    .mat-datepicker-content {
-        .mat-datepicker-content-container {
-            .mat-calendar {
-                .mat-calendar-header {
-                    .mat-calendar-period-button {
-                        background-color: #0C1427;
-                        color: var(--whiteColor);
-                    }
-                    .mat-calendar-previous-button, .mat-calendar-next-button {
-                        background-color: #0C1427;
-                    }
-                }
-                .mat-calendar-body-cell-content {
-                    color: var(--whiteColor);
-                }
-            }
-        }
-    }
-
     // Badge
     .trezo-badge {
         background-color: #15203c;
