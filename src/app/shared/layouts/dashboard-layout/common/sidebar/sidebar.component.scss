@@ -5,7 +5,7 @@
         position: fixed;
         height: 100vh;
         width: 260px;
-        z-index: 6;
+        z-index: var(--layer-sidebar);
         left: 0;
         top: 0;
         
@@ -13,7 +13,7 @@
             border-bottom: 1px solid var(--borderColor);
             padding: 24px 25px 20px;
             position: absolute;
-            z-index: 2;
+            z-index: var(--layer-panel-heading);
             right: 0;
             left: 0;
             top: 0;
@@ -34,7 +34,7 @@
         }
         .burger-menu {
             top: 23px;
-            z-index: 3;
+            z-index: var(--layer-panel-toggle);
             opacity: 0;
             right: 25px;
             cursor: pointer;
@@ -126,7 +126,7 @@
                                 transition: var(--transition);
                                 color: var(--bodyColor);
                                 margin-right: 7px;
-                                font-size: 22px;
+                                font-size: var(--icon-size-22);
                                 line-height: 1;
                             }
                             .title {
@@ -455,7 +455,7 @@
                             transition: var(--transition);
                             color: var(--bodyColor);
                             margin-right: 6px;
-                            font-size: 22px;
+                            font-size: var(--icon-size-22);
                             line-height: 1;
                         }
                         .title {
@@ -759,7 +759,7 @@
             };
         }
         &.card-with-box-shadow {
-            box-shadow: var(--shadow-panel-color) 0px 8px 24px !important;
+            box-shadow: var(--elevation-panel) !important;
         }
         &.component-rtl-enabled {
             text-align: start;
@@ -1020,7 +1020,7 @@
                                     top: 8px;
                                 };
                                 i {
-                                    font-size: 18px;
+                                    font-size: var(--icon-size-18);
                                 }
                                 .mat-expansion-indicator {
                                     right: 8px;
@@ -1075,7 +1075,7 @@
                                 top: 8px;
                             };
                             i {
-                                font-size: 18px;
+                                font-size: var(--icon-size-18);
                             }
                         }
                     }
