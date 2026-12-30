@@ -99,6 +99,25 @@
 );
 
 
+// نمونه‌های تنظیمات باید هم‌زمان ظاهر روشن و تیره را نشان بدهند.
+:root {
+  --preview-light: #F1F0F3;
+  --preview-divider: #D6D2DF;
+  --preview-dark: #000000;
+  --preview-paper: #F6F7F9;
+  --preview-slate: #343e5e;
+  --preview-night: #2a395d;
+  --preview-highlight: rgba(255, 255, 255, 0.20);
+  --preview-muted: rgba(214, 210, 223, 0.50);
+  --shadow-sticky-color: rgba(149, 157, 165, 0.12);
+  --shadow-panel-color: rgba(149, 157, 165, 0.2);
+  --shadow-menu-color: rgba(0, 0, 0, 0.10);
+  --shadow-edge-light: rgba(0, 0, 0, 0.05);
+  --shadow-edge-dark: rgba(255, 255, 255, 0.05);
+  --shadow-preview-light: rgba(0, 0, 0, 0.24);
+  --shadow-preview-dark: rgba(255, 255, 255, 0.24);
+}
+
 // تنظیمات مشترک همه پالت‌ها
 body[data-palette] {
   // شدت هاور بین صفر و یک تعریف می‌شود.
@@ -123,6 +142,10 @@ body[data-palette] {
 
   // رنگ‌ها را در محدوده تیره مستقل هدر و سایدبار هم محاسبه کن.
   &, .header-area.dark-header, .sidebar-area.dark-sidebar {
+    --badge-warning: color-mix(in srgb, var(--warningColor) 8%, var(--cardBgColor));
+    --badge-success: color-mix(in srgb, var(--successColor) 8%, var(--cardBgColor));
+    --badge-accent: color-mix(in srgb, var(--primaryColor) 8%, var(--cardBgColor));
+    --badge-neutral: var(--surfaceColor);
     --disabled-text: var(--mutedColor);
     --disabled-surface: var(--surfaceColor);
     --interaction-selected: color-mix(in srgb, var(--primaryColor) var(--navigation-selected-opacity), transparent);
