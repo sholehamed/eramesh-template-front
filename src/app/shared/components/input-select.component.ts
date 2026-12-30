@@ -34,17 +34,20 @@ import { MatIconModule } from '@angular/material/icon';
   template: `
     <div class="form-group">
       @if (label) {
-        <label class="main-label d-block fw-medium text-black" [for]="id">
+        <label class="main-label d-block fw-medium" [id]="(id || controlName) + '-label'" [for]="id || controlName">
           {{ label }}
         </label>
       }
 
-      <mat-form-field>
+      <mat-form-field subscriptSizing="dynamic">
         @if (placeholder) {
           <mat-label>{{ placeholder }}</mat-label>
         }
         <mat-select
-          [id]="id"
+          [aria-labelledby]="label ? (id || controlName) + '-label' : ''"
+          [id]="id || controlName"
+          [attr.aria-errormessage]="getErrorMessage() ? (id || controlName) + '-error' : null"
+          [attr.aria-invalid]="!!getErrorMessage()"
           [formControlName]="controlName"
           (selectionChange)="onSelectionChange($event.value)"
           (openedChange)="onPanelToggle($event)">
@@ -74,7 +77,7 @@ import { MatIconModule } from '@angular/material/icon';
       </mat-form-field>
 
       @if (getErrorMessage()) {
-        <div class="error text-danger">
+        <div class="field-feedback field-error" [id]="(id || controlName) + '-error'" role="alert">
           {{ getErrorMessage() }}
         </div>
       }
@@ -83,7 +86,7 @@ import { MatIconModule } from '@angular/material/icon';
   styles: [`
     /* ngx-mat-select-search استایل خودش رو داره، تنظیم اضافی در صورت نیاز */
     ::ng-deep .mat-select-search-inner {
-      border-bottom: 1px solid #e0e0e0;
+      border-bottom: 1px solid var(--borderColor);
     }`]
 })
 export class CustomSelectComponent implements OnInit {

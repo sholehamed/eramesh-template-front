@@ -492,3 +492,31 @@ body[data-palette] form {
     }
   }
 }
+
+body[data-palette] :is(app-custom-input, app-custom-select, app-custom-text-erea) {
+  .main-label {
+    color: var(--headingColor);
+    margin-block-end: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .mat-mdc-form-field {
+    width: 100%;
+    --field-accent: var(--primaryColor);
+    &.mat-form-field-invalid { --field-accent: var(--errorColor); }
+    &.mat-focused .mat-mdc-text-field-wrapper {
+      outline: 2px solid var(--field-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  .field-feedback {
+    margin-block-start: 6px;
+    font-size: 13px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+  .field-error { color: var(--errorColor); }
+  .field-pending { color: var(--mutedColor); }
+}
