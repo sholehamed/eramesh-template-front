@@ -10,7 +10,7 @@
     justify-content: space-between;
     gap: 16px;
     padding: 18px 22px;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    border-bottom: 1px solid var(--borderColor);
 }
 
 .refined-card-title,
@@ -37,7 +37,7 @@
     font-weight: 600;
     line-height: 1;
     letter-spacing: 0;
-    box-shadow: 0 6px 14px rgba(37, 99, 235, 0.16);
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--primaryColor) 16%, transparent);
     transition: background-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 
     i {
@@ -47,7 +47,7 @@
     }
 
     &:hover {
-        box-shadow: 0 8px 18px rgba(37, 99, 235, 0.22);
+        box-shadow: 0 8px 18px color-mix(in srgb, var(--primaryColor) 22%, transparent);
         transform: translateY(-1px);
     }
 }
@@ -63,7 +63,7 @@
         line-height: 1;
         z-index: 1;
         pointer-events: none;
-        opacity: 0.7;
+        color: var(--mutedColor);
 
         i {
             font-size: 19px;
@@ -79,18 +79,21 @@
     border-radius: 9px;
     font-size: 13px;
     font-weight: 400;
-    background: rgba(148, 163, 184, 0.08);
+    background: var(--surfaceColor);
+    color: var(--headingColor);
+    border: 1px solid var(--borderColor);
     transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
 
     &::placeholder {
-        opacity: 0.7;
+        opacity: 1;
+        color: var(--mutedColor);
     }
 
     &:focus {
         outline: none;
-        border-color: #2563eb;
+        border-color: var(--primaryColor);
         background: transparent;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.09);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--primaryColor) 9%, transparent);
     }
 }
 
@@ -115,9 +118,9 @@
     th.mat-header-cell {
         height: 48px;
         padding: 0 18px;
-        color: inherit;
-        opacity: 0.78;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+        color: var(--headingColor);
+        opacity: 1;
+        border-bottom: 1px solid var(--borderColor);
         font-size: 12px;
         font-weight: 600;
         line-height: 1.4;
@@ -125,15 +128,15 @@
         letter-spacing: 0;
         white-space: nowrap;
         vertical-align: middle;
-        background: transparent;
+        background: var(--surfaceColor);
     }
 
     td.mat-mdc-cell,
     td.mat-cell {
         height: 56px;
         padding: 0 18px;
-        color: inherit;
-        border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+        color: var(--bodyColor);
+        border-bottom: 1px solid var(--borderColor);
         font-size: 13.5px;
         font-weight: 400;
         line-height: 1.5;
@@ -146,7 +149,7 @@
         transition: background-color 0.18s ease;
 
         &:hover {
-            background: rgba(37, 99, 235, 0.04);
+            background: color-mix(in srgb, var(--primaryColor) var(--grid-hover-opacity), var(--cardBgColor));
         }
 
         &:last-child {
@@ -183,7 +186,7 @@
         display: inline-block;
         overflow: hidden;
         color: inherit;
-        opacity: 0.9;
+        opacity: 1;
         font-size: 12.5px;
         font-weight: 600;
         line-height: 1.4;
@@ -202,7 +205,7 @@
     padding: 0 !important;
     border-radius: 8px !important;
     color: inherit !important;
-    opacity: 0.7;
+    opacity: 1;
     background: transparent !important;
     line-height: 1 !important;
     transition: color 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
@@ -212,10 +215,9 @@
         line-height: 1;
     }
 
-    &:hover {
-        opacity: 1;
-        color: #2563eb !important;
-        background: rgba(37, 99, 235, 0.08) !important;
+    &:hover, &:focus-visible {
+        color: var(--primaryColor) !important;
+        background: color-mix(in srgb, var(--primaryColor) 8%, transparent) !important;
     }
 }
 
@@ -247,7 +249,7 @@
         flex: 0 0 36px;
         overflow: hidden;
         border-radius: 50%;
-        background: rgba(148, 163, 184, 0.12);
+        background: var(--borderColor);
 
         img {
             width: 100%;
@@ -264,7 +266,7 @@
 }
 
 .currency-value {
-    color: #047857;
+    color: var(--successColor);
     font-size: 13.5px;
     font-weight: 700;
 }
@@ -275,14 +277,18 @@
         text-align: center;
         font-size: 13.5px;
         font-weight: 500;
-        color: inherit;
-        opacity: 0.65;
+        color: var(--mutedColor);
+        opacity: 1;
         background: transparent;
     }
 }
 
 .refined-paginator {
-    border-top: 1px solid rgba(148, 163, 184, 0.18);
+    background: var(--cardBgColor);
+    color: var(--bodyColor);
+    --mat-paginator-enabled-icon-color: var(--headingColor);
+    --mat-paginator-disabled-icon-color: var(--mutedColor);
+    border-top: 1px solid var(--borderColor);
 
     ::ng-deep {
         .mat-mdc-paginator-container,
@@ -296,6 +302,8 @@
 
         .mat-mdc-icon-button,
         .mat-icon-button {
+            &:not(:disabled):hover { background-color: var(--panel-hover); }
+            &:focus-visible { outline: 2px solid var(--primaryColor) !important; }
             width: 34px;
             height: 34px;
             padding: 5px;
