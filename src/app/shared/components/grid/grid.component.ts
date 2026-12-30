@@ -25,7 +25,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatMenuModule } from '@angular/material/menu';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MatSelectModule } from '@angular/material/select';
 import { GridCellTemplateDirective } from '../../directives/GridCellTemplate';
 import { GridHeaderFilterTemplateDirective } from '../../directives/GridHeaderFilterTemplate';
@@ -98,7 +98,6 @@ function createGridPaginatorIntl(): MatPaginatorIntl {
     CommonModule,
     MatCardModule,
     MatButtonModule,
-    MatMenuModule,
     MatTableModule,
     MatCheckboxModule,
     MatPaginatorModule,
@@ -127,6 +126,25 @@ export class GridComponent<T = any> implements AfterContentInit, AfterViewInit {
   @Input() allowRetry = true;
 
   mobileFiltersOpen = false;
+  private readonly dialog = inject(MatDialog);
+  private filterRef?: MatDialogRef<unknown>;
+
+  openFilter(editor: TemplateRef<unknown>, label: string): void {
+    this.filterRef = this.dialog.open(editor, {
+      ariaLabel: 'فیلتر ' + label,
+      width: '360px',
+      maxWidth: 'calc(100vw - 24px)',
+      maxHeight: '90dvh',
+      direction: this.themeService.isRTLEnabledTheme() ? 'rtl' : 'ltr',
+      autoFocus: 'first-tabbable',
+    });
+  }
+
+  closeFilter(): void { this.filterRef?.close(); }
+
+  filterValue(key: string): string | undefined {
+    return this.filters.find(item => item.filterBy === key)?.value;
+  }
 
   get hasColumnFilters(): boolean {
     return this.columns.some(column => this.headerFilterTemplateMap.has(column.key));
@@ -169,7 +187,8 @@ export class GridComponent<T = any> implements AfterContentInit, AfterViewInit {
 
   private _data: PagedList | null = null;
   private filters: Filter[] = [];
-  private globalSearchValue = '';
+  searchDraft = '';
+  globalSearchValue = '';
   private selectedIds = new Set<any>();
 
   private cellTemplateMap = new Map<string, TemplateRef<any>>();
@@ -263,25 +282,11 @@ export class GridComponent<T = any> implements AfterContentInit, AfterViewInit {
     this.emitQuery();
   }
 
-  applyFilter(event: Event): void {
-    const value = (event.target as HTMLInputElement).value.trim();
-
-    this.globalSearchValue = value;
-    this.filters = this.filters.filter(f => f.filterBy !== '__global');
-
-    if (value) {
-      this.filters.push({
-        filterBy: '__global',
-        value,
-        operatorType: 'Contains'
-      });
-    }
-
-    if (this.paginator) {
-      this.paginator.pageIndex = 0;
-    }
-
-    this.emitQuery();
+  applySearch(value: string): void {
+    this.searchDraft = value.trim();
+    if (this.globalSearchValue === this.searchDraft) return;
+    this.globalSearchValue = this.searchDraft;
+    this.setColumnFilter('__global', this.globalSearchValue, 'Contains');
   }
 
   onPageChange(event: PageEvent): void {

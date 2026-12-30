@@ -2,12 +2,12 @@
     class="menus-card mb-25 border-radius d-block bg-white border-0 shadow-none refined-table-card"
     [class.component-rtl-enabled]="themeService.isRTLEnabledTheme()"
 >
-    <mat-card-header class="refined-card-header">
-        <mat-card-title class="refined-card-title" style="margin-left: 20px;">
+    <header class="refined-card-header">
+        <div class="refined-card-title" *ngIf="title">
             {{ title }}
-        </mat-card-title>
+        </div>
 
-        <mat-card-subtitle *ngIf="enableSearch" class="refined-card-search">
+        <div *ngIf="enableSearch" class="refined-card-search">
             <div class="refined-search-actions-row">
                 <div class="refined-search-box">
                     <input
@@ -15,7 +15,10 @@
                         type="text"
                         class="refined-input-search"
                         aria-label="جستجو در فهرست" placeholder="جستجو ..."
-                        (input)="applyFilter($event)"
+                        [value]="searchDraft"
+                        (input)="searchDraft = input.value"
+                        (keydown.enter)="applySearch(searchDraft)"
+                        (keydown.escape)="searchDraft = globalSearchValue"
                     />
 
                     <i class="material-symbols-outlined" aria-hidden="true">search</i>
@@ -25,8 +28,14 @@
                     <ng-template *ngTemplateOutlet="HeaderActions"></ng-template>
                 </div>
             </div>
-        </mat-card-subtitle>
-    </mat-card-header>
+            @if (searchDraft !== globalSearchValue) {
+                <div class="action-toolbar search-confirm">
+                    <button type="button" mat-flat-button (click)="applySearch(searchDraft)">اعمال جستجو</button>
+                    <button type="button" mat-stroked-button (click)="searchDraft = globalSearchValue">لغو</button>
+                </div>
+            }
+        </div>
+    </header>
 
     <mat-card-content class="refined-card-content">
         <div class="refined-table-wrapper">
@@ -57,7 +66,7 @@
                         <i class="material-symbols-outlined" aria-hidden="true">{{ mobileFiltersOpen ? 'expand_less' : 'expand_more' }}</i>
                     </button>
                 }
-                <table mat-table [class.filters-open]="mobileFiltersOpen" [dataSource]="dataSource" class="refined-table">
+                <table mat-table [class.filters-open]="mobileFiltersOpen" [dataSource]="dataSource" class="refined-table" [class.with-selection]="enableSelection">
                     <ng-container matColumnDef="select" *ngIf="enableSelection">
                         <th mat-header-cell *matHeaderCellDef class="select-column">
                             <mat-checkbox
@@ -95,29 +104,19 @@
                                         class="grid-header-filter-btn"
                                         [class.filtered]="isColumnFiltered(column.key)"
                                         [attr.aria-label]="'فیلتر ' + column.label + (isColumnFiltered(column.key) ? '، فعال' : '')"
-                                        [matMenuTriggerFor]="filterMenu"
-                                        (click)="$event.stopPropagation()"
+                                        aria-haspopup="dialog"
+                                        (click)="openFilter(editor, column.label)"
                                     >
                                         <i class="material-symbols-outlined" aria-hidden="true">filter_alt</i>
                                         <span class="mobile-label">{{ column.label }}{{ isColumnFiltered(column.key) ? ' • فعال' : '' }}</span>
                                     </button>
 
-                                    <mat-menu #filterMenu="matMenu" class="grid-header-filter-menu">
-                                        <div
-                                            class="grid-header-filter-content"
-                                            (click)="$event.stopPropagation()"
-                                        >
-                                            <ng-container
-                                                *ngTemplateOutlet="
-                                                    filterTemplate;
-                                                    context: {
-                                                        column: column,
-                                                        key: column.key
-                                                    }
-                                                "
-                                            ></ng-container>
+                                    <ng-template #editor>
+                                        <div class="grid-header-filter-content">
+                                            <h3>فیلتر {{ column.label }}</h3>
+                                            <ng-container *ngTemplateOutlet="filterTemplate; context: { column: column, key: column.key }"></ng-container>
                                         </div>
-                                    </mat-menu>
+                                    </ng-template>
                                 </ng-container>
                             </div>
                         </th>

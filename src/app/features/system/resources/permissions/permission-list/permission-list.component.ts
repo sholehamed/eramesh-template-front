@@ -1,7 +1,7 @@
 import { GridRequest } from '../../../../../shared/components/grid/grid-request';
 import { createSystemUiAccessState } from '../../../../../shared/services/system-ui-access.service';
 import { CommonModule } from '@angular/common';
-import { AfterViewInit, Component, inject, Input, OnInit, signal } from '@angular/core';
+import { Component, inject, Input, OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -28,7 +28,6 @@ GridQuery,
 GridColumn,
 PagedList
 }from '../../../../../shared/components/grid-components'
-import { ModulesService } from '../../../modules/modules.service';
 import { PermissionsService } from '../permissions.service';
 import { CustomizerSettingsService } from '../../../../../shared/services/customizer-settings.service';
 @Component({
@@ -37,7 +36,7 @@ import { CustomizerSettingsService } from '../../../../../shared/services/custom
   templateUrl: './permission-list.component.html',
   styleUrl: './permission-list.component.scss',
 })
-export class PermissionListComponent implements AfterViewInit, OnInit {
+export class PermissionListComponent implements OnInit {
   @Input() access?: string;
   readonly uiAccess = createSystemUiAccessState();
   ngOnInit(): void { this.uiAccess.load(); }
@@ -55,7 +54,6 @@ export class PermissionListComponent implements AfterViewInit, OnInit {
 @Input() resourceId?:string;
 
   themeService: CustomizerSettingsService = inject(CustomizerSettingsService);
-  moduleService:ModulesService=inject(ModulesService)
 
   service: PermissionsService = inject(PermissionsService);
 
@@ -87,15 +85,11 @@ export class PermissionListComponent implements AfterViewInit, OnInit {
       sortable: true
     },
   ];
-   modules=signal<any|null>([])
-  ngAfterViewInit(): void {
-    this.searchModule()
-  }
-  searchModule(text?:string){
-this.moduleService.getLookup().subscribe({
-      next:x=>{this.modules.set(x)}
-    })
-  }
+  readonly statusOptions = [
+    { id: true, name: 'فعال' },
+    { id: false, name: 'غیرفعال' },
+  ];
+
 changeState(id:string){
     if (!this.uiAccess.allows('system.permissions.action.change-state')) return;
 this.service.changeState(id).subscribe({
