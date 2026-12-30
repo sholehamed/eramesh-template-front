@@ -171,3 +171,5 @@ mat-card.panel { padding:var(--space-10); border-radius:var(--radius-panel); bor
   background: var(--interaction-selected);
 }
 .days-scroll:focus-visible { outline: var(--focus-ring) !important; outline-offset: -2px; }
+
+.trend-heading[role="group"] { justify-content: flex-start; gap: var(--space-3); }
