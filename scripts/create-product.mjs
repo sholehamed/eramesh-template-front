@@ -19,6 +19,7 @@ if (existsSync(output)) {
 const paths = [
   'src', 'public', 'nginx', 'docs', 'AGENTS.md', 'README.md',
   '.dockerignore', '.editorconfig', '.gitignore', '.node-version', '.prettierrc',
+  'scripts/check-palette-contrast.mjs',
   'Dockerfile', 'angular.json', 'package.json', 'package-lock.json',
   'tsconfig.json', 'tsconfig.app.json', 'tsconfig.spec.json',
   '.github/pull_request_template.md', '.github/workflows/frontend-ci.yml',

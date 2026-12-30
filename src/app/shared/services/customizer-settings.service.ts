@@ -1,5 +1,17 @@
 import { Injectable, signal, effect } from '@angular/core';
 
+const palettes = [
+    { id: 'rose', label: 'رز' },
+    { id: 'jade', label: 'زمرد' },
+    { id: 'iris', label: 'آلو' },
+    { id: 'ocean', label: 'سرمه‌ای' },
+    { id: 'copper', label: 'برنز' },
+    { id: 'slate', label: 'مخمل مشکی' },
+    { id: 'teal', label: 'فیروزه‌ای' },
+    { id: 'wine', label: 'شرابی' },
+] as const;
+type PaletteId = typeof palettes[number]['id'];
+
 @Injectable({ providedIn: 'root' })
 export class CustomizerSettingsService {// یک helper برای ساخت signal با پشتیبانی از localStorage
     private persistedSignal(key: string, defaultValue = false) {
@@ -7,6 +19,16 @@ export class CustomizerSettingsService {// یک helper برای ساخت signal 
             ? JSON.parse(localStorage.getItem(key)!) ?? defaultValue
             : defaultValue;
         return signal<boolean>(stored);
+    }
+
+    readonly palettes = palettes;
+    private readonly paletteKey = 'appearance.palette';
+    readonly palette = signal<PaletteId>(this.readPalette());
+
+    private readPalette(): PaletteId {
+        if (!this.isBrowser()) return 'rose';
+        const saved = localStorage.getItem(this.paletteKey);
+        return palettes.find(item => item.id === saved)?.id ?? 'rose';
     }
 
     // ─── Signals ───────────────────────────────────────────────
@@ -27,6 +49,12 @@ export class CustomizerSettingsService {// یک helper برای ساخت signal 
 
     constructor() {
         if (!this.isBrowser()) return;
+
+        effect(() => {
+            const id = this.palette();
+            document.body.dataset['palette'] = id;
+            localStorage.setItem(this.paletteKey, id);
+        });
 
         // sync هر تغییر به localStorage و DOM به صورت خودکار
         effect(() => {

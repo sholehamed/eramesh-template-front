@@ -25,6 +25,23 @@
     </div>
     <ng-scrollbar visibility="hover">
         <div class="settings-body">
+            <span class="title d-block text-black fw-semibold">پالت رنگ</span>
+            <div class="palette-options" role="group" aria-label="پالت رنگ">
+                @for (item of themeService.palettes; track item.id) {
+                    <button mat-button type="button" class="palette-choice"
+                            [attr.aria-pressed]="themeService.palette() === item.id"
+                            (click)="themeService.palette.set(item.id)">
+                        <span class="palette-label">
+                            <span class="palette-sample" [attr.data-swatch]="item.id" aria-hidden="true"></span>
+                            {{ item.label }}
+                            @if (themeService.palette() === item.id) {
+                                <span aria-hidden="true">✓</span>
+                            }
+                        </span>
+                    </button>
+                }
+            </div>
+            <mat-divider></mat-divider>
             <span class="title d-block text-black fw-semibold">
                 جهت چیدمان
             </span>

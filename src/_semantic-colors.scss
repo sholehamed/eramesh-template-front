@@ -1,0 +1,23 @@
+// Palette values live here. Components consume the role names below.
+:root {
+  --palette-blue-700: #315eb2;
+  --palette-blue-300: #92baff;
+  --palette-teal-700: #087566;
+  --palette-teal-300: #5bd6bc;
+  --palette-amber-700: #975900;
+  --palette-amber-300: #f4bc64;
+  --palette-slate-500: #69798f;
+  --palette-slate-300: #a1afc5;
+
+  --ui-info: var(--palette-blue-700);
+  --ui-positive: var(--palette-teal-700);
+  --ui-pending: var(--palette-amber-700);
+  --ui-inactive: var(--palette-slate-500);
+}
+
+.dark-theme {
+  --ui-info: var(--palette-blue-300);
+  --ui-positive: var(--palette-teal-300);
+  --ui-pending: var(--palette-amber-300);
+  --ui-inactive: var(--palette-slate-300);
+}

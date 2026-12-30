@@ -1,0 +1,65 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const source = readFileSync('src/_brand-palettes.scss', 'utf8');
+const palettes = [...source.matchAll(/@include velvet\(([\s\S]*?)\);/g)];
+assert.equal(palettes.length, 8);
+const [light, dark] = source.split('&.dark-theme');
+const rgb = hex => (hex.length === 4 ? hex.slice(1).split('').map(v => v + v).join('') : hex.slice(1))
+  .match(/../g).map(v => parseInt(v, 16));
+const mix = (a, b, weight) => a.map((v, i) => v * weight + b[i] * (1 - weight));
+const lum = a => a.reduce((sum, v, i) => {
+  const x = v / 255;
+  return sum + [0.2126, 0.7152, 0.0722][i] * (x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+}, 0);
+let count = 0, minimum = Infinity;
+for (const [, args] of palettes) {
+  const name = args.match(/\$id:\s*"([\w-]+)"/)?.[1];
+  assert.ok(name, 'Missing palette id');
+  if (process.argv[2] && process.argv[2] !== name) continue;
+  const preview = args.match(/\$preview:\s*\(([^)]+)\)/)?.[1].split(',').map(x => x.trim());
+  assert.equal(preview?.length, 5, name + ' needs five preview colors');
+  const validate = (hex, key) => {
+    assert.match(hex ?? '', /^#[a-f\d]{6}$/i, name + ' $' + key + ' must be #RRGGBB');
+    return hex;
+  };
+  preview.forEach(hex => validate(hex, 'preview'));
+  const field = key => validate(args.match(new RegExp('\\$' + key + ':\\s*([^,\\s]+)'))?.[1], key);
+  const ink = field('light-primary'), bright = field('dark-primary'), base = field('base');
+  for (const mode of [light, dark]) {
+    const vars = Object.fromEntries([...mode.matchAll(/--([\w-]+): ([^;]+);/g)].map(m => [m[1], m[2]]));
+    Object.assign(vars, {'brand-ink': ink, 'brand-bright': bright, 'brand-base': base});
+    function resolve(value) {
+      if (value === 'white' || value === 'black') return rgb(value === 'white' ? '#ffffff' : '#000000');
+      if (value.startsWith('#')) return rgb(value);
+      const ref = value.match(/^var\(--([\w-]+)\)$/);
+      if (ref) return resolve(vars[ref[1]]);
+      const [, a, weight, b] = value.match(/^color-mix\(in srgb, (.+) (\d+)%, (.+)\)$/);
+      return mix(resolve(a), resolve(b), Number(weight) / 100);
+    }
+    const token = k => resolve(vars[k]);
+    let lowest = Infinity;
+    function check(k, bg, state) {
+      const [a,b] = [lum(token(k)), lum(bg)].sort((x,y) => y-x);
+      const ratio = (a + .05) / (b + .05);
+      minimum = Math.min(minimum, ratio);
+      count++;
+      lowest = Math.min(lowest, ratio);
+      assert.ok(ratio >= 4.5, [name, mode === dark ? 'dark' : 'light', k, 'on', state, ratio.toFixed(2), '< 4.5'].join(' '));
+    }
+    for (const surface of ['cardBgColor','bodyBgColor','surfaceColor']) {
+      const bg = token(surface);
+      for (const k of ['headingColor','bodyColor','mutedColor','primaryColor','errorColor','warningColor','successColor']) {
+        check(k, bg, surface);
+        check(k, mix(token(k), bg, .1), surface + ' hover');
+        check(k, mix(token('primaryColor'), bg, .12), surface + ' selected');
+      }
+    }
+    check('on-primary', token('primaryColor'), 'primaryColor');
+    check('on-primary', token('primaryHoverColor'), 'primaryHoverColor');
+    check('on-primary', mix(token('on-primary'), token('primaryColor'), .1), 'button hover');
+    console.log(name, mode === dark ? 'dark' : 'light', 'minimum', lowest.toFixed(2));
+  }
+}
+assert.ok(count, "Unknown palette: " + process.argv[2]);
+console.log({ count, minimum });

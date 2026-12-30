@@ -1,0 +1,184 @@
+// راهنمای ویرایش پالت‌ها
+// در بخش نام پالت دلخواه، فقط کد رنگ شش رقمی را تغییر بده.
+// preview = پنج رنگ نمونه در تنظیمات ظاهر، از چپ به راست
+// light-primary = رنگ اصلی دکمه و لینک در تم روشن
+// dark-primary = رنگ اصلی دکمه و لینک در تم تیره
+// base = رنگ عنوان در تم روشن و پایه ترکیب پس‌زمینه‌های تم تیره
+// شناسه پالت برای ذخیره انتخاب کاربر است. تغییرش نده.
+// npm run test:palette -- rose
+// npm run test:palette
+@use 'sass:list';
+
+@mixin velvet($id, $preview, $light-primary, $dark-primary, $base) {
+  [data-swatch="#{$id}"] {
+    @for $i from 1 through 5 {
+      --sw#{$i}: #{list.nth($preview, $i)};
+    }
+  }
+  body[data-palette="#{$id}"] {
+    --brand-ink: #{$light-primary};
+    --brand-bright: #{$dark-primary};
+    --brand-base: #{$base};
+  }
+}
+
+// رز
+@include velvet(
+  $id: "rose",
+  $preview: (#9F2D55, #C99291, #FFE6EA, #8B6F65, #2A171A),
+  $light-primary: #9F2D55,
+  $dark-primary: #F2A8BE,
+  $base: #2A171A
+);
+
+// زمرد
+@include velvet(
+  $id: "jade",
+  $preview: (#064E3B, #0F766E, #6FA89A, #F7F0E7, #C2A15A),
+  $light-primary: #075E52,
+  $dark-primary: #82DCCA,
+  $base: #064E3B
+);
+
+// آلو
+@include velvet(
+  $id: "iris",
+  $preview: (#3A153F, #8D5A97, #CDB4DB, #F7E6F2, #120915),
+  $light-primary: #693872,
+  $dark-primary: #DCB9EE,
+  $base: #3A153F
+);
+
+// سرمه‌ای
+@include velvet(
+  $id: "ocean",
+  $preview: (#071A2F, #1D4ED8, #7895B2, #E8F1FA, #C9D7E5),
+  $light-primary: #1D4EB5,
+  $dark-primary: #9AC4FF,
+  $base: #071A2F
+);
+
+// برنز
+@include velvet(
+  $id: "copper",
+  $preview: (#2A1712, #8C5A2B, #D6A648, #E8D39A, #FFF7E8),
+  $light-primary: #79471F,
+  $dark-primary: #EBC278,
+  $base: #2A1712
+);
+
+// مخمل مشکی
+@include velvet(
+  $id: "slate",
+  $preview: (#050505, #252525, #777777, #F2F2EE, #B21E35),
+  $light-primary: #AC2038,
+  $dark-primary: #FFA6B4,
+  $base: #252525
+);
+
+// فیروزه‌ای
+@include velvet(
+  $id: "teal",
+  $preview: (#0F4C5C, #2EC4B6, #A8DADC, #F8FAFC, #101820),
+  $light-primary: #0F4C5C,
+  $dark-primary: #74DAD0,
+  $base: #0F4C5C
+);
+
+// شرابی
+@include velvet(
+  $id: "wine",
+  $preview: (#7A121C, #4A0F1F, #A44A5B, #F4E1D2, #1A0F10),
+  $light-primary: #7A121C,
+  $dark-primary: #F6ABBA,
+  $base: #4A0F1F
+);
+
+
+// تنظیمات مشترک همه پالت‌ها
+body[data-palette] {
+  --primaryColor: var(--brand-ink);
+  --primaryHoverColor: color-mix(in srgb, var(--primaryColor) 82%, black);
+  --on-primary: #fff;
+  --headingColor: var(--brand-base);
+  --blackColor: var(--headingColor);
+  --bodyColor: #393944;
+  --mutedColor: #51515e;
+  --cardBgColor: #fff;
+  --bodyBgColor: color-mix(in srgb, var(--brand-ink) 4%, white);
+  --surfaceColor: color-mix(in srgb, var(--brand-ink) 6%, white);
+  --errorColor: #a31632;
+  --successColor: #096348;
+  --warningColor: #754305;
+
+  &.dark-theme {
+    --primaryColor: var(--brand-bright);
+    --primaryHoverColor: color-mix(in srgb, var(--primaryColor) 85%, white);
+    --on-primary: #101018;
+    --headingColor: #fafaff;
+    --bodyColor: #dce0ea;
+    --mutedColor: #b7bfce;
+    --bodyBgColor: color-mix(in srgb, var(--brand-base) 28%, #090b11);
+    --cardBgColor: color-mix(in srgb, var(--brand-base) 32%, #171923);
+    --surfaceColor: color-mix(in srgb, var(--brand-base) 34%, #222432);
+    --errorColor: #ffa9b7;
+    --successColor: #83dcc0;
+    --warningColor: #ffd58a;
+  }
+
+  --borderColor: color-mix(in srgb, var(--headingColor) 19%, var(--cardBgColor));
+  --mat-sys-on-surface: var(--headingColor);
+  --mat-sys-on-surface-variant: var(--bodyColor);
+  --mat-sys-surface: var(--cardBgColor);
+  --mat-sys-primary: var(--primaryColor);
+  --mat-sys-on-primary: var(--on-primary);
+  --mat-option-label-text-color: var(--headingColor);
+  --mat-option-selected-state-label-text-color: var(--primaryColor);
+  --mat-menu-item-label-text-color: var(--headingColor);
+  --mat-menu-container-color: var(--cardBgColor);
+  --mat-select-panel-background-color: var(--cardBgColor);
+  --mat-select-enabled-trigger-text-color: var(--headingColor);
+  --mat-form-field-filled-input-text-color: var(--headingColor);
+  --mat-form-field-filled-container-color: var(--surfaceColor);
+  --mat-form-field-outlined-input-text-color: var(--headingColor);
+  --mat-table-background-color: var(--cardBgColor);
+  --mat-table-row-item-label-text-color: var(--bodyColor);
+  --mat-table-header-headline-color: var(--headingColor);
+  --mat-button-filled-container-color: var(--primaryColor);
+  --mat-button-filled-label-text-color: var(--on-primary);
+  --mdc-filled-button-label-text-color: var(--on-primary);
+  --mdc-filled-button-container-color: var(--primaryColor);
+  --mat-button-text-label-text-color: var(--primaryColor);
+  --mat-button-outlined-label-text-color: var(--primaryColor);
+  --mat-button-filled-disabled-container-color: var(--surfaceColor);
+  --mat-button-filled-disabled-label-text-color: var(--mutedColor);
+  --mat-button-outlined-disabled-label-text-color: var(--mutedColor);
+  --mat-button-text-disabled-label-text-color: var(--mutedColor);
+  --mat-form-field-outlined-disabled-input-text-color: var(--mutedColor);
+  --mat-form-field-filled-disabled-input-text-color: var(--mutedColor);
+
+  --mat-form-field-filled-label-text-color: var(--bodyColor);
+  --mat-form-field-outlined-label-text-color: var(--bodyColor);
+  --mat-form-field-filled-input-text-placeholder-color: var(--mutedColor);
+  --mat-form-field-outlined-input-text-placeholder-color: var(--mutedColor);
+  --mat-form-field-filled-disabled-label-text-color: var(--mutedColor);
+  --mat-form-field-outlined-disabled-label-text-color: var(--mutedColor);
+  --mat-select-disabled-trigger-text-color: var(--mutedColor);
+  --mat-sys-surface-container: var(--surfaceColor);
+  --mat-sys-surface-container-low: var(--cardBgColor);
+  --mat-sys-surface-container-high: var(--surfaceColor);
+  --mat-sys-surface-container-highest: var(--surfaceColor);
+  --mat-dialog-container-color: var(--cardBgColor);
+  --mat-dialog-supporting-text-color: var(--bodyColor);
+  --mat-dialog-subhead-color: var(--headingColor);
+  --mat-paginator-container-background-color: var(--cardBgColor);
+  --mat-paginator-container-text-color: var(--bodyColor);
+  --mat-paginator-disabled-icon-color: var(--mutedColor);
+  --mat-checkbox-disabled-label-color: var(--mutedColor);
+  --mat-option-selected-state-layer-color: color-mix(in srgb, var(--primaryColor) 12%, transparent);
+  --mat-option-hover-state-layer-color: var(--panel-hover);
+
+  .bg-primary, .bg-primary.text-white, .settings-header.bg-primary .text-white {
+    color: var(--on-primary) !important;
+  }
+}
