@@ -9,12 +9,12 @@
 }
 <app-grid [columns]="columns" [data]="list()" [enableActions]="true"
     [enableSelection]="false" [enableAddButton]="false" (queryChange)="load($event)">
-    <ng-template gridCellTemplate="isActive" let-value="value">{{ value ? 'فعال' : 'غیرفعال' }}</ng-template>
+    <ng-template gridCellTemplate="isActive" let-value="value"><span class="grid-status" [class.is-active]="value">{{ value ? 'فعال' : 'غیرفعال' }}</span></ng-template>
     <ng-template gridCellTemplate="isMember" let-value="value">{{ value ? 'عضو گروه' : 'بدون عضویت' }}</ng-template>
     <ng-template gridCellTemplate="isAssigned" let-value="value">{{ value ? 'تخصیص داده شده' : 'بدون تخصیص' }}</ng-template>
     <ng-template #actionTemplate let-row>
         @if (isAssigned(row)) {
-            <button mat-button type="button" [disabled]="!canChange(row, false)" (click)="change(row, false)">{{ kind === 'roles' ? 'حذف نقش' : 'حذف عضو' }}</button>
+            <button mat-button color="warn" type="button" [disabled]="!canChange(row, false)" (click)="change(row, false)"><i [class]="kind === 'roles' ? 'ri-shield-cross-line' : 'ri-user-unfollow-line'" aria-hidden="true"></i> {{ kind === 'roles' ? 'حذف نقش' : 'حذف عضو' }}</button>
         } @else {
             <button mat-button type="button" [disabled]="!canChange(row, true)" (click)="change(row, true)">{{ kind === 'roles' ? 'تخصیص نقش' : 'افزودن عضو' }}</button>
         }
