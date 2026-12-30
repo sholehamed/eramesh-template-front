@@ -1,4 +1,6 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
+import { LoadingButtonComponent } from '../../../shared/components/loading-button.component';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,7 +16,7 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
 
 @Component({
   selector: 'app-plan-catalog',
-  imports: [PageHeaderComponent, GridComponent, MatCardModule, MatButtonModule, RouterLink, PlanCatalogBillingComponent, ReactiveFormsModule, CustomInputComponent, CustomCheckboxComponent],
+  imports: [SkeletonComponent, LoadingButtonComponent, PageHeaderComponent, GridComponent, MatCardModule, MatButtonModule, RouterLink, PlanCatalogBillingComponent, ReactiveFormsModule, CustomInputComponent, CustomCheckboxComponent],
   template: `
     <app-page-header />
     <div class="d-flex align-items-center justify-content-between mb-3">
@@ -23,13 +25,13 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
         @if (canCreate() && !loading() && !error() && !mutating()) {
           <button mat-flat-button routerLink="/system/plan-catalog/create">پلن جدید</button>
         }
-        <button mat-stroked-button [disabled]="loading() || reviewing() || mutating()" (click)="load()">بروزرسانی</button>
+        <app-loading-button label="به‌روزرسانی" variant="outlined" [loading]="loading()" (action)="load()" loadingLabel="در حال دریافت…"
+              [disabled]="reviewing() || mutating()" />
       </div>
     </div>
     @if (notice()) { <p role="status">{{ notice() }}</p> }
-    @if (mutating()) { <p role="status">در حال انجام عملیات...</p> }
     @if (loading()) {
-      <p role="status">در حال دریافت اطلاعات...</p>
+      <app-skeleton kind="rows" />
     } @else if (error()) {
       <p role="alert">{{ error() }}</p>
     } @else {
@@ -38,17 +40,18 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
         [enableAddButton]="false" [enableActions]="true">
         <ng-template #actionTemplate let-row>
           @if (row.draftVersionId) {
-            <button mat-button [disabled]="reviewing() || mutating()" (click)="review(row.draftVersionId)">مشاهده پیش‌نویس</button>
+            <app-loading-button label="مشاهده پیش‌نویس" variant="text" [loading]="reviewId() === row.draftVersionId" (action)="review(row.draftVersionId)" loadingLabel="در حال بررسی…"
+              [disabled]="reviewing() || mutating()" />
             @if (canEdit()) {
               <button mat-button [disabled]="mutating() || reviewing()" [routerLink]="['/system/plan-catalog', row.draftVersionId, 'edit']">ویرایش</button>
             }
           } @else if (canRevise() && row.isActive && (row.latestVersionStatus === 'Published' || row.latestVersionStatus === 'Retired')) {
-            <button mat-button [disabled]="reviewing() || mutating()" (click)="revise(row)">نسخه جدید</button>
+            <app-loading-button label="نسخه جدید" variant="text" [loading]="mutation() === 'revise:' + row.id" (action)="revise(row)" loadingLabel="در حال ایجاد…"
+              [disabled]="reviewing() || mutating()" />
           }
         </ng-template>
       </app-grid>
       @if (plans()?.totalCount === 300) { <p>حداکثر ۳۰۰ پلن توسط سرویس برگردانده می‌شود.</p> }
-      @if (reviewing()) { <p role="status">در حال بررسی پیش‌نویس...</p> }
       @if (selected(); as detail) {
         <mat-card class="mb-3 p-3">
           <div class="d-flex justify-content-between align-items-center">
@@ -85,7 +88,8 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
             <li>{{ item.title }} — {{ item.description }} ({{ item.kind }} {{ item.code || '' }}، ترتیب {{ item.sortOrder }}{{ item.isHighlighted ? '، برجسته' : '' }})</li>
           } @empty { <li>مورد نمایشی تعریف نشده است.</li> }</ul>
           @if (detail.canPublish && detail.preview.canPublish === true) {
-            <button mat-flat-button [disabled]="mutating() || reviewing()" (click)="publish()">انتشار نسخه بررسی‌شده</button>
+            <app-loading-button label="انتشار نسخه بررسی‌شده" [loading]="mutation() === 'publish'" (action)="publish()" loadingLabel="در حال انتشار…"
+              [disabled]="reviewing() || mutating()" />
           }
         </mat-card>
       }
@@ -116,7 +120,8 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
             <app-custom-checkbox controlName="paymentVerified"
               label="دریافت مبلغ نهایی همین سفارش را مستقلاً بررسی و تأیید کرده‌ام." />
             <div class="d-flex flex-wrap gap-2">
-              <button mat-flat-button type="submit" [disabled]="mutating() || reviewing() || !attestationValid()">تأیید و فعال‌سازی اشتراک</button>
+              <app-loading-button label="تأیید و فعال‌سازی اشتراک" type="submit" [loading]="mutation() === 'attest'" loadingLabel="در حال تأیید…"
+              [disabled]="reviewing() || mutating() || !attestationValid()" />
               <button mat-button type="button" [disabled]="mutating()" (click)="clearAttestation()">انصراف</button>
             </div>
           </form>
@@ -145,12 +150,14 @@ export class PlanCatalogComponent {
     { type: 'minlength', message: 'شماره پیگیری حداقل ۶ نویسه باشد.' },
     { type: 'maxlength', message: 'شماره پیگیری حداکثر ۱۶۰ نویسه باشد.' },
   ];
-  readonly mutating = signal(false);
+  readonly mutation = signal<'confirming' | 'publish' | 'attest' | `revise:${string}` | null>(null);
+  readonly mutating = computed(() => this.mutation() !== null);
   readonly notice = signal('');
   readonly canCreate = signal(false);
   readonly canEdit = signal(false);
   readonly loading = signal(false);
-  readonly reviewing = signal(false);
+  readonly reviewId = signal<string | null>(null);
+  readonly reviewing = computed(() => this.reviewId() !== null);
   readonly error = signal('');
   readonly plans = signal<PagedList | null>(null);
   readonly publishedPlanOptions = signal<{ id: string; name: string }[]>([]);
@@ -187,7 +194,7 @@ export class PlanCatalogComponent {
         this.loading() || this.reviewing() || this.mutating() || !this.attestationValid()) return;
     const input = this.attestationForm.getRawValue();
     this.clearAttestation();
-    this.confirmMutation('تأیید نهایی پرداخت دستی',
+    this.confirmMutation('attest', 'تأیید نهایی پرداخت دستی',
       'دریافت ' + this.money(order.netAmount, order.currency) + ' برای سفارش ' + order.id +
       ' متعلق به مستأجر ' + order.tenantId + ' تأیید شود؟ در صورت پذیرش سرور اشتراک فعال خواهد شد.',
       'تأیید پرداخت', () => this.service.attestExternal(order, input),
@@ -224,11 +231,11 @@ export class PlanCatalogComponent {
 
   review(versionId: string) {
     if (this.loading() || this.reviewing() || this.mutating()) return;
-    this.selected.set(null); this.reviewing.set(true);
+    this.selected.set(null); this.reviewId.set(versionId);
     this.service.review(versionId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: result => { this.selected.set(result); this.reviewing.set(false); },
+      next: result => { this.selected.set(result); this.reviewId.set(null); },
       error: () => {
-        this.reviewing.set(false);
+        this.reviewId.set(null);
         this.canCreate.set(false); this.canEdit.set(false); this.canRevise.set(false);
         this.canAttest.set(false); this.pendingOrders.set([]); this.clearAttestation();
         this.plans.set(null); this.orders.set(null); this.modules.set([]);
@@ -240,7 +247,7 @@ export class PlanCatalogComponent {
   revise(plan: PlanRow) {
     if (!this.canRevise() || !plan.isActive || plan.draftVersionId ||
         !['Published', 'Retired'].includes(plan.latestVersionStatus ?? '')) return;
-    this.confirmMutation('ایجاد نسخه جدید', 'نسخه جدید پیش‌نویس از پلن «' + plan.name +
+    this.confirmMutation(`revise:${plan.id}`, 'ایجاد نسخه جدید', 'نسخه جدید پیش‌نویس از پلن «' + plan.name +
       '» ساخته می‌شود. نسخه منتشرشده فعلی تغییری نمی‌کند.', 'ایجاد نسخه',
       () => this.service.revise(plan.id), 'نسخه جدید ایجاد شد.');
   }
@@ -248,23 +255,24 @@ export class PlanCatalogComponent {
   publish() {
     const review = this.selected();
     if (!review?.canPublish || review.preview.canPublish !== true) return;
-    this.confirmMutation('انتشار پلن', 'نسخه ' + review.draft.versionNumber + ' از پلن «' +
+    this.confirmMutation('publish', 'انتشار پلن', 'نسخه ' + review.draft.versionNumber + ' از پلن «' +
       review.draft.content.displayTitle + '» منتشر می‌شود و محتوای آن دیگر قابل ویرایش نیست.',
       'انتشار', () => this.service.publish(review.draft.id, review.preview.fingerprint),
       'نسخه پلن منتشر شد.');
   }
 
-  private confirmMutation<T>(title: string, message: string, acceptLabel: string,
+  private confirmMutation<T>(action: 'publish' | 'attest' | `revise:${string}`, title: string, message: string, acceptLabel: string,
     run: () => Observable<T>, success: string) {
     if (this.loading() || this.reviewing() || this.mutating()) return;
-    this.mutating.set(true); this.notice.set('');
+    this.mutation.set('confirming'); this.notice.set('');
     this.dialog.open(ConfirmDialogComponent, { width: '420px', data: { title, message, acceptLabel } })
       .afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(confirmed => {
-        if (confirmed !== true) { this.mutating.set(false); return; }
+        if (confirmed !== true) { this.mutation.set(null); return; }
+        this.mutation.set(action);
         run().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-          next: () => { this.mutating.set(false); this.notice.set(success); this.load(); },
+          next: () => { this.mutation.set(null); this.notice.set(success); this.load(); },
           error: () => {
-            this.mutating.set(false); this.selected.set(null);
+            this.mutation.set(null); this.selected.set(null);
             this.canCreate.set(false); this.canEdit.set(false); this.canRevise.set(false);
             this.canAttest.set(false); this.pendingOrders.set([]); this.clearAttestation();
             this.plans.set(null); this.orders.set(null); this.modules.set([]);

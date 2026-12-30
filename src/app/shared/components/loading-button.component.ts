@@ -9,6 +9,8 @@ import { MatButtonModule } from '@angular/material/button';
   styles: `
     :host { display: contents; }
     .progress-icon {
+      display: inline-block;
+      vertical-align: middle;
       width: 1em;
       height: 1em;
       border: 2px solid currentColor;
@@ -22,7 +24,12 @@ import { MatButtonModule } from '@angular/material/button';
     @keyframes turn { to { transform: rotate(1turn); } }
   `,
   template: `
-    @if (variant() === 'outlined') {
+    @if (variant() === 'text') {
+      <button mat-button [type]="type()" [disabled]="loading() || disabled()"
+              [attr.aria-busy]="loading()" (click)="activate()">
+        <ng-container [ngTemplateOutlet]="content" />
+      </button>
+    } @else if (variant() === 'outlined') {
       <button mat-stroked-button [type]="type()" [disabled]="loading() || disabled()"
               [attr.aria-busy]="loading()" (click)="activate()">
         <ng-container [ngTemplateOutlet]="content" />
@@ -45,7 +52,7 @@ import { MatButtonModule } from '@angular/material/button';
   `,
 })
 export class LoadingButtonComponent {
-  readonly variant = input<'filled' | 'outlined'>('filled');
+  readonly variant = input<'filled' | 'outlined' | 'text'>('filled');
   readonly action = output<void>();
 
   protected activate(): void {

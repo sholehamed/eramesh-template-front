@@ -1,3 +1,4 @@
+import { LoadingButtonComponent } from '../../../shared/components/loading-button.component';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -14,7 +15,7 @@ const actionKey = 'system.control-tower.action.read-trace';
 
 @Component({
   selector: 'app-control-tower',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, CustomInputComponent, PageHeaderComponent, GridComponent],
+  imports: [LoadingButtonComponent, ReactiveFormsModule, MatButtonModule, MatCardModule, CustomInputComponent, PageHeaderComponent, GridComponent],
   templateUrl: './control-tower.component.html',
 })
 export class ControlTowerComponent implements OnInit {

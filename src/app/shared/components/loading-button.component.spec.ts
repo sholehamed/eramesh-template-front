@@ -57,6 +57,29 @@ describe('Shared loading behavior', () => {
     expect(actions).toBe(1);
   });
 
+  it('isolates text button progress between rows and restores the original action', () => {
+    const rows = ['اول', 'دوم'].map(label => {
+      const fixture = TestBed.createComponent(LoadingButtonComponent);
+      fixture.componentRef.setInput('label', label);
+      fixture.componentRef.setInput('variant', 'text');
+      fixture.componentRef.setInput('loading', false);
+      fixture.detectChanges();
+      return fixture;
+    });
+    const first = rows[0]!;
+    const second = rows[1]!;
+    first.componentRef.setInput('loading', true);
+    first.detectChanges();
+    expect(first.nativeElement.querySelector('button').disabled).toBe(true);
+    expect(first.nativeElement.querySelector('[role="status"]')).toBeTruthy();
+    expect(second.nativeElement.querySelector('button').disabled).toBe(false);
+    expect(second.nativeElement.querySelector('[role="status"]')).toBeNull();
+    first.componentRef.setInput('loading', false);
+    first.detectChanges();
+    expect(first.nativeElement.textContent).toContain('اول');
+    expect(first.nativeElement.querySelector('button').disabled).toBe(false);
+  });
+
   it('blocks duplicate saves and permits retry after failure', () => {
     const state = TestBed.runInInjectionContext(() => new FormRequest());
     const form = new FormGroup({});

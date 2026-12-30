@@ -1,3 +1,4 @@
+import { LoadingButtonComponent } from '../../../shared/components/loading-button.component';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -17,7 +18,7 @@ interface CapabilityEditorRow extends CapabilityValue { modesText: string; }
 
 @Component({
   selector: 'app-plan-edit',
-  imports: [ReactiveFormsModule, FormsModule, MatCardModule, MatButtonModule, MatCheckboxModule, MatInputModule, MatFormFieldModule, MatSelectModule, CustomInputComponent, PageHeaderComponent],
+  imports: [LoadingButtonComponent, ReactiveFormsModule, FormsModule, MatCardModule, MatButtonModule, MatCheckboxModule, MatInputModule, MatFormFieldModule, MatSelectModule, CustomInputComponent, PageHeaderComponent],
   template: `
     <app-page-header />
     @if (loading()) { <p role="status">در حال دریافت پیش‌نویس...</p> }
@@ -143,7 +144,8 @@ interface CapabilityEditorRow extends CapabilityValue { modesText: string; }
           }
           <p>مزیت توضیحی فقط متن معرفی است و هیچ دسترسی یا سهمیه‌ای ایجاد نمی‌کند.</p>
         </mat-card>
-        <button mat-flat-button type="submit" [disabled]="isSaving || blocked() || form.invalid || !form.dirty">ذخیره پیش‌نویس</button>
+        <app-loading-button type="submit" [loading]="isSaving" label="ذخیره پیش‌نویس"
+          loadingLabel="در حال ذخیره…" [disabled]="blocked() || form.invalid || !form.dirty" />
         <button mat-button type="button" [disabled]="isSaving" (click)="back()">بازگشت</button>
       </form>
     } @else if (!loading()) {

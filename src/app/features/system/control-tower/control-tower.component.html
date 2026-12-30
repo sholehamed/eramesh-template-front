@@ -4,10 +4,10 @@
     @if (!canSearch()) { <p role="status">مجوز مشاهده ردیابی فعال یا تأیید نشده است.</p> }
     <form [formGroup]="form" (ngSubmit)="search()">
       <app-custom-input controlName="traceId" label="شناسه ردیابی (Trace ID)" [validationErrors]="validationErrors" />
-      <button mat-flat-button type="submit" [disabled]="!canSearch() || loading() || form.invalid">جستجو</button>
+      <app-loading-button type="submit" label="جستجو" loadingLabel="در حال دریافت ردیابی…"
+        [loading]="loading()" [disabled]="!canSearch() || form.invalid" />
       <button mat-button type="button" [disabled]="loading()" (click)="clear()">پاک کردن</button>
     </form>
-    @if (loading()) { <p role="status">در حال دریافت ردیابی...</p> }
     @if (error()) { <p role="alert">{{ error() }}</p> }
   </mat-card-content>
 </mat-card>
