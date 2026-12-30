@@ -1,3 +1,4 @@
+import { FeedbackService } from '../services/feedback.service';
 import { TestBed } from '@angular/core/testing';
 import { FormGroup } from '@angular/forms';
 import { Subject, of, throwError } from 'rxjs';
@@ -5,6 +6,14 @@ import { LoadingButtonComponent } from './loading-button.component';
 import { FormRequest } from './form-request';
 
 describe('Shared loading behavior', () => {
+  let messages: string[];
+  beforeEach(() => {
+    messages = [];
+    TestBed.configureTestingModule({
+      providers: [{ provide: FeedbackService, useValue: { show: (kind: string) => messages.push(kind) } }],
+    });
+  });
+
   it('preserves submit semantics and independent disabled state', () => {
     const fixture = TestBed.createComponent(LoadingButtonComponent);
     fixture.componentRef.setInput('label', 'ذخیره');
@@ -62,9 +71,11 @@ describe('Shared loading behavior', () => {
     expect(state.saving()).toBe(true);
     pending.error(new Error('offline'));
     expect(state.saveFailed()).toBe(true);
+    expect(messages).toEqual([]);
     expect(state.saving()).toBe(false);
     state.save(form, () => of(true), done);
     expect(completions).toBe(1);
+    expect(messages).toEqual(['success']);
     expect(state.saveFailed()).toBe(false);
   });
 
