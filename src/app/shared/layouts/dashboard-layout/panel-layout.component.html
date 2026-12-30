@@ -17,7 +17,15 @@
     >
     
         <!-- Header -->
-        <app-header [selectedRoleTitle]="sidebar.selectedRole()?.title" [scope]="panelScope" />
+        <app-header [selectedRoleTitle]="sidebar.selectedRole()?.title" [scope]="panelScope">
+            @if (themeService.isNavbarTheme()) {
+                <app-navbar
+                    [sections]="panelScope === 'tenant' ? sidebar.workspace.navigation() : sidebar.menuSections()"
+                    [loading]="panelScope === 'system' && sidebar.isMenuLoading()"
+                    [failed]="panelScope === 'system' && sidebar.menuFailed()"
+                    (retry)="sidebar.loadMenu()" />
+            }
+        </app-header>
 
         <!-- Router Outlet -->
         <router-outlet />
