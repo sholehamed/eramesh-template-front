@@ -1,3 +1,4 @@
+import { SkeletonComponent } from '../skeleton/skeleton.component';
 import {
   AfterContentInit,
   AfterViewInit,
@@ -74,6 +75,7 @@ export class MoneyPipe implements PipeTransform {
   selector: 'app-grid',
   standalone: true,
   imports: [
+    SkeletonComponent,
     CommonModule,
     MatCardModule,
     MatButtonModule,
