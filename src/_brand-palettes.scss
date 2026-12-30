@@ -11,6 +11,10 @@
 
 @mixin velvet($id, $preview, $light-primary, $dark-primary, $base) {
   [data-swatch="#{$id}"] {
+    --sample-fill: #{$light-primary};
+    body.dark-theme & {
+      --sample-fill: #{$dark-primary};
+    }
     @for $i from 1 through 5 {
       --sw#{$i}: #{list.nth($preview, $i)};
     }
