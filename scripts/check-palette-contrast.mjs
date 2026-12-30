@@ -109,6 +109,11 @@ for (const [, args] of palettes) {
     check('bodyColor', token('cardBgColor'), 'dialog content');
     check('headingColor', token('cardBgColor'), 'dialog title');
     check('primaryColor', token('cardBgColor'), 'action keyboard focus');
+    check('on-primary', token('errorColor'), 'destructive action');
+    for (const tone of ['errorColor', 'primaryColor']) {
+      check(tone, token('cardBgColor'), 'outlined action');
+      check(tone, mix(token(tone), token('cardBgColor'), hoverOpacity), 'icon action hover');
+    }
     const rowHover = mix(token('primaryColor'), token('cardBgColor'), gridOpacity);
     for (const k of ['bodyColor','headingColor','successColor','mutedColor','primaryColor']) {
       check(k, rowHover, 'grid row hover');
