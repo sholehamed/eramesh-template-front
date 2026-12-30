@@ -1,66 +1,40 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
-import { Router, ActivatedRoute, NavigationEnd, RouterLink } from '@angular/router';
-import { filter } from 'rxjs';
+import { Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter, map, startWith } from 'rxjs';
+
 interface Breadcrumb {
   label: string;
   url: string;
 }
+
 @Component({
   selector: 'app-breadcrumb',
-  standalone:true,
-  imports: [RouterLink,CommonModule],
+  standalone: true,
+  imports: [RouterLink],
   templateUrl: './breadcrumb.component.html',
   styleUrl: './breadcrumb.component.scss',
 })
 export class BreadcrumbComponent {
-  breadcrumbs: Breadcrumb[] = [];
+  private readonly route = inject(ActivatedRoute);
+  readonly breadcrumbs = toSignal(inject(Router).events.pipe(
+    filter(event => event instanceof NavigationEnd),
+    startWith(null),
+    map(() => this.buildTrail()),
+  ), { requireSync: true });
 
-  constructor(
-    protected router: Router,
-    private activatedRoute: ActivatedRoute
-  ) {
-    this.breadcrumbs = this.createBreadcrumbs(this.activatedRoute.root);
-
-  this.router.events
-    .pipe(filter(event => event instanceof NavigationEnd))
-    .subscribe(() => {
-      this.breadcrumbs = this.createBreadcrumbs(this.activatedRoute.root);
-    });
-  }
-
-  private createBreadcrumbs(
-    route: ActivatedRoute,
-    url: string = '',
-    breadcrumbs: Breadcrumb[] = []
-  ): Breadcrumb[] {
-    const children = route.children;
-
-    if (children.length === 0) {
-      return breadcrumbs;
-    }
-
-    for (const child of children) {
-      const routeUrl = child.snapshot.url
-        .map(segment => segment.path)
-        .join('/');
-
-      if (routeUrl) {
-        url += `/${routeUrl}`;
+  private buildTrail(): Breadcrumb[] {
+    const items: Breadcrumb[] = [];
+    let url = '';
+    for (let child = this.route.root.firstChild; child; child = child.firstChild) {
+      const path = child.snapshot.url.map(segment => segment.path).join('/');
+      if (path) url += '/' + path;
+      const label = child.routeConfig?.data?.['breadcrumb']?.trim();
+      const previous = items.at(-1);
+      if (label && (previous?.label !== label || previous?.url !== url)) {
+        items.push({ label, url });
       }
-
-const label = child.routeConfig?.data?.['breadcrumb'];
-
-      if (label) {
-        breadcrumbs.push({
-          label,
-          url
-        });
-      }
-
-      return this.createBreadcrumbs(child, url, breadcrumbs);
     }
-
-    return breadcrumbs;
+    return items;
   }
 }
