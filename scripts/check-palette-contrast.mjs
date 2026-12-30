@@ -5,6 +5,8 @@ const source = readFileSync('src/_brand-palettes.scss', 'utf8');
 const palettes = [...source.matchAll(/@include velvet\(([\s\S]*?)\);/g)];
 assert.equal(palettes.length, 8);
 const toolbarOpacity = Number(source.match(/--toolbar-active-opacity:\s*(\d+)%/)[1]) / 100;
+const selectedOpacity = Number(source.match(/--navigation-selected-opacity:\s*(\d+)%/)[1]) / 100;
+assert.ok(source.includes('.sidebar-area.dark-sidebar {'), 'Standalone dark sidebar must inherit dark tokens');
 const [light, dark] = source.split('&.dark-theme');
 const rgb = hex => (hex.length === 4 ? hex.slice(1).split('').map(v => v + v).join('') : hex.slice(1))
   .match(/../g).map(v => parseInt(v, 16));
@@ -54,7 +56,7 @@ for (const [, args] of palettes) {
         check(k, bg, surface);
         check(k, mix(token('bodyColor'), bg, toolbarOpacity), surface + ' toolbar expanded');
         check(k, mix(token(k), bg, .1), surface + ' hover');
-        check(k, mix(token('primaryColor'), bg, .12), surface + ' selected');
+        check(k, mix(token('primaryColor'), bg, selectedOpacity), surface + ' selected');
       }
     }
     check('on-primary', token('primaryColor'), 'primaryColor');
