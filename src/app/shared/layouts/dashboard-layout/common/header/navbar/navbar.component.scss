@@ -15,10 +15,14 @@ nav button {
   border-radius: 8px;
   --mat-button-text-hover-state-layer-opacity: 0;
 }
-nav button:hover { background: var(--panel-hover); }
+nav button:not(:disabled):hover { background: var(--panel-hover); }
 nav button[aria-expanded="true"], nav button.current, a.current {
-  background: color-mix(in srgb, var(--primaryColor) 12%, transparent);
+  background: var(--interaction-selected);
   color: var(--primaryColor);
+}
+a[mat-menu-item]:focus-visible {
+  outline: var(--focus-ring) !important;
+  outline-offset: -3px;
 }
 i { font-size: 19px; vertical-align: middle; margin-inline: 4px; }
 @media (max-width: 991px) { :host { display: none; } }
