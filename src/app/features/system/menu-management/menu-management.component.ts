@@ -188,7 +188,7 @@ export class MenuManagementPage implements OnInit {
   deleteCategory(category: MenuCategoryDto) {
     if (!this.canDeleteCategory(category)) return;
     this.dialog.open(ConfirmDialogComponent, { width: '400px', data: {
-      title: 'حذف دسته‌بندی', message: 'آیا از حذف این دسته‌بندی خالی مطمئن هستید؟', acceptLabel: 'حذف', cancelLabel: 'انصراف',
+      title: 'حذف دسته‌بندی', message: 'آیا از حذف این دسته‌بندی خالی مطمئن هستید؟', destructive: true, acceptLabel: 'حذف', cancelLabel: 'انصراف',
     } }).afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(confirmed => {
       if (confirmed !== true || !this.canDeleteCategory(category)) return;
       this.busy.set(true);
@@ -281,7 +281,7 @@ private findNodeById(nodes: MenuDto[], id: string): MenuDto | null {
     const category = this.selectedCategory();
     if (!category || node.expandable || !this.allows('delete') || this.busy() || !validMenuVersion(node.original.rowVersion)) return;
     this.dialog.open(ConfirmDialogComponent, { width: '400px', data: {
-      title: 'حذف منو', message: 'آیا از حذف این منو مطمئن هستید؟', acceptLabel: 'حذف', cancelLabel: 'انصراف',
+      title: 'حذف منو', message: 'آیا از حذف این منو مطمئن هستید؟', destructive: true, acceptLabel: 'حذف', cancelLabel: 'انصراف',
     } }).afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(confirmed => {
       if (confirmed !== true || this.selectedCategory()?.id !== category.id || !this.allows('delete') || this.busy()) return;
       this.error.set('');

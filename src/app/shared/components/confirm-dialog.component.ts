@@ -12,6 +12,7 @@ export interface ConfirmDialogData {
   message: string;
   cancelLabel?: string;
   acceptLabel?: string;
+  destructive?: boolean;
 }
 
 @Component({
@@ -37,11 +38,12 @@ export interface ConfirmDialogData {
     </div>
 
     <div mat-dialog-actions align="end">
-      <button type="button" mat-button (click)="close(false)">
+      <button type="button" mat-stroked-button [attr.cdkFocusInitial]="data.destructive ? '' : null" (click)="close(false)">
         {{ data.cancelLabel || 'لغو' }}
       </button>
 
-      <button type="button" mat-flat-button color="primary" (click)="close(true)" cdkFocusInitial>
+      <button type="button" mat-flat-button [color]="data.destructive ? 'warn' : 'primary'"
+        [attr.cdkFocusInitial]="data.destructive ? null : ''" (click)="close(true)">
         {{ data.acceptLabel || 'تأیید' }}
       </button>
     </div>
