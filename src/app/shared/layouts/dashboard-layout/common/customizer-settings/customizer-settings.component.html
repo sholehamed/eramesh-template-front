@@ -31,11 +31,11 @@
                     <button mat-button type="button" class="palette-choice"
                             [attr.aria-pressed]="themeService.palette() === item.id"
                             (click)="themeService.palette.set(item.id)">
-                        <span class="palette-label">
-                            <span class="palette-sample" [attr.data-swatch]="item.id" aria-hidden="true"></span>
-                            {{ item.label }}
+                        <span class="palette-label" [attr.data-swatch]="item.id">
+                            <span class="palette-name">{{ item.label }}</span>
+                            <span class="palette-sample" aria-hidden="true"></span>
                             @if (themeService.palette() === item.id) {
-                                <span aria-hidden="true">✓</span>
+                                <span class="palette-check" aria-hidden="true">✓</span>
                             }
                         </span>
                     </button>
