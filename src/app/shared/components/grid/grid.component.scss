@@ -84,6 +84,7 @@
 
 .refined-table {
     width: 100%;
+    background: var(--cardBgColor);
     border-collapse: separate;
     border-spacing: 0;
 
@@ -94,7 +95,7 @@
         color: var(--headingColor);
         opacity: 1;
         border-bottom: 1px solid var(--borderColor);
-        font-size: var(--type-caption);
+        font-size: var(--type-compact);
         font-weight: var(--type-semibold);
         line-height: 1.4;
         text-transform: none;
@@ -121,8 +122,12 @@
     tr.mat-row {
         transition: background-color var(--motion-control) var(--motion-easing);
 
-        &:hover {
+        &:hover, &:focus-within, &.row-selected, &:has(.grid-row-menu[aria-expanded="true"]) {
             background: color-mix(in srgb, var(--primaryColor) var(--grid-hover-opacity), var(--cardBgColor));
+        }
+
+        &.row-selected > td.select-column {
+            border-inline-start: 3px solid var(--primaryColor);
         }
 
         &:last-child {
@@ -136,14 +141,13 @@
     .select-column {
         width: 52px;
         min-width: 52px;
-        padding-left: 18px;
-        padding-right: 8px;
+        padding-inline: 18px 8px;
     }
 
     .action-column {
         width: 1%;
         min-width: 88px;
-        text-align: right;
+        text-align: center;
         white-space: nowrap;
     }
 }
@@ -354,16 +358,7 @@
         padding: 0 40px 0 var(--space-7);
     }
 
-    .refined-table {
-        .select-column {
-            padding-right: 18px;
-            padding-left: 8px;
-        }
 
-        .action-column {
-            text-align: left;
-        }
-    }
 }
 
 @media (max-width: bp.$phone-max) {
@@ -535,6 +530,11 @@
             border: 1px solid var(--borderColor);
             background: var(--cardBgColor);
             &:hover { background: var(--cardBgColor); }
+            &.row-selected {
+                border-color: var(--primaryColor);
+                background: color-mix(in srgb, var(--primaryColor) var(--grid-hover-opacity), var(--cardBgColor));
+                > td.select-column { border-inline-start: 0; }
+            }
         }
         tr.mat-mdc-row td.mat-mdc-cell {
             display: flex;
