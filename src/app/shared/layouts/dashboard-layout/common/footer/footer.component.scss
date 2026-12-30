@@ -1,15 +1,20 @@
 .footer-area {
     padding: 20px 25px;
     
-    span {
-        color: var(--purpleColor);
+    p {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px 16px;
+        margin: 0;
+        color: var(--bodyColor);
+        font-size: 13px;
+        line-height: 1.8;
+        overflow-wrap: anywhere;
     }
-    a {
-        color: var(--primaryColor);
-
-        &:hover {
-            text-decoration: underline;
-        }
+    bdi {
+        color: var(--headingColor);
+        font-weight: 600;
     }
     &.card-borderd {
         &.card-borderd {
@@ -47,11 +52,7 @@
     .footer-area {
         padding: 15px;
         
-        &.right-sidebar {
-            margin: {
-                left: -15px;
-            };
-        }
+        p { flex-direction: column; }
     }
 
 }

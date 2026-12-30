@@ -4,7 +4,8 @@
     class="footer-area text-center bg-white border-top-radius"
     [class.card-borderd]="themeService.isCardBorderedTheme()"
 >
-    <p>
-        © {{ currentYear }} <span>{{ product.config().displayName }}</span>
+    <p dir="rtl">
+        <span><bdi>{{ product.config().displayName }}</bdi>@if (product.config().key !== 'eramesh') {، محصولی از اِرامش}</span>
+        <span>© {{ currentYear }} تمامی حقوق محفوظ است.</span>
     </p>
 </footer>
