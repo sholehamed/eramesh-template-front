@@ -4,6 +4,32 @@ import { AvatarUploadComponent } from './avatar-upload.component';
 import { FileService } from './upload.service';
 
 describe('AvatarUploadComponent upload lifecycle', () => {
+  it('opens the picker once and removes editing controls in read-only mode', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AvatarUploadComponent],
+      providers: [{ provide: FileService, useValue: {} }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AvatarUploadComponent);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const picker = root.querySelector<HTMLButtonElement>('button.avatar-picker')!;
+    const input = root.querySelector<HTMLInputElement>('input[type=file]')!;
+    let clicks = 0;
+    input.click = () => { clicks++; };
+    expect(picker.type).toBe('button');
+    picker.click();
+    expect(clicks).toBe(1);
+    fixture.componentRef.setInput('externalBusy', true);
+    fixture.detectChanges();
+    expect(picker.disabled).toBe(true);
+    picker.click();
+    expect(clicks).toBe(1);
+    fixture.componentRef.setInput('editable', false);
+    fixture.detectChanges();
+    expect(root.querySelector('.avatar-picker')).toBeNull();
+    expect(root.querySelector('input[type=file]')).toBeNull();
+  });
+
   it('clears busy on failure, prevents duplicate uploads and ignores destroyed requests', async () => {
     const requests: Subject<string>[] = [];
     const previews: string[] = [];
