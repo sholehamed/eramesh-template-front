@@ -493,7 +493,7 @@ body[data-palette] form {
   }
 }
 
-body[data-palette] :is(app-custom-input, app-custom-select, app-custom-text-erea) {
+body[data-palette] :is(app-custom-input, app-custom-select, app-custom-text-erea, app-grouped-chips-autocomplete) {
   .main-label {
     color: var(--headingColor);
     margin-block-end: 8px;
@@ -504,7 +504,7 @@ body[data-palette] :is(app-custom-input, app-custom-select, app-custom-text-erea
   .mat-mdc-form-field {
     width: 100%;
     --field-accent: var(--primaryColor);
-    &.mat-form-field-invalid { --field-accent: var(--errorColor); }
+    &.mat-form-field-invalid, &.field-invalid { --field-accent: var(--errorColor); }
     &.mat-focused .mat-mdc-text-field-wrapper {
       outline: 2px solid var(--field-accent);
       outline-offset: 2px;
@@ -519,4 +519,47 @@ body[data-palette] :is(app-custom-input, app-custom-select, app-custom-text-erea
   }
   .field-error { color: var(--errorColor); }
   .field-pending { color: var(--mutedColor); }
+}
+
+body[data-palette] {
+  app-grouped-chips-autocomplete {
+    .mat-mdc-chip-row {
+      max-width: 100%;
+      height: auto;
+      min-height: 36px;
+      background-color: var(--surfaceColor);
+      --mat-chip-elevated-container-color: var(--surfaceColor);
+      --mat-chip-label-text-color: var(--headingColor);
+      --mat-chip-with-trailing-icon-trailing-icon-color: var(--headingColor);
+    }
+    .mat-mdc-chip-action-label {
+      white-space: normal;
+      padding-block: 5px;
+      color: var(--headingColor);
+    }
+    input.mat-mdc-chip-input {
+      color: var(--headingColor);
+      &::placeholder { color: var(--mutedColor); opacity: 1; }
+    }
+  }
+
+  .mat-mdc-autocomplete-panel.grouped-options {
+    background: var(--cardBgColor);
+    .mat-optgroup-label { color: var(--mutedColor); }
+    .mat-mdc-option {
+      color: var(--headingColor);
+      &:hover, &.mat-mdc-option-active { background: var(--option-focus-bg); }
+    }
+  }
+
+  .mat-mdc-select-panel .mat-select-search-inner {
+    background: var(--cardBgColor);
+    color: var(--headingColor);
+    border-bottom: 1px solid var(--borderColor);
+    input {
+      color: inherit;
+      &::placeholder { color: var(--mutedColor); opacity: 1; }
+      &:focus-visible { outline: 2px solid var(--primaryColor); outline-offset: -2px; }
+    }
+  }
 }
