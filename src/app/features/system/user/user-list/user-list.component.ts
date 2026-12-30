@@ -1,3 +1,4 @@
+import { GridRequest } from '../../../../shared/components/grid/grid-request';
 import { CommonModule } from '@angular/common';
 import { Component, inject, Input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
@@ -65,7 +66,8 @@ export class UserListComponent {
   private readonly dialogRef = inject<MatDialogRef<UserListComponent> | null>(MatDialogRef, {
     optional: true,
   });
-  list = signal<PagedList | null>(null);
+  readonly list = signal<PagedList | null>(null);
+  readonly gridRequest = new GridRequest(this.list);
 
   columns: GridColumn[] = [
     {
@@ -110,19 +112,7 @@ export class UserListComponent {
     },
   ];
   loadUsers(query: GridQuery): void {
-    this.service.pagedList(query).subscribe({
-      next: (res) => {
-        this.list.set({
-          pageNumber: res.pageNumber,
-          totalPages: res.totalPages,
-          totalCount: res.totalCount,
-          data: res.data ?? [],
-        });
-      },
-      error: (err) => {
-        console.error(err);
-      },
-    });
+    this.gridRequest.load(this.service.pagedList(query));
   }
   closeDialog() {
     this.dialogRef!.close(this._selectedIds);
