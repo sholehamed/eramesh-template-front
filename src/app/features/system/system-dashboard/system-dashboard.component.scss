@@ -2,9 +2,9 @@
 .overview { margin-block-end:24px; grid-template-columns:minmax(0,1fr); }
 .metrics { grid-template-columns:repeat(4,minmax(0,1fr)); }
 .comparisons { grid-template-columns:repeat(2,minmax(0,1fr)); }
-.metrics > :nth-child(1) { --metric-color:#5786dd; }
-.metrics > :nth-child(2) { --metric-color:#159782; }
-.metrics > :nth-child(4) { --metric-color:#c28223; }
+.metric-info { --metric-color: var(--ui-info); }
+.metric-positive { --metric-color: var(--ui-positive); }
+.metric-pending { --metric-color: var(--ui-pending); }
 mat-card.panel { padding:20px; border-radius:14px; border:1px solid var(--borderColor); background:var(--cardBgColor); min-width:0; }
 .panel h2 { font-size:16px; margin:0 0 16px; }
 .panel p { color:var(--bodyColor); margin:0; }
@@ -13,9 +13,10 @@ mat-card.panel { padding:20px; border-radius:14px; border:1px solid var(--border
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: clamp(14px, 2vw, 32px);
-  --first: #159782;
-  --second: #d89b40;
+  --first: var(--ui-positive);
+  --second: var(--ui-inactive);
 }
+.breakdown.has-pending { --second: var(--ui-pending); }
 .ring {
   display: grid;
   place-items: center;
