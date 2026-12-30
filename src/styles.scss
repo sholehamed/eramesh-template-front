@@ -91,7 +91,20 @@
 ========================================================= */
 
 :root {
-  --transition: 0.5s;
+  // زمان حرکت و اندازه کنترل‌ها مستقل از اندازه متن هستند.
+  --motion-feedback: 140ms;
+  --motion-control: 0.18s;
+  --motion-layout: 0.5s;
+  --motion-easing: ease;
+  --motion-lift: -1px;
+  --transition: var(--motion-layout);
+
+  --control-dense: 30px;
+  --control-compact: 32px;
+  --control-pager: 34px;
+  --control-default: 38px;
+  --control-touch: 44px;
+  --control-bar: 48px;
 
   // فاصله‌ها بر حسب گام دو پیکسلی هستند. اندازه فونت و آیکون مستقل است.
   --space-2: 4px;
@@ -763,8 +776,8 @@ img {
   --mat-button-text-hover-state-layer-opacity: 0;
   --mat-button-text-focus-state-layer-opacity: 0;
   border-radius: 8px;
-  min-width: 32px;
-  min-height: 32px;
+  min-width: var(--control-compact);
+  min-height: var(--control-compact);
 
   .mat-mdc-button-persistent-ripple::before {
     opacity: 0;
@@ -773,7 +786,7 @@ img {
 
 .settings-sidebar .settings-body button.switch-btn > :is(.first, .second) {
   border-radius: 7px;
-  transition: background-color 140ms ease, box-shadow 140ms ease;
+  transition: background-color var(--motion-feedback) var(--motion-easing), box-shadow var(--motion-feedback) var(--motion-easing);
 }
 
 @media (hover: hover) {
@@ -794,4 +807,13 @@ img {
   :is(button, a):focus-visible {
   outline: var(--focus-ring) !important;
   outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-feedback: 0s;
+    --motion-control: 0s;
+    --motion-layout: 0s;
+    --motion-lift: 0px;
+  }
 }
