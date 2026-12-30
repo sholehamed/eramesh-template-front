@@ -337,3 +337,16 @@
     }
 
 }
+@media (max-width: 767px) {
+  .main-content.main-content {
+    padding-top: 0;
+    overflow: clip;
+  }
+  .main-content > app-header {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin-bottom: 16px;
+  }
+}
