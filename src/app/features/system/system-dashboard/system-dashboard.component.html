@@ -2,7 +2,26 @@
 @if (access === 'forbidden') {
   <p role="alert">دسترسی به صفحه یا عملیات درخواستی تأیید نشد. از منوی سامانه یک صفحه مجاز را انتخاب کنید.</p>
 } @else {
-  @if (loading()) { <p role="status">در حال دریافت اطلاعات داشبورد...</p> }
+  @if (loading() && !dashboard() && !error()) {
+    <p role="status">در حال دریافت اطلاعات داشبورد...</p>
+    <div class="overview" dir="rtl" aria-hidden="true">
+      <div class="metrics">
+        @for (slot of [1, 2, 3, 4]; track slot) {
+          <mat-card class="panel"><app-skeleton kind="metric" /></mat-card>
+        }
+      </div>
+      <div class="comparisons">
+        @for (slot of [1, 2]; track slot) {
+          <mat-card class="panel"><app-skeleton kind="chart" /></mat-card>
+        }
+      </div>
+      <mat-card class="panel"><app-skeleton kind="rows" /></mat-card>
+      <div class="comparisons">
+        <mat-card class="panel"><app-skeleton kind="chart" /></mat-card>
+        <mat-card class="panel"><app-skeleton kind="rows" /></mat-card>
+      </div>
+    </div>
+  }
   @if (error()) { <p role="alert">{{ error() }}</p> <button mat-button type="button" (click)="loadDashboard()">تلاش مجدد</button> }
   @if (dashboard(); as data) {
     <section class="overview" dir="rtl" aria-label="آمار سیستم">
