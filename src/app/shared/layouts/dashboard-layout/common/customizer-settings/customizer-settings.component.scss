@@ -797,9 +797,9 @@
     &:hover { background: var(--panel-hover); }
     &[aria-pressed="true"] {
         border-color: var(--primaryColor);
-        background: color-mix(in srgb, var(--primaryColor) 12%, transparent);
+        background: var(--interaction-selected);
     }
-    &:focus-visible { outline: 2px solid var(--primaryColor); outline-offset: 2px; }
+    &:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 }
 .palette-label {
     display: grid;
