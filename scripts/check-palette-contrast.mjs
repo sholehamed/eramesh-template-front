@@ -2,6 +2,12 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const source = readFileSync('src/_brand-palettes.scss', 'utf8');
+// Check the shared dropdown rules as well as the palette values they consume.
+const ui = readFileSync('src/_ui-kit.scss', 'utf8');
+const options = ui.slice(ui.indexOf('.mat-mdc-select-panel {'), ui.indexOf('&::-webkit-scrollbar', ui.indexOf('.mat-mdc-select-panel {')));
+assert.match(options, /\.mdc-list-item--selected[\s\S]*?\.mdc-list-item__primary-text\s*\{\s*color:\s*var\(--on-primary/);
+assert.match(options, /--mat-minimal-pseudo-checkbox-selected-checkmark-color:\s*var\(--on-primary/);
+assert.match(options, /\.mat-mdc-option-active[\s\S]*?background-color:\s*var\(--option-focus-bg/);
 const palettes = [...source.matchAll(/@include velvet\(([\s\S]*?)\);/g)];
 assert.equal(palettes.length, 8);
 const toolbarOpacity = Number(source.match(/--toolbar-active-opacity:\s*(\d+)%/)[1]) / 100;
