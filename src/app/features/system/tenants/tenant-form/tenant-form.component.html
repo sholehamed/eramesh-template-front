@@ -28,10 +28,8 @@
                             <app-custom-toggle class="col-sm-4"  label="فعال است"   controlName="isActive">   </app-custom-toggle>
                     </div>
                      <div class="form-actions">
-                <button type="submit" [disabled]="saving() || !editAllowed() || form.disabled" mat-flat-button color="primary">
-                    <i class="material-symbols-outlined" aria-hidden="true">save</i>
-                    {{ saving() ? 'در حال ذخیره…' : 'ذخیره' }}
-                </button>
+                <app-loading-button type="submit" [loading]="saving()" label="ذخیره" icon="save"
+                    loadingLabel="در حال ذخیره…" [disabled]="!editAllowed() || form.disabled" />
                 <button [disabled]="saving()" (click)="back()" type="button" mat-stroked-button>
                     لغو
                 </button>
