@@ -18,32 +18,32 @@
     --mdc-protected-button-container-elevation-shadow: 0px 2px 1px -1px rgba(255, 255, 255, 0.2), 0px 1px 1px 0px rgba(255, 255, 255, 0.14), 0px 1px 3px 0px rgba(255, 255, 255, 0.12);
     --mat-datepicker-calendar-date-in-comparison-range-state-background-color: #15203c;
     --mat-datepicker-calendar-date-in-overlap-range-state-background-color: #15203c;
-    --mdc-filled-text-field-disabled-label-text-color: rgba(255, 255, 255, 0.07);
-    --mdc-protected-button-disabled-label-text-color: rgba(255, 255, 255, 0.08);
+    --mdc-filled-text-field-disabled-label-text-color: var(--mutedColor);
+    --mdc-protected-button-disabled-label-text-color: var(--mutedColor);
     --mat-full-pseudo-checkbox-unselected-icon-color: rgba(255, 255, 255, .40);
-    --mdc-outlined-button-disabled-label-text-color: rgba(255, 255, 255, 0.08);
-    --mat-fab-small-disabled-state-foreground-color: rgba(255, 255, 255, 0.08);
+    --mdc-outlined-button-disabled-label-text-color: var(--mutedColor);
+    --mat-fab-small-disabled-state-foreground-color: var(--mutedColor);
     --mat-fab-small-disabled-state-container-color: rgba(255, 255, 255, 0.08);
-    --mdc-filled-button-disabled-label-text-color: rgba(255, 255, 255, 0.08);
-    --mdc-checkbox-disabled-unselected-icon-color: rgba(255, 255, 255, 0.08);
+    --mdc-filled-button-disabled-label-text-color: var(--mutedColor);
+    --mdc-checkbox-disabled-unselected-icon-color: var(--mutedColor);
     --mdc-outlined-button-disabled-outline-color: rgba(255, 255, 255, 0.08);
     --mat-datepicker-calendar-date-in-range-state-background-color: #15203c;
     --mdc-filled-button-disabled-container-color: rgba(255, 255, 255, 0.08);
     --mat-standard-button-toggle-selected-state-text-color: var(--whiteColor);
-    --mdc-text-button-disabled-label-text-color: rgba(255, 255, 255, 0.08);
-    --mdc-checkbox-disabled-selected-icon-color: rgba(255, 255, 255, 0.08);
+    --mdc-text-button-disabled-label-text-color: var(--mutedColor);
+    --mdc-checkbox-disabled-selected-icon-color: var(--mutedColor);
     --mat-stepper-header-selected-state-label-text-color: var(--whiteColor);
     --mat-standard-button-toggle-selected-state-background-color: #15203c;
-    --mat-fab-disabled-state-foreground-color: rgba(255, 255, 255, 0.08);
+    --mat-fab-disabled-state-foreground-color: var(--mutedColor);
     --mat-fab-disabled-state-container-color: rgba(255, 255, 255, 0.08);
     --mat-tab-header-inactive-focus-label-text-color: var(--whiteColor);
     --mat-tab-header-inactive-hover-label-text-color: var(--whiteColor);
-    --mdc-icon-button-disabled-icon-color: rgba(255, 255, 255, 0.08);
+    --mdc-icon-button-disabled-icon-color: var(--mutedColor);
     --mat-datepicker-calendar-body-label-text-color: var(--whiteColor);
     --mat-tab-header-active-focus-label-text-color: var(--whiteColor);
-    --mdc-chip-disabled-label-text-color: rgba(255, 255, 255, 0.08);
+    --mdc-chip-disabled-label-text-color: var(--mutedColor);
     --mat-datepicker-calendar-container-text-color: var(--whiteColor);
-    --mat-paginator-disabled-icon-color: rgba(255, 255, 255, 0.06);
+    --mat-paginator-disabled-icon-color: var(--mutedColor);
     --mdc-checkbox-unselected-icon-color: rgba(255, 255, 255, .40);
     --mat-option-selected-state-label-text-color: var(--whiteColor);
     --mat-datepicker-calendar-container-background-color: #0A0E19;
@@ -724,7 +724,7 @@
     .mat-accent {
         &.mat-mdc-checkbox {
             --mat-checkbox-label-text-color: var(--whiteColor);
-            --mat-checkbox-disabled-label-color: rgba(255, 255, 255, 0.08);
+            --mat-checkbox-disabled-label-color: var(--mutedColor);
         }
     }
 
