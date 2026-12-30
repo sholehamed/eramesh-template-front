@@ -1,3 +1,4 @@
+import { LoadingButtonComponent } from '../../../../shared/components/loading-button.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
@@ -27,7 +28,7 @@ import { CustomizerSettingsService } from '../../../../shared/services/customize
 
 @Component({
   selector: 'app-tenant-form.component',
-    imports: [SkeletonComponent, NoAutofillDirective, ReactiveFormsModule, MatCardModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatCheckboxModule, AvatarUploadComponent, CustomInputComponent, CustomToggleComponent, PageHeaderComponent],
+    imports: [LoadingButtonComponent, SkeletonComponent, NoAutofillDirective, ReactiveFormsModule, MatCardModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatCheckboxModule, AvatarUploadComponent, CustomInputComponent, CustomToggleComponent, PageHeaderComponent],
   templateUrl: './tenant-form.component.html',
   styleUrl: './tenant-form.component.scss',
 })
