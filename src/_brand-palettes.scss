@@ -123,6 +123,10 @@ body[data-palette] {
   // شدت هاور بین صفر و یک تعریف می‌شود.
   --interaction-hover: 0.1;
   --panel-hover: color-mix(in srgb, currentColor calc(var(--interaction-hover) * 100%), transparent);
+  // رنگ انتخاب، علامت روی آن و حاشیه در حالت انتخاب‌نشده
+  --choice-fill: var(--primaryColor);
+  --choice-mark: var(--on-primary);
+  --choice-outline: var(--mutedColor);
   --toolbar-active-opacity: 14%;
   --grid-hover-opacity: 6%;
   --navigation-selected-opacity: 12%;
@@ -273,5 +277,38 @@ body[data-palette] {
 
   .bg-primary, .bg-primary.text-white, .settings-header.bg-primary .text-white {
     color: var(--on-primary) !important;
+  }
+}
+
+body[data-palette] {
+  .mat-mdc-checkbox:not(.mat-warn), .mat-mdc-radio-button:not(.mat-warn) {
+    @each $state in '', 'hover-', 'focus-', 'pressed-' {
+      @each $prefix in mat-checkbox, mdc-checkbox, mat-radio, mdc-radio {
+        --#{$prefix}-selected-#{$state}icon-color: var(--choice-fill);
+        --#{$prefix}-unselected-#{$state}icon-color: var(--choice-outline);
+      }
+    }
+    --mat-checkbox-selected-checkmark-color: var(--choice-mark);
+    --mdc-checkbox-selected-checkmark-color: var(--choice-mark);
+  }
+
+  .mat-mdc-slide-toggle:not(.mat-warn) {
+    @each $prefix in mat-slide-toggle, mat-switch, mdc-switch {
+      --#{$prefix}-selected-icon-color: var(--choice-fill);
+      --#{$prefix}-unselected-icon-color: var(--surfaceColor);
+      --#{$prefix}-track-outline-color: var(--choice-outline);
+      @each $state in '', 'hover-', 'focus-', 'pressed-' {
+        --#{$prefix}-selected-#{$state}track-color: var(--choice-fill);
+        --#{$prefix}-selected-#{$state}handle-color: var(--choice-mark);
+        --#{$prefix}-unselected-#{$state}track-color: var(--surfaceColor);
+        --#{$prefix}-unselected-#{$state}handle-color: var(--choice-outline);
+      }
+    }
+  }
+
+  :is(.mat-mdc-checkbox, .mat-mdc-radio-button, .mat-mdc-slide-toggle):has(:focus-visible) {
+    outline: 2px solid var(--choice-fill);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 }
