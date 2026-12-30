@@ -36,14 +36,14 @@ import { MatCardModule } from "@angular/material/card";
 </mat-card>}`,
   styles: `
 :host { min-width: 0; }
-mat-card.metric { display:grid; height:100%; align-content:center; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:var(--space-2) var(--space-6); padding:var(--space-9); border:1px solid var(--borderColor); border-radius:var(--radius-panel); background:var(--cardBgColor); color:var(--bodyColor); font-size:14px; }
-.metric strong { grid-column:2; color:var(--headingColor); font-size:26px; line-height:1.35; overflow-wrap:anywhere; }
+mat-card.metric { display:grid; height:100%; align-content:center; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:var(--space-2) var(--space-6); padding:var(--space-9); border:1px solid var(--borderColor); border-radius:var(--radius-panel); background:var(--cardBgColor); color:var(--bodyColor); font-size:var(--type-body); }
+.metric strong { grid-column:2; color:var(--headingColor); font-size:var(--type-metric); line-height:1.35; overflow-wrap:anywhere; }
 .metric-icon { grid-row:1 / 3; padding:var(--space-5); border-radius:var(--radius-tile); color:var(--metric-color,var(--primaryColor)); background:color-mix(in srgb,currentColor 12%,transparent); }
-@media(max-width:600px){mat-card.metric{padding:var(--space-6);grid-template-columns:1fr;align-content:space-between;font-size:13px}.metric strong{grid-column:1;font-size:22px}.metric-icon{grid-row:auto;justify-self:start;padding:var(--space-3);font-size:20px}}
+@media(max-width:600px){mat-card.metric{padding:var(--space-6);grid-template-columns:1fr;align-content:space-between;font-size:var(--type-control)}.metric strong{grid-column:1;font-size:var(--type-metric-mobile)}.metric-icon{grid-row:auto;justify-self:start;padding:var(--space-3);font-size:20px}}
 .total-courses-card {
     .mat-mdc-card-content {
         h5 {
-            font-size: 20px;
+            font-size: var(--type-value);
             margin-top: 5px;
         }
         .icon {
@@ -59,7 +59,7 @@ mat-card.metric { display:grid; height:100%; align-content:center; grid-template
         }
         .info {
             span {
-                font-size: 13px;
+                font-size: var(--type-control);
 
                 i {
                     font-size: 20px;
@@ -75,7 +75,7 @@ mat-card.metric { display:grid; height:100%; align-content:center; grid-template
     .total-courses-card {
         .mat-mdc-card-content {
             h5 {
-                font-size: 18px;
+                font-size: var(--type-value-mobile);
                 margin-top: 7px;
             }
             .icon {
@@ -103,7 +103,7 @@ mat-card.metric { display:grid; height:100%; align-content:center; grid-template
     .total-courses-card {
         .mat-mdc-card-content {
             h5 {
-                font-size: 19px;
+                font-size: var(--type-value-tablet);
                 margin-top: 7px;
             }
             .icon {

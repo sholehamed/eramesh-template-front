@@ -131,6 +131,26 @@
 
   --fontSize: 14px;
 
+  // اندازه متن گرید، کارت‌ها و عنوان بخش‌ها. اندازه آیکون‌ها مستقل است.
+  --type-caption: 12px;
+  --type-compact: 12.5px;
+  --type-control: 13px;
+  --type-cell: 13.5px;
+  --type-body: var(--fontSize);
+  --type-section: 16px;
+  --type-value-mobile: 18px;
+  --type-value-tablet: 19px;
+  --type-value: 20px;
+  --type-metric-mobile: 22px;
+  --type-metric: 26px;
+  --type-unit: 0.7em;
+
+  // وزن متن
+  --type-regular: 400;
+  --type-medium: 500;
+  --type-semibold: 600;
+  --type-bold: 700;
+
   --headingColor: #27232a;
   --bodyColor: #737078;
   --mutedColor: #969198;

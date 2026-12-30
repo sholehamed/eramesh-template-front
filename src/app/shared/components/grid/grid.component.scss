@@ -33,8 +33,8 @@
     min-width: auto !important;
     padding: 0 15px !important;
     border-radius: var(--radius-control) !important;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: var(--type-control);
+    font-weight: var(--type-semibold);
     line-height: 1;
     letter-spacing: 0;
     box-shadow: var(--shadow-action);
@@ -77,8 +77,8 @@
     height: 38px;
     padding: 0 var(--space-7) 0 40px;
     border-radius: var(--radius-control);
-    font-size: 13px;
-    font-weight: 400;
+    font-size: var(--type-control);
+    font-weight: var(--type-regular);
     background: var(--surfaceColor);
     color: var(--headingColor);
     border: 1px solid var(--borderColor);
@@ -121,8 +121,8 @@
         color: var(--headingColor);
         opacity: 1;
         border-bottom: 1px solid var(--borderColor);
-        font-size: 12px;
-        font-weight: 600;
+        font-size: var(--type-caption);
+        font-weight: var(--type-semibold);
         line-height: 1.4;
         text-transform: none;
         letter-spacing: 0;
@@ -137,8 +137,8 @@
         padding: 0 var(--space-9);
         color: var(--bodyColor);
         border-bottom: 1px solid var(--borderColor);
-        font-size: 13.5px;
-        font-weight: 400;
+        font-size: var(--type-cell);
+        font-weight: var(--type-regular);
         line-height: 1.5;
         vertical-align: middle;
         background: transparent;
@@ -187,8 +187,8 @@
         overflow: hidden;
         color: inherit;
         opacity: 1;
-        font-size: 12.5px;
-        font-weight: 600;
+        font-size: var(--type-compact);
+        font-weight: var(--type-semibold);
         line-height: 1.4;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -260,23 +260,23 @@
 
     span {
         color: inherit;
-        font-size: 13.5px;
-        font-weight: 600;
+        font-size: var(--type-cell);
+        font-weight: var(--type-semibold);
     }
 }
 
 .currency-value {
     color: var(--successColor);
-    font-size: 13.5px;
-    font-weight: 700;
+    font-size: var(--type-cell);
+    font-weight: var(--type-bold);
 }
 
 .refined-empty-row {
     td {
         height: 94px;
         text-align: center;
-        font-size: 13.5px;
-        font-weight: 500;
+        font-size: var(--type-cell);
+        font-weight: var(--type-medium);
         color: var(--mutedColor);
         opacity: 1;
         background: transparent;
@@ -295,7 +295,7 @@
         .mat-paginator-container {
             min-height: 54px;
             padding: 0 var(--space-9);
-            font-size: 12.5px;
+            font-size: var(--type-compact);
             background: transparent;
             color: inherit;
         }
@@ -312,7 +312,7 @@
 
         .mat-mdc-select-value,
         .mat-select-value {
-            font-size: 12.5px;
+            font-size: var(--type-compact);
             color: inherit;
         }
     }
@@ -393,7 +393,7 @@
     }
 }
 .money-value .unit {
-  font-size: 0.7em;
+  font-size: var(--type-unit);
   vertical-align: super;
   margin-right: 4px;
 }
@@ -464,7 +464,7 @@
     .refined-input-search {
         width: 100%;
         height: 38px;
-        font-size: 12.5px;
+        font-size: var(--type-compact);
     }
 
     .refined-header-actions {
@@ -490,7 +490,7 @@
                 min-width: auto !important;
                 padding: 0 var(--space-6) !important;
                 border-radius: var(--radius-control) !important;
-                font-size: 12.5px;
+                font-size: var(--type-compact);
                 white-space: nowrap;
                  height: 32px;
             margin-top: 10px;
