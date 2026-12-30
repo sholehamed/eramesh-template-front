@@ -3,6 +3,9 @@
 @if (error()) { <p role="alert">{{ error() }}</p> }
 
 <app-grid #grid
+  [loading]="gridRequest.loading()"
+  [loadError]="gridRequest.error()"
+  [allowRetry]="gridRequest.allowRetry()"
   [columns]="columns"
   [data]="list()"
   [enableActions]="true"
