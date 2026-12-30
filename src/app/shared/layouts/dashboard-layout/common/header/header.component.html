@@ -10,7 +10,7 @@
     [class.dark-header]="themeService.isHeaderDarkTheme()"
 >
     @if (scope === 'tenant') {
-        <div class="inner-area d-flex align-items-center justify-content-between flex-wrap">
+        <div class="inner-area tenant-tools d-flex align-items-center justify-content-between flex-wrap">
             <div class="header-left-side d-flex align-items-center">
                 <button mat-icon-button type="button" class="burger-menu" aria-label="باز و بسته کردن منو" (click)="toggle()">
                     <i class="material-symbols-outlined">menu</i>
@@ -22,7 +22,7 @@
                 @if (workspace.session(); as account) {
                     <button mat-button type="button" routerLink="/dashboard/profile" aria-label="پروفایل من">
                         <i class="material-symbols-outlined">person</i>
-                        {{ account.user.displayName || account.user.username || 'پروفایل من' }}
+                        <span class="account-name">{{ account.user.displayName || account.user.username || 'پروفایل من' }}</span>
                     </button>
                 }
                 <button mat-button type="button" (click)="toggleTheme()" aria-label="تغییر پوسته">
@@ -33,7 +33,7 @@
             </div>
         </div>
     } @else {
-    <div class="inner-area d-md-flex align-items-center justify-content-between">
+    <div class="inner-area system-tools d-md-flex align-items-center justify-content-between">
         <div class="header-left-side d-flex align-items-center">
             <button type="button" aria-label="باز و بسته کردن منو"
                 class="burger-menu transition position-relative lh-1"
@@ -193,7 +193,7 @@
             </li>
             <li>
                 @if (logoutError()) { <span role="alert">{{ logoutError() }}</span> }
-                <button mat-button [matMenuTriggerFor]="profileMenu" class="profile-menu-btn">
+                <button mat-button [matMenuTriggerFor]="profileMenu" class="profile-menu-btn" aria-label="منوی حساب کاربری">
 <app-avatar-upload   [value]="auth.getUserPicture()" [refresh]="false"  [editable]="false" class="rounded-circle" style="margin-left: 5px;"  [size]="42"> </app-avatar-upload>  
                   <span class="fw-semibold text-black">
                         {{auth.getFullName()}}
