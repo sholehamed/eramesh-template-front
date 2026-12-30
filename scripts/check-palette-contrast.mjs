@@ -1,6 +1,23 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
+// Keep raw color values in the shared palette, including preview and shadow colors.
+const themedFiles = [
+  'src/app/shared/layouts/dashboard-layout/common/header/header.component.scss',
+  'src/app/shared/layouts/dashboard-layout/common/sidebar/sidebar.component.scss',
+  'src/app/shared/layouts/dashboard-layout/common/customizer-settings/customizer-settings.component.scss',
+  'src/app/shared/layouts/dashboard-layout/common/footer/footer.component.scss',
+  'src/app/shared/layouts/dashboard-layout/common/header/navbar/navbar.component.scss',
+  'src/app/shared/components/grid/grid.component.scss',
+  'src/app/features/system/system-dashboard/system-dashboard.component.scss',
+  'src/app/shared/components/count-widget/count-widget.component.ts',
+];
+for (const path of themedFiles) {
+  const styles = readFileSync(path, 'utf8');
+  assert.doesNotMatch(styles, /#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})\b|\b(?:rgba?|hsla?)\s*\(/i,
+    path + ' contains a literal color. Use a shared token.');
+}
+
 const source = readFileSync('src/_brand-palettes.scss', 'utf8');
 // Check the shared dropdown rules as well as the palette values they consume.
 const ui = readFileSync('src/_ui-kit.scss', 'utf8');

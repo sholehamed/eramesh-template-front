@@ -189,19 +189,19 @@
                                 height: 20px;
                                 font-size: 11px;
                                 line-height: 20px;
-                                color: var(--orangeColor);
-                                background-color: #FFF5ED;
+                                color: var(--warningColor);
+                                background-color: var(--badge-warning);
                                 margin: {
                                     left: auto;
                                     right: 0;
                                 };
                                 &.style-two {
                                     color: var(--successColor);
-                                    background: #D8FFC8;
+                                    background: var(--badge-success);
                                 }
                                 &.style-three {
-                                    color: var(--purpleColor);
-                                    background: #eae0f3;
+                                    color: var(--primaryColor);
+                                    background: var(--badge-accent);
                                 }
                             }
                             &:hover {
@@ -368,8 +368,8 @@
                                             margin-left: 5px;
                                             border-radius: 3px;
                                             line-height: initial;
-                                            color: var(--orangeColor);
-                                            background-color: #FFE8D4;
+                                            color: var(--warningColor);
+                                            background-color: var(--badge-warning);
                                             font: {
                                                 size: 10px;
                                                 weight: normal;
@@ -381,23 +381,23 @@
                                                 height: 6px;
                                                 content: '';
                                                 position: absolute;
-                                                background: #FFE8D4;
+                                                background: var(--badge-warning);
                                                 transform: translateY(-50%) rotate(45deg);
                                             }
                                             &.style-two {
                                                 color: var(--successColor);
-                                                background-color: #D8FFC8;
+                                                background-color: var(--badge-success);
 
                                                 &::before {
-                                                    background: #D8FFC8;
+                                                    background: var(--badge-success);
                                                 }
                                             }
                                             &.style-three {
-                                                color: var(--purpleColor);
-                                                background-color: #eae0f3;
+                                                color: var(--primaryColor);
+                                                background-color: var(--badge-accent);
 
                                                 &::before {
-                                                    background: #eae0f3;
+                                                    background: var(--badge-accent);
                                                 }
                                             }
                                         }
@@ -493,13 +493,13 @@
                                     }
                                 }
                                 .trezo-badge {
-                                    background: rgba(255, 255, 255, 0.08);
+                                    background: var(--badge-neutral);
                                     
                                     &.style-two {
-                                        background: rgba(255, 255, 255, 0.08);
+                                        background: var(--badge-neutral);
                                     }
                                     &.style-three {
-                                        background: rgba(255, 255, 255, 0.08);
+                                        background: var(--badge-neutral);
                                     }
                                 }
                                 &.mat-expanded {
@@ -552,16 +552,16 @@
                                     .sidemenu-item {
                                         .sidemenu-link {
                                             .trezo-badge {
-                                                background: rgba(255, 255, 255, 0.08);
+                                                background: var(--badge-neutral);
                                                 
                                                 &::before {
-                                                    background: rgba(255, 255, 255, 0.08);
+                                                    background: var(--badge-neutral);
                                                 }
                                                 &.style-two {
-                                                    background: rgba(255, 255, 255, 0.08);
+                                                    background: var(--badge-neutral);
     
                                                     &::before {
-                                                        background: rgba(255, 255, 255, 0.08);
+                                                        background: var(--badge-neutral);
                                                     }
                                                 }
                                             }
@@ -641,13 +641,13 @@
                                     }
                                 }
                                 .trezo-badge {
-                                    background: rgba(255, 255, 255, 0.08);
+                                    background: var(--badge-neutral);
                                     
                                     &.style-two {
-                                        background: rgba(255, 255, 255, 0.08);
+                                        background: var(--badge-neutral);
                                     }
                                     &.style-three {
-                                        background: rgba(255, 255, 255, 0.08);
+                                        background: var(--badge-neutral);
                                     }
                                 }
                                 &.mat-expanded {
@@ -700,16 +700,16 @@
                                     .sidemenu-item {
                                         .sidemenu-link {
                                             .trezo-badge {
-                                                background: rgba(255, 255, 255, 0.08);
+                                                background: var(--badge-neutral);
                                                 
                                                 &::before {
-                                                    background: rgba(255, 255, 255, 0.08);
+                                                    background: var(--badge-neutral);
                                                 }
                                                 &.style-two {
-                                                    background: rgba(255, 255, 255, 0.08);
+                                                    background: var(--badge-neutral);
     
                                                     &::before {
-                                                        background: rgba(255, 255, 255, 0.08);
+                                                        background: var(--badge-neutral);
                                                     }
                                                 }
                                             }
@@ -759,7 +759,7 @@
             };
         }
         &.card-with-box-shadow {
-            box-shadow: rgba(149, 157, 165, 0.2) 0px 8px 24px !important;
+            box-shadow: var(--shadow-panel-color) 0px 8px 24px !important;
         }
         &.component-rtl-enabled {
             text-align: start;

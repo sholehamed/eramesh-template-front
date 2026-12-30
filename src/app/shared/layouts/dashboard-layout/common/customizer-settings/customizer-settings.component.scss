@@ -50,7 +50,7 @@
                     width: 140px;
                     height: 100px;
                     border-radius: 5px;
-                    border: 1px solid #F1F0F3;
+                    border: 1px solid var(--preview-light);
                     transition: var(--transition);
 
                     span {
@@ -60,7 +60,7 @@
                             width: 96px;
                             height: 11px;
                             position: absolute;
-                            background: #F1F0F3;
+                            background: var(--preview-light);
                             border-radius: 0 5px 0 5px;
                         }
                         &:nth-child(2) {
@@ -69,7 +69,7 @@
                             width: 96px;
                             height: 11px;
                             position: absolute;
-                            background: #F1F0F3;
+                            background: var(--preview-light);
                             border-radius: 5px 0 5px 0;
                         }
                         &:nth-child(3) {
@@ -78,7 +78,7 @@
                             bottom: 0;
                             width: 36px;
                             position: absolute;
-                            background: #F1F0F3;
+                            background: var(--preview-light);
                             border-radius: 5px 0 0 5px;
                         }
                         &:nth-child(4) {
@@ -88,7 +88,7 @@
                             height: 20px;
                             position: absolute;
                             border-radius: 50%;
-                            background: #D6D2DF;
+                            background: var(--preview-divider);
                         }
                         &:nth-child(5) {
                             left: 7px;
@@ -97,7 +97,7 @@
                             height: 5px;
                             position: absolute;
                             border-radius: 30px;
-                            background: #D6D2DF;
+                            background: var(--preview-divider);
                         }
                         &:nth-child(6) {
                             left: 7px;
@@ -106,7 +106,7 @@
                             height: 5px;
                             position: absolute;
                             border-radius: 30px;
-                            background: #D6D2DF;
+                            background: var(--preview-divider);
                         }
                         &:nth-child(7) {
                             left: 7px;
@@ -115,7 +115,7 @@
                             height: 5px;
                             position: absolute;
                             border-radius: 30px;
-                            background: #D6D2DF;
+                            background: var(--preview-divider);
                         }
                         &:nth-child(8) {
                             top: 35px;
@@ -123,8 +123,8 @@
                             width: 20px;
                             height: 11px;
                             position: absolute;
-                            background: #F1F0F3;
-                            border: 1px solid #F1F0F3;
+                            background: var(--preview-light);
+                            border: 1px solid var(--preview-light);
                         }
                         &:nth-child(9) {
                             top: 35px;
@@ -132,8 +132,8 @@
                             width: 20px;
                             height: 11px;
                             position: absolute;
-                            background: #F1F0F3;
-                            border: 1px solid #F1F0F3;
+                            background: var(--preview-light);
+                            border: 1px solid var(--preview-light);
                         }
                         &:nth-child(10) {
                             top: 35px;
@@ -141,8 +141,8 @@
                             width: 20px;
                             height: 11px;
                             position: absolute;
-                            background: #F1F0F3;
-                            border: 1px solid #F1F0F3;
+                            background: var(--preview-light);
+                            border: 1px solid var(--preview-light);
                         }
                         &:nth-child(11) {
                             top: 55px;
@@ -150,8 +150,8 @@
                             width: 20px;
                             height: 11px;
                             position: absolute;
-                            background: #F1F0F3;
-                            border: 1px solid #F1F0F3;
+                            background: var(--preview-light);
+                            border: 1px solid var(--preview-light);
                         }
                         &:nth-child(12) {
                             top: 55px;
@@ -159,8 +159,8 @@
                             width: 20px;
                             height: 11px;
                             position: absolute;
-                            background: #F1F0F3;
-                            border: 1px solid #F1F0F3;
+                            background: var(--preview-light);
+                            border: 1px solid var(--preview-light);
                         }
                         &:nth-child(13) {
                             top: 55px;
@@ -168,8 +168,8 @@
                             width: 20px;
                             height: 11px;
                             position: absolute;
-                            background: #F1F0F3;
-                            border: 1px solid #F1F0F3;
+                            background: var(--preview-light);
+                            border: 1px solid var(--preview-light);
                         }
                     }
                     &:hover {
@@ -200,7 +200,7 @@
                         width: 18px;
                         height: 18px;
                         border-radius: 50%;
-                        border: 2px solid #F1F0F3;
+                        border: 2px solid var(--preview-light);
                         transition: var(--transition);
 
                         &::before {
@@ -267,29 +267,29 @@
                 &.light-dark-btn {
                     .second {
                         .box {
-                            background-color: #000000;
+                            background-color: var(--preview-dark);
         
                             span {
                                 &:nth-child(1) {
-                                    background: rgba(255, 255, 255, 0.20);
+                                    background: var(--preview-highlight);
                                 }
                                 &:nth-child(2) {
-                                    background: rgba(255, 255, 255, 0.20);
+                                    background: var(--preview-highlight);
                                 }
                                 &:nth-child(3) {
-                                    background: rgba(255, 255, 255, 0.20);
+                                    background: var(--preview-highlight);
                                 }
                                 &:nth-child(4) {
-                                    background: rgba(214, 210, 223, 0.50);
+                                    background: var(--preview-muted);
                                 }
                                 &:nth-child(5) {
-                                    background: rgba(214, 210, 223, 0.50);
+                                    background: var(--preview-muted);
                                 }
                                 &:nth-child(6) {
-                                    background: rgba(214, 210, 223, 0.50);
+                                    background: var(--preview-muted);
                                 }
                                 &:nth-child(7) {
-                                    background: rgba(214, 210, 223, 0.50);
+                                    background: var(--preview-muted);
                                 }
                             }
                         }
@@ -308,7 +308,7 @@
                     }
                     .first {
                         .box {
-                            background-color: #F6F7F9;
+                            background-color: var(--preview-paper);
 
                             span {
                                 &:nth-child(1), &:nth-child(2), &:nth-child(3), &:nth-child(8) {
@@ -324,10 +324,10 @@
                         .box {
                             span {
                                 &:nth-child(1), &:nth-child(2), &:nth-child(3), &:nth-child(8) {
-                                    background: #F6F7F9;
+                                    background: var(--preview-paper);
                                 }
                                 &:nth-child(8) {
-                                    border-color: #F6F7F9;
+                                    border-color: var(--preview-paper);
                                 }
                             }
                         }
@@ -338,7 +338,7 @@
                         .box {
                             span {
                                 &:nth-child(8), &:nth-child(9), &:nth-child(10), &:nth-child(11), &:nth-child(12), &:nth-child(13) {
-                                    border-color: #D6D2DF;
+                                    border-color: var(--preview-divider);
                                 }
                             }
                         }
@@ -395,7 +395,7 @@
                             span {
                                 &:nth-child(8), &:nth-child(9), &:nth-child(10), &:nth-child(11), &:nth-child(12), &:nth-child(13) {
                                     background: var(--whiteColor);
-                                    box-shadow: rgba(0, 0, 0, 0.24) 0px 3px 8px;
+                                    box-shadow: var(--shadow-preview-light) 0px 3px 8px;
                                 }
                             }
                         }
@@ -405,19 +405,19 @@
                     .second {
                         span {
                             &:nth-child(3) {
-                                background: #000000;
+                                background: var(--preview-dark);
                             }
                             &:nth-child(4) {
-                                background: rgba(214, 210, 223, 0.50);
+                                background: var(--preview-muted);
                             }
                             &:nth-child(5) {
-                                background: rgba(214, 210, 223, 0.50);
+                                background: var(--preview-muted);
                             }
                             &:nth-child(6) {
-                                background: rgba(214, 210, 223, 0.50);
+                                background: var(--preview-muted);
                             }
                             &:nth-child(7) {
-                                background: rgba(214, 210, 223, 0.50);
+                                background: var(--preview-muted);
                             }
                         }
                     }
@@ -426,7 +426,7 @@
                     .second {
                         span {
                             &:nth-child(1) {
-                                background: #000000;
+                                background: var(--preview-dark);
                             }
                         }
                     }
@@ -434,7 +434,7 @@
                 &.active {
                     .first {
                         .box {
-                            border-color: #F1F0F3;
+                            border-color: var(--preview-light);
 
                             &:hover {
                                 border-color: var(--primaryColor);
@@ -442,7 +442,7 @@
                         }
                         .sub-title {
                             .dot-checkbox {
-                                border-color: #F1F0F3;
+                                border-color: var(--preview-light);
                                 background-color: transparent;
     
                                 &::before {
@@ -527,10 +527,10 @@
     
                                 span {
                                     &:nth-child(1), &:nth-child(2), &:nth-child(3), &:nth-child(8) {
-                                        background: #343e5e;
+                                        background: var(--preview-slate);
                                     }
                                     &:nth-child(8) {
-                                        border-color: #343e5e;
+                                        border-color: var(--preview-slate);
                                     }
                                 }
                             }
@@ -553,7 +553,7 @@
                             .box {
                                 span {
                                     &:nth-child(8), &:nth-child(9), &:nth-child(10), &:nth-child(11), &:nth-child(12), &:nth-child(13) {
-                                        border-color: #2a395d;
+                                        border-color: var(--preview-night);
                                     }
                                 }
                             }
@@ -565,7 +565,7 @@
                                 span {
                                     &:nth-child(8), &:nth-child(9), &:nth-child(10), &:nth-child(11), &:nth-child(12), &:nth-child(13) {
                                         background: var(--blackColor);
-                                        box-shadow: rgba(255, 255, 255, 0.24) 0px 3px 8px;
+                                        box-shadow: var(--shadow-preview-dark) 0px 3px 8px;
                                     }
                                 }
                             }
@@ -575,7 +575,7 @@
                         .second {
                             span {
                                 &:nth-child(3) {
-                                    background: #000000;
+                                    background: var(--preview-dark);
                                 }
                             }
                         }
@@ -584,7 +584,7 @@
                         .second {
                             span {
                                 &:nth-child(1) {
-                                    background: #000000;
+                                    background: var(--preview-dark);
                                 }
                             }
                         }

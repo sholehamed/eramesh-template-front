@@ -74,7 +74,7 @@
                         height: auto;
                         line-height: 1;
                         min-width: auto;
-                        color: #FE7A36;
+                        color: var(--warningColor);
                         position: relative;
                         display: inline-block;
     
@@ -247,7 +247,7 @@
             }
         }
         &.sticky {
-            box-shadow: rgba(149, 157, 165, 0.12) 0px 8px 24px;
+            box-shadow: var(--shadow-sticky-color) 0px 8px 24px;
         }
         &.dark-header {
             --borderColor: color-mix(in srgb, var(--headingColor) 19%, var(--cardBgColor));
@@ -271,9 +271,9 @@
                 background-color: var(--whiteColor) !important;
             }
             input {
-                background-color: #15203c;
+                background-color: var(--surfaceColor);
                 color: var(--whiteColor);
-                border-color: #15203c;
+                border-color: var(--surfaceColor);
             }
         }
         &.card-borderd {
@@ -287,7 +287,7 @@
             border-radius: 0 !important;
         }
         &.card-with-box-shadow {
-            box-shadow: rgba(149, 157, 165, 0.2) 0px 8px 24px !important;
+            box-shadow: var(--shadow-panel-color) 0px 8px 24px !important;
         }
         &.component-rtl-enabled {
             left: 25px;
@@ -394,7 +394,7 @@
             overflow: hidden;
             border-radius: 7px;
             background: var(--whiteColor);
-            box-shadow: 0px 4px 45px 0px rgba(0, 0, 0, 0.10);
+            box-shadow: 0px 4px 45px 0px var(--shadow-menu-color);
 
             .mat-mdc-menu-content {
                 padding: 25px 15px 8px;
@@ -429,7 +429,7 @@
             overflow: hidden;
             border-radius: 7px;
             background: var(--whiteColor);
-            box-shadow: 0px 4px 45px 0px rgba(0, 0, 0, 0.10);
+            box-shadow: 0px 4px 45px 0px var(--shadow-menu-color);
 
             .mat-mdc-menu-content {
                 padding: 15px 0 0;
@@ -481,7 +481,7 @@
             overflow: hidden;
             border-radius: 7px;
             background: var(--whiteColor);
-            box-shadow: 0px 4px 45px 0px rgba(0, 0, 0, 0.10);
+            box-shadow: 0px 4px 45px 0px var(--shadow-menu-color);
 
             .mat-mdc-menu-content {
                 padding: 18px 0;
@@ -514,7 +514,7 @@
                             height: 44px;
                             color: var(--primaryColor);
                             transform: translateY(-50%);
-                            background-color: rgba(73, 54, 245, 0.05);
+                            background-color: var(--panel-hover);
 
                             i {
                                 font-size: 22px;
@@ -535,12 +535,12 @@
                         }
                         &:nth-child(2), &:nth-child(5) {
                             .icon {
-                                color: #39b2de;
+                                color: var(--primaryColor);
                             }
                         }
                         &:nth-child(3), &:nth-child(6) {
                             .icon {
-                                color: #00b69b;
+                                color: var(--successColor);
                             }
                         }
                         &:hover {
@@ -581,7 +581,7 @@
             overflow: hidden;
             border-radius: 7px;
             background: var(--cardBgColor);
-            box-shadow: 0px 4px 45px 0px rgba(0, 0, 0, 0.10);
+            box-shadow: 0px 4px 45px 0px var(--shadow-menu-color);
 
             .mat-mdc-menu-content {
                 padding: 22px 0;
@@ -655,10 +655,10 @@
     .dark-theme {
         .mat-mdc-menu-panel {
             &.apps-menu-dropdown {
-                background: #0A0E19;
+                background: var(--cardBgColor);
             }
             &.language-menu-dropdown {
-                background: #0A0E19;
+                background: var(--cardBgColor);
     
                 .mat-mdc-menu-content {
                     .menu-body {
@@ -671,7 +671,7 @@
                 }
             }
             &.notifications-menu-dropdown {
-                background: #0A0E19;
+                background: var(--cardBgColor);
             }
             &.profile-menu-dropdown {
                 background: var(--cardBgColor);
@@ -765,16 +765,16 @@
     }
     .body-bg-color {
         .header-area {
-            box-shadow: 0px 3px 4px 0px rgba(0, 0, 0, 0.05);
+            box-shadow: 0px 3px 4px 0px var(--shadow-edge-light);
             border: 1px solid var(--borderColor);
         
             &.sticky {
-                box-shadow: rgba(149, 157, 165, 0.12) 0px 8px 24px;
+                box-shadow: var(--shadow-sticky-color) 0px 8px 24px;
             }
         }
         &.dark-theme {
             .header-area {
-                box-shadow: 0px 3px 4px 0px rgba(255, 255, 255, 0.05);
+                box-shadow: 0px 3px 4px 0px var(--shadow-edge-dark);
             }
         }
     }
