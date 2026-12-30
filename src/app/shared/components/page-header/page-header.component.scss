@@ -1,0 +1,22 @@
+@use '../../panel-breakpoints' as bp;
+
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-block-end: 20px;
+
+  h5 {
+    margin: 0;
+    overflow-wrap: anywhere;
+    color: var(--headingColor);
+  }
+
+  @media (max-width: bp.$phone-max) {
+    align-items: flex-start;
+    flex-direction: column;
+    margin-block-end: 14px;
+  }
+}
