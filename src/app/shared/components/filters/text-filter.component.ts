@@ -1,39 +1,41 @@
-import { MatButtonModule } from '@angular/material/button';
 import { Component, Input, OnInit } from '@angular/core';
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from '@angular/material/input';
-import { GridComponent } from '../grid/grid.component';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { CustomInputComponent } from '../input-string.component';
+import type { GridComponent } from '../grid/grid.component';
 
 @Component({
   selector: 'app-text-filter',
-  imports: [MatButtonModule, MatFormFieldModule,MatInputModule],
-  template: ` <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
-      <mat-label>{{label}}</mat-label>
-      <input #filterInput matInput [value]="draft" (input)="draft = filterInput.value" (keydown.enter)="apply()" [placeholder]="placeHolder!">
-      @if (draft) {
-        <button type="button" mat-icon-button matSuffix [attr.aria-label]="'پاک کردن فیلتر ' + (label || field)"
-                (click)="$event.stopPropagation(); draft = ''; filterInput.focus()">
-          <i class="material-symbols-outlined" aria-hidden="true">close</i>
-        </button>
-      }
-    </mat-form-field>
-    <div class="action-toolbar grid-filter-actions">
-      <button type="button" mat-flat-button (click)="apply()">اعمال</button>
-      <button type="button" mat-stroked-button (click)="grid.closeFilter()">لغو</button>
-    </div>`,
+  standalone: true,
+  imports: [ReactiveFormsModule, MatButtonModule, CustomInputComponent],
+  template: `
+    <form [formGroup]="form" (ngSubmit)="apply()">
+      <app-custom-input controlName="gridFilterText" [label]="label"
+        [placeholder]="placeHolder || ''" [type]="type" autocomplete="off" />
+      <div class="action-toolbar grid-filter-actions">
+        <button type="submit" mat-flat-button>اعمال</button>
+        <button type="button" mat-stroked-button (click)="grid.closeFilter()">لغو</button>
+        <button type="button" mat-button (click)="draft.setValue('')">پاک کردن</button>
+      </div>
+    </form>
+  `,
 })
 export class TextFilterComponent implements OnInit {
-  draft = '';
+  @Input() grid!: GridComponent;
+  @Input() field!: string;
+  @Input() label = '';
+  @Input() placeHolder?: string = '';
+  @Input() type: 'text' | 'number' = 'text';
 
-  ngOnInit(): void { this.draft = this.grid.filterValue(this.field) ?? ''; }
+  readonly draft = new FormControl('', { nonNullable: true });
+  readonly form = new FormGroup({ gridFilterText: this.draft });
+
+  ngOnInit(): void {
+    this.draft.setValue(this.grid.filterValue(this.field) ?? '');
+  }
 
   apply(): void {
     this.grid.closeFilter();
-    this.grid.setColumnFilter(this.field, this.draft, 'Contains');
+    this.grid.setColumnFilter(this.field, this.draft.value, this.type === 'number' ? 'Equals' : 'Contains');
   }
-
-  @Input() grid!:GridComponent
-  @Input() label!:string
-  @Input() field!:string
-  @Input() placeHolder?:string=''
 }
