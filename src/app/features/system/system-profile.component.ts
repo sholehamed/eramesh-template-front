@@ -1,3 +1,4 @@
+import { SelfNameComponent } from './self-name.component';
 import { avatarPictureId } from '../../shared/services/token-storage.service';
 import { SidebarMenuService } from '../../shared/layouts/dashboard-layout/common/sidebar/sidebar-menu.service';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
@@ -11,7 +12,7 @@ import { AuthService, UserInfo } from '../../shared/services/auth.service';
 
 @Component({
   standalone: true,
-  imports: [AvatarUploadComponent, PageHeaderComponent, MatCardModule, MatButtonModule, RouterLink],
+  imports: [SelfNameComponent, AvatarUploadComponent, PageHeaderComponent, MatCardModule, MatButtonModule, RouterLink],
   template: `
     <app-page-header />
     <mat-card dir="rtl" class="p-4">
@@ -23,6 +24,7 @@ import { AuthService, UserInfo } from '../../shared/services/auth.service';
             <span>نام کاربری · <bdi>{{ account.username }}</bdi></span>
           </div>
         </div>
+        <app-self-name (displayName)="applyName($event)" />
         <section class="roles">
           <h3>نقش‌های مستقیم من</h3>
           @if (rolesFailed()) {
@@ -65,6 +67,13 @@ export class SystemProfileComponent {
   readonly rolesFailed = signal(false);
 
   readonly pictureId = avatarPictureId;
+
+  applyName(name: string): void {
+    const current = this.user();
+    if (!current || current.sub !== this.auth.getUserInfo().sub) return;
+    this.user.set({ ...current, given_name: name });
+    this.auth.saveUserInfo({ ...current, given_name: name });
+  }
 
   loadRoles(): void {
     if (!this.user()) return;
