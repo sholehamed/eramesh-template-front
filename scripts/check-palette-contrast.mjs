@@ -135,6 +135,9 @@ for (const [, args] of palettes) {
     check('disabled-text', token('disabled-surface'), 'avatar disabled action');
     check('mutedColor', token('cardBgColor'), 'grid loading and empty feedback');
     check('errorColor', token('cardBgColor'), 'grid request error');
+    for (const tone of ['successColor', 'warningColor', 'errorColor']) {
+      check(tone, token('cardBgColor'), 'feedback dismiss action');
+    }
     const rowHover = mix(token('primaryColor'), token('cardBgColor'), gridOpacity);
     for (const tone of ['primaryColor', 'errorColor']) {
       check(tone, mix(token(tone), rowHover, hoverOpacity), 'action on hovered grid row');

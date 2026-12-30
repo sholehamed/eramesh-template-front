@@ -1,3 +1,4 @@
+import { LoadingButtonComponent } from '../../../../shared/components/loading-button.component';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -11,7 +12,7 @@ import { MenuCategoryDto, validMenuVersion } from '../menu-management.model';
 @Component({
   selector: 'app-menu-category-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MatDialogModule, MatButtonModule, CustomInputComponent, CustomToggleComponent],
+  imports: [LoadingButtonComponent, ReactiveFormsModule, MatDialogModule, MatButtonModule, CustomInputComponent, CustomToggleComponent],
   template: `
     <h2 mat-dialog-title>{{ data ? 'ویرایش دسته‌بندی' : 'دسته‌بندی جدید' }}</h2>
     <mat-dialog-content [formGroup]="form">
@@ -22,7 +23,8 @@ import { MenuCategoryDto, validMenuVersion } from '../menu-management.model';
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button type="button" [disabled]="busy()" (click)="cancel()">انصراف</button>
-      <button mat-flat-button type="button" color="primary" [disabled]="form.invalid || busy() || needsReload() || (data !== null && !versionValid)" (click)="save()">ذخیره</button>
+      <app-loading-button label="ذخیره" loadingLabel="در حال ذخیره…" [loading]="busy()"
+        [disabled]="form.invalid || needsReload() || (data !== null && !versionValid)" (action)="save()" />
     </mat-dialog-actions>
   `
 })

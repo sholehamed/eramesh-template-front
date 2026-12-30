@@ -563,3 +563,31 @@ body[data-palette] {
     }
   }
 }
+
+body[data-palette] .mat-mdc-snack-bar-container.app-feedback {
+  --mat-snack-bar-container-color: var(--cardBgColor);
+  --mat-snack-bar-supporting-text-color: var(--headingColor);
+  --mat-snack-bar-button-color: var(--feedback-tone);
+  --mdc-snackbar-container-color: var(--cardBgColor);
+  --mdc-snackbar-supporting-text-color: var(--headingColor);
+
+  &.feedback-success { --feedback-tone: var(--successColor); }
+  &.feedback-warning { --feedback-tone: var(--warningColor); }
+  &.feedback-error { --feedback-tone: var(--errorColor); }
+
+  .mdc-snackbar__surface {
+    border-inline-start: 4px solid var(--feedback-tone);
+    border-radius: var(--action-radius);
+    background-color: var(--cardBgColor);
+  }
+  .mdc-snackbar__label {
+    color: var(--headingColor);
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+  button.mat-mdc-snack-bar-action {
+    color: var(--feedback-tone);
+    padding: 8px 12px;
+    &:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+  }
+}
