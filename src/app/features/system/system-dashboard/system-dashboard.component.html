@@ -39,10 +39,26 @@
           </mat-card>
         }
       </div>
+    @if (charts(); as chartData) {
     @if (recent(); as list) {
       <mat-card class="panel recent">
         <mat-card-content>
           @if (canOpenTenants()) { <button mat-button routerLink="/system/tenants" type="button">فهرست مستأجرها</button> }
+          @if (chartData.days.length) {
+            <h2>روزهای ثبت‌نام مستأجرهای اخیر</h2>
+            <p>فقط موارد همین فهرست، به وقت تهران</p>
+            <div class="days-scroll">
+              <ol class="days" dir="ltr">
+                @for (day of chartData.days; track day.label) {
+                  <li>
+                    <strong>{{ day.count }}</strong>
+                    <div aria-hidden="true"><span [style.height.%]="day.width"></span></div>
+                    <span dir="rtl">{{ day.label }}</span>
+                  </li>
+                }
+              </ol>
+            </div>
+          }
           @if (list.totalCount === 0) { <p class="empty-tenants">هنوز مستأجری برای نمایش وجود ندارد.</p> }
           @else { <div class="grid-scroll"><app-grid title="مستأجرهای اخیر" [columns]="columns" [data]="list" [autoLoad]="false" [enableSearch]="false" [enableAddButton]="false" [pageSize]="6" [pageSizeOptions]="[6]" /></div> }
         </mat-card-content>
@@ -61,6 +77,9 @@
           } @else {
             <p>هنوز کاربری ثبت نشده است.</p>
           }
+          @if (chartData.users !== null) {
+            <div class="split" aria-hidden="true"><span [style.width.%]="chartData.users"></span></div>
+          }
           <dl class="facts">
             <div><dt>کاربران سیستم</dt><dd>{{ data.systemUsers }}</dd></div>
             <div><dt>کاربران مستأجرها</dt><dd>{{ data.tenantUsers }}</dd></div>
@@ -68,14 +87,19 @@
         </mat-card>
         <mat-card class="panel">
           <h2>دسترسی‌ها و پلن‌ها</h2>
-          <dl class="facts">
-            <div><dt>نقش‌ها</dt><dd>{{ data.totalRoles }}</dd></div>
-            <div><dt>گروه‌ها</dt><dd>{{ data.totalGroups }}</dd></div>
-            <div><dt>مجوزها</dt><dd>{{ data.totalPermissions }}</dd></div>
-            <div><dt>نسخه‌های منتشرشده پلن</dt><dd>{{ data.publishedPlanVersions }}</dd></div>
+          <dl class="bars">
+            @for (entry of chartData.access; track entry.label) {
+              <div>
+                <dt>{{ entry.label }}</dt>
+                <dd>{{ entry.count }}</dd>
+                <dd class="track" aria-hidden="true"><span [style.width.%]="entry.width"></span></dd>
+              </div>
+            }
           </dl>
+          <dl class="facts"><div><dt>نسخه‌های منتشرشده پلن</dt><dd>{{ data.publishedPlanVersions }}</dd></div></dl>
         </mat-card>
       </div>
+    }
     </section>
   }
 }
