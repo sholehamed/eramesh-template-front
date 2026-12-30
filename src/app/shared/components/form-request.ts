@@ -1,3 +1,4 @@
+import { FeedbackService } from '../services/feedback.service';
 import { DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { FormGroup } from '@angular/forms';
@@ -5,6 +6,7 @@ import { defer, finalize, type Observable } from 'rxjs';
 
 /** One per editor. Loading replaces fields, saving keeps their values visible. */
 export class FormRequest {
+  private readonly feedback = inject(FeedbackService);
   private readonly destroyRef = inject(DestroyRef);
   readonly loading = signal(false);
   readonly saving = signal(false);
@@ -32,6 +34,7 @@ export class FormRequest {
     ).subscribe({
       next: () => {
         form.markAsPristine();
+        this.feedback.show('success', 'اطلاعات ذخیره شد.');
         done();
       },
       error: () => this.saveFailed.set(true),
