@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 
 // Keep raw color values in the shared palette, including preview and shadow colors.
 const themedFiles = [
+  'src/app/shared/components/input-string.component.ts',
+  'src/app/shared/components/input-select.component.ts',
+  'src/app/shared/components/input-text-erea.component.ts',
   'src/app/features/system/menu-management/menu-management.component.scss',
   'src/app/shared/layouts/dashboard-layout/common/header/header.component.scss',
   'src/app/shared/layouts/dashboard-layout/common/sidebar/sidebar.component.scss',
@@ -113,6 +116,11 @@ for (const [, args] of palettes) {
     for (const tone of ['errorColor', 'primaryColor']) {
       check(tone, token('cardBgColor'), 'outlined action');
       check(tone, mix(token(tone), token('cardBgColor'), hoverOpacity), 'icon action hover');
+    }
+    for (const surface of ['cardBgColor', 'surfaceColor']) {
+      check('errorColor', token(surface), 'validation feedback on ' + surface);
+      check('mutedColor', token(surface), 'pending feedback on ' + surface);
+      check('primaryColor', token(surface), 'field focus on ' + surface);
     }
     const rowHover = mix(token('primaryColor'), token('cardBgColor'), gridOpacity);
     for (const tone of ['primaryColor', 'errorColor']) {
