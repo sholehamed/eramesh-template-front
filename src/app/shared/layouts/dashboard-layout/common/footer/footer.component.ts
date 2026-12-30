@@ -14,6 +14,12 @@ export class FooterComponent {
     readonly product = inject(ProductConfigurationService);
 
     themeService: CustomizerSettingsService=inject(CustomizerSettingsService);
-currentYear = new Date().getFullYear();
+    readonly currentYear = panelYear(new Date());
 
+}
+
+export function panelYear(date: Date): string {
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+        year: 'numeric', timeZone: 'Asia/Tehran',
+    }).format(date);
 }
