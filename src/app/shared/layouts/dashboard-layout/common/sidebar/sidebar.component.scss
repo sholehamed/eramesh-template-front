@@ -1,5 +1,6 @@
 ::ng-deep {
     .sidebar-area {
+        --sidebar-selected: color-mix(in srgb, var(--primaryColor) var(--navigation-selected-opacity), transparent);
         overflow: hidden;
         position: fixed;
         height: 100vh;
@@ -85,7 +86,7 @@
             .sidebar-menu {
                 .sub-title {
                     font-size: 12px;
-                    color: #8695AA;
+                    color: var(--mutedColor);
                     position: relative;
                     margin-bottom: 10px;
 
@@ -145,7 +146,7 @@
                             }
                             &.mat-expanded {
                                 color: var(--blackColor);
-                                background-color: #F6F7F9;
+                                background-color: var(--sidebar-selected);
 
                                 i {
                                     color: var(--blackColor);
@@ -205,7 +206,7 @@
                             }
                             &:hover {
                                 color: var(--blackColor);
-                                background-color: #F6F7F9;
+                                background-color: var(--panel-hover);
 
                                 i {
                                     color: var(--blackColor);
@@ -277,7 +278,7 @@
                                     }
                                 }
                                 &.mat-expanded {
-                                    background-color: #e7effd !important;
+                                    background-color: var(--sidebar-selected) !important;
                                     color: var(--primaryColor);
             
                                     .mat-content {
@@ -295,7 +296,7 @@
                                     }
                                 }
                                 &:hover {
-                                    background-color: #e7effd !important;
+                                    background-color: var(--panel-hover) !important;
                                     color: var(--primaryColor);
             
                                     .mat-content {
@@ -354,7 +355,7 @@
                                             border: 1px solid var(--bodyColor);
                                         }
                                         &:hover, &.active {
-                                            background-color: #ECF0FF;
+                                            background-color: var(--sidebar-selected);
                                             color: var(--primaryColor);
             
                                             &::after {
@@ -413,7 +414,7 @@
                         &:has(> .mat-expansion-panel-content-wrapper > .mat-expansion-panel-content > .mat-expansion-panel-body > .sidebar-sub-menu > .sidemenu-item > .sidemenu-link.active) {
                             .mat-expansion-panel-header {
                                 color: var(--blackColor);
-                                background-color: #F6F7F9;
+                                background-color: var(--sidebar-selected);
 
                                 i {
                                     color: var(--blackColor);
@@ -462,7 +463,7 @@
                         }
                         &:hover, &.active {
                             color: var(--primaryColor);
-                            background-color: #F6F7F9;
+                            background-color: var(--sidebar-selected);
 
                             i {
                                 color: var(--primaryColor);
@@ -503,7 +504,7 @@
                                 }
                                 &.mat-expanded {
                                     color: var(--whiteColor);
-                                    background-color: #15203c;
+                                    background-color: var(--sidebar-selected);
     
                                     i {
                                         color: var(--whiteColor);
@@ -516,7 +517,7 @@
                                 }
                                 &:hover {
                                     color: var(--whiteColor);
-                                    background-color: #15203c;
+                                    background-color: var(--panel-hover);
     
                                     i {
                                         color: var(--whiteColor);
@@ -541,10 +542,10 @@
                                         }
                                     }
                                     &.mat-expanded {
-                                        background-color: #15203c !important;
+                                        background-color: var(--sidebar-selected) !important;
                                     }
                                     &:hover {
-                                        background-color: #15203c !important;
+                                        background-color: var(--panel-hover) !important;
                                     }
                                 }
                                 .sidebar-sub-menu {
@@ -565,7 +566,7 @@
                                                 }
                                             }
                                             &:hover, &.active {
-                                                background-color: #15203c;
+                                                background-color: var(--sidebar-selected);
                                             }
                                         }
                                     }
@@ -574,7 +575,7 @@
                             &:has(> .mat-expansion-panel-content-wrapper > .mat-expansion-panel-content > .mat-expansion-panel-body > .sidebar-sub-menu > .sidemenu-item > .sidemenu-link.active) {
                                 .mat-expansion-panel-header {
                                     color: var(--whiteColor);
-                                    background-color: #15203c;
+                                    background-color: var(--sidebar-selected);
     
                                     i {
                                         color: var(--whiteColor);
@@ -597,7 +598,7 @@
                             
                             &:hover, &.active {
                                 color: var(--primaryColor);
-                                background-color: #15203c;
+                                background-color: var(--sidebar-selected);
                             }
                         }
                     }
@@ -605,9 +606,9 @@
             }
         }
         &.dark-sidebar {
-            --borderColor: #172036;
+            --borderColor: color-mix(in srgb, var(--headingColor) 19%, var(--cardBgColor));
             color: var(--bodyColor);
-            --bodyColor: #8695AA;
+
 
             a {
                 color: var(--whiteColor);
@@ -620,7 +621,7 @@
                 color: var(--whiteColor) !important;
             }
             &.bg-white, .bg-white {
-                background-color: #0C1427 !important;
+                background-color: var(--cardBgColor) !important;
             }
             .bg-black {
                 background-color: var(--whiteColor) !important;
@@ -651,7 +652,7 @@
                                 }
                                 &.mat-expanded {
                                     color: var(--whiteColor);
-                                    background-color: #15203c;
+                                    background-color: var(--sidebar-selected);
     
                                     i {
                                         color: var(--whiteColor);
@@ -664,7 +665,7 @@
                                 }
                                 &:hover {
                                     color: var(--whiteColor);
-                                    background-color: #15203c;
+                                    background-color: var(--panel-hover);
     
                                     i {
                                         color: var(--whiteColor);
@@ -689,10 +690,10 @@
                                         }
                                     }
                                     &.mat-expanded {
-                                        background-color: #15203c !important;
+                                        background-color: var(--sidebar-selected) !important;
                                     }
                                     &:hover {
-                                        background-color: #15203c !important;
+                                        background-color: var(--panel-hover) !important;
                                     }
                                 }
                                 .sidebar-sub-menu {
@@ -713,7 +714,7 @@
                                                 }
                                             }
                                             &:hover, &.active {
-                                                background-color: #15203c;
+                                                background-color: var(--sidebar-selected);
                                             }
                                         }
                                     }
@@ -722,7 +723,7 @@
                             &:has(> .mat-expansion-panel-content-wrapper > .mat-expansion-panel-content > .mat-expansion-panel-body > .sidebar-sub-menu > .sidemenu-item > .sidemenu-link.active) {
                                 .mat-expansion-panel-header {
                                     color: var(--whiteColor);
-                                    background-color: #15203c;
+                                    background-color: var(--sidebar-selected);
     
                                     i {
                                         color: var(--whiteColor);
@@ -745,7 +746,7 @@
                             
                             &:hover, &.active {
                                 color: var(--primaryColor);
-                                background-color: #15203c;
+                                background-color: var(--sidebar-selected);
                             }
                         }
                     }
@@ -913,10 +914,10 @@
             }
         }
         &.component-body-bg-color {
-            background-color: #F6F7F9 !important;
+            background-color: var(--bodyBgColor) !important;
             
             .logo {
-                background-color: #F6F7F9 !important;
+                background-color: var(--bodyBgColor) !important;
             }
             .sidebar-inner {
                 .sidebar-menu {
@@ -945,10 +946,10 @@
                 }
             }
             &.component-dark-theme, &.dark-sidebar {
-                background-color: #0A0E19 !important;
+                background-color: var(--bodyBgColor) !important;
                 
                 .logo {
-                    background-color: #0A0E19 !important;
+                    background-color: var(--bodyBgColor) !important;
                 }
                 .sidebar-inner {
                     .sidebar-menu {
@@ -956,21 +957,21 @@
                             .mat-expansion-panel {
                                 .mat-expansion-panel-header {
                                     &.mat-expanded {
-                                        background-color: #15203c;
+                                        background-color: var(--sidebar-selected);
                                     }
                                     &:hover {
-                                        background-color: #15203c;
+                                        background-color: var(--panel-hover);
                                     }
                                 }
                                 &:has(> .mat-expansion-panel-content-wrapper > .mat-expansion-panel-content > .mat-expansion-panel-body > .sidebar-sub-menu > .sidemenu-item > .sidemenu-link.active) {
                                     .mat-expansion-panel-header {
-                                        background-color: #15203c;
+                                        background-color: var(--sidebar-selected);
                                     }
                                 }
                             }
                             .sidebar-menu-link {
                                 &:hover, &.active {
-                                    background-color: #15203c;
+                                    background-color: var(--sidebar-selected);
                                 }
                             }
                         }
@@ -1481,8 +1482,13 @@
 margin-top: 20px;
 }
 ::ng-deep .sidebar-area .sidebar-inner .sidebar-menu a.sidebar-menu-link {
+    &.active {
+        border-inline-start: 3px solid var(--primaryColor);
+        background-color: var(--sidebar-selected);
+    }
+
     &:not(.active):is(:hover, :focus-visible) {
-        background-color: color-mix(in srgb, currentColor 10%, transparent);
+        background-color: var(--panel-hover);
     }
 
     &:focus-visible {
