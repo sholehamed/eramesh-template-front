@@ -1,3 +1,5 @@
+import { LoadingButtonComponent } from '../../../shared/components/loading-button.component';
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,11 +17,16 @@ const titleControl = () => new FormControl('', { nonNullable: true, validators: 
 const startControl = () => new FormControl(now(), { nonNullable: true, validators: Validators.required });
 const endControl = () => new FormControl(tomorrow(), { nonNullable: true, validators: Validators.required });
 const positiveControl = (value: number) => new FormControl(value, { nonNullable: true, validators: [Validators.required, Validators.min(1)] });
+type BillingAction = 'issueCoupon' | 'issuePayment' | `disableCoupon:${string}` | `disablePayment:${string}`;
+
 @Component({
   selector: 'app-plan-catalog-billing',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, CustomInputComponent, CustomSelectComponent, GridComponent],
+  imports: [LoadingButtonComponent, SkeletonComponent, ReactiveFormsModule, MatButtonModule, MatCardModule, CustomInputComponent, CustomSelectComponent, GridComponent],
   template: `
-    @if (loading()) { <p role="status">در حال دریافت اطلاعات کدها...</p> }
+    @if (loading()) {
+      <p role="status">در حال دریافت اطلاعات کدها…</p>
+      <app-skeleton kind="rows" />
+    }
     @if (error()) { <p role="alert">{{ error() }}</p>
       <button mat-button [disabled]="busy() || loading() || !!secret()" (click)="load()">بروزرسانی کدها</button>
     }
@@ -51,14 +58,18 @@ const positiveControl = (value: number) => new FormControl(value, { nonNullable:
           </div>
           <p>زمان UTC به قالب نمونه پیش‌فرض وارد شود. تخفیف درصدی تا ۱۰۰٪ و مبلغ ثابت به ریال است.</p>
           @if (!couponValid()) { <p>عنوان، مقدار، تاریخ‌های معتبر و سقف‌های مصرف را تکمیل کنید.</p> }
-          <button mat-flat-button type="submit" [disabled]="busy() || loading() || !couponValid()">صدور کد تخفیف</button>
+          <div class="form-actions">
+            <app-loading-button type="submit" label="صدور کد تخفیف" loadingLabel="در حال صدور…"
+              [loading]="action() === 'issueCoupon'" [disabled]="busy() || loading() || !couponValid()" />
+          </div>
         </form>
       </mat-card>
       <app-grid title="کدهای تخفیف" [columns]="couponColumns" [data]="couponRows()"
         [autoLoad]="false" [enableSearch]="false" [enablePagination]="false" [enableAddButton]="false" [enableActions]="true">
         <ng-template #actionTemplate let-row>
           @if (row.isActive) {
-            <button mat-button [disabled]="busy() || loading()" (click)="disableCoupon(row)">غیرفعال‌سازی</button>
+            <app-loading-button variant="text" label="غیرفعال‌سازی" loadingLabel="در حال غیرفعال‌سازی…"
+              [loading]="action() === 'disableCoupon:' + row.id" [disabled]="busy() || loading()" (action)="disableCoupon(row)" />
           }
         </ng-template>
       </app-grid>
@@ -75,14 +86,18 @@ const positiveControl = (value: number) => new FormControl(value, { nonNullable:
           </div>
           <p>کد پرداخت یک‌بار مصرف است و تنها برای سفارش با مبلغ نهایی برابر با ارزش کد معتبر است.</p>
           @if (!paymentValid()) { <p>عنوان، مبلغ صحیح مثبت و تاریخ‌های معتبر لازم است.</p> }
-          <button mat-flat-button type="submit" [disabled]="busy() || loading() || !paymentValid()">صدور کد پرداخت</button>
+          <div class="form-actions">
+            <app-loading-button type="submit" label="صدور کد پرداخت" loadingLabel="در حال صدور…"
+              [loading]="action() === 'issuePayment'" [disabled]="busy() || loading() || !paymentValid()" />
+          </div>
         </form>
       </mat-card>
       <app-grid title="کدهای پرداخت" [columns]="paymentColumns" [data]="paymentRows()"
         [autoLoad]="false" [enableSearch]="false" [enablePagination]="false" [enableAddButton]="false" [enableActions]="true">
         <ng-template #actionTemplate let-row>
           @if (row.isActive && !row.redeemedOrderId) {
-            <button mat-button [disabled]="busy() || loading()" (click)="disablePayment(row)">غیرفعال‌سازی</button>
+            <app-loading-button variant="text" label="غیرفعال‌سازی" loadingLabel="در حال غیرفعال‌سازی…"
+              [loading]="action() === 'disablePayment:' + row.id" [disabled]="busy() || loading()" (action)="disablePayment(row)" />
           }
         </ng-template>
       </app-grid>
@@ -95,7 +110,8 @@ export class PlanCatalogBillingComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly planOptions = input<{ id: string; name: string }[]>([]);
   readonly loading = signal(false);
-  readonly busy = signal(false);
+  readonly action = signal<BillingAction | 'confirming' | null>(null);
+  readonly busy = computed(() => this.action() !== null);
   readonly error = signal('');
   readonly notice = signal('');
   readonly secret = signal('');
@@ -155,7 +171,7 @@ export class PlanCatalogBillingComponent {
   issueCoupon() {
     if (!this.canCoupons() || !this.couponValid()) return;
     const value = this.couponForm.getRawValue();
-    this.confirm('صدور کد تخفیف', 'صدور کد با عنوان «' + value.title + '» و مقدار ' + this.money(value.value) +
+    this.confirm('issueCoupon', 'صدور کد تخفیف', 'صدور کد با عنوان «' + value.title + '» و مقدار ' + this.money(value.value) +
       (value.kind === 'Percentage' ? '٪' : ' ریال') + ' تأیید شود؟', () => this.service.issueCoupon(value), code => {
       this.couponForm.reset({ startsAtUtc: now(), endsAtUtc: tomorrow() }); this.secret.set(code);
     });
@@ -163,31 +179,36 @@ export class PlanCatalogBillingComponent {
   issuePayment() {
     if (!this.canPayment() || !this.paymentValid()) return;
     const value = this.paymentForm.getRawValue();
-    this.confirm('صدور کد پرداخت', 'صدور کد یک‌بار مصرف به مبلغ ' + this.money(value.amount) + ' ریال تأیید شود؟',
+    this.confirm('issuePayment', 'صدور کد پرداخت', 'صدور کد یک‌بار مصرف به مبلغ ' + this.money(value.amount) + ' ریال تأیید شود؟',
       () => this.service.issuePayment(value), code => {
         this.paymentForm.reset({ startsAtUtc: now(), endsAtUtc: tomorrow() }); this.secret.set(code);
       });
   }
   disableCoupon(row: CouponRow) {
     if (!this.canCoupons() || !this.coupons().some(x => x.id === row.id && x.isActive)) return;
-    this.confirm('غیرفعال‌سازی تخفیف', 'استفاده بعدی از کد «' + row.title + '» متوقف شود؟',
+    this.confirm(`disableCoupon:${row.id}`, 'غیرفعال‌سازی تخفیف', 'استفاده بعدی از کد «' + row.title + '» متوقف شود؟',
       () => this.service.disableCoupon(row.id), () => this.notice.set('کد غیرفعال شد.'));
   }
   disablePayment(row: PaymentCodeRow) {
     if (!this.canPayment() || !this.payments().some(x => x.id === row.id && x.isActive && !x.redeemedOrderId)) return;
-    this.confirm('غیرفعال‌سازی کد پرداخت', 'کد پرداخت «' + row.title + '» غیرفعال شود؟',
+    this.confirm(`disablePayment:${row.id}`, 'غیرفعال‌سازی کد پرداخت', 'کد پرداخت «' + row.title + '» غیرفعال شود؟',
       () => this.service.disablePayment(row.id), () => this.notice.set('کد غیرفعال شد.'));
   }
   dismiss() { this.secret.set(''); this.load(); }
-  private confirm<T>(title: string, message: string, run: () => Observable<T>, success: (value: T) => void) {
+  private confirm<T>(action: BillingAction, title: string, message: string, run: () => Observable<T>, success: (value: T) => void) {
     if (this.busy() || this.loading() || this.secret()) return;
-    this.busy.set(true); this.notice.set(''); this.error.set('');
+    this.action.set('confirming'); this.notice.set(''); this.error.set('');
     let attempted = false;
     this.dialog.open(ConfirmDialogComponent, { data: { title, message, acceptLabel: 'تأیید' } }).afterClosed().pipe(
-      switchMap(ok => { if (ok !== true) return EMPTY; attempted = true; return run(); }),
+      switchMap(ok => {
+        if (ok !== true) return EMPTY;
+        attempted = true;
+        this.action.set(action);
+        return run();
+      }),
       takeUntilDestroyed(this.destroyRef),
       finalize(() => {
-        this.busy.set(false);
+        this.action.set(null);
         if (attempted && !this.secret() && !this.destroyRef.destroyed) this.load();
       }),
     ).subscribe({
