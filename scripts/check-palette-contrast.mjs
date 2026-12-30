@@ -10,6 +10,7 @@ assert.match(options, /--mat-minimal-pseudo-checkbox-selected-checkmark-color:\s
 assert.match(options, /\.mat-mdc-option-active[\s\S]*?background-color:\s*var\(--option-focus-bg/);
 const palettes = [...source.matchAll(/@include velvet\(([\s\S]*?)\);/g)];
 assert.equal(palettes.length, 8);
+const gridOpacity = Number(source.match(/--grid-hover-opacity:\s*(\d+)%/)[1]) / 100;
 const toolbarOpacity = Number(source.match(/--toolbar-active-opacity:\s*(\d+)%/)[1]) / 100;
 const selectedOpacity = Number(source.match(/--navigation-selected-opacity:\s*(\d+)%/)[1]) / 100;
 assert.ok(source.includes('.sidebar-area.dark-sidebar {'), 'Standalone dark sidebar must inherit dark tokens');
@@ -65,6 +66,11 @@ for (const [, args] of palettes) {
         check(k, mix(token('primaryColor'), bg, selectedOpacity), surface + ' selected');
       }
     }
+    const rowHover = mix(token('primaryColor'), token('cardBgColor'), gridOpacity);
+    for (const k of ['bodyColor','headingColor','successColor','mutedColor','primaryColor']) {
+      check(k, rowHover, 'grid row hover');
+    }
+    check('primaryColor', mix(token('primaryColor'), token('surfaceColor'), .08), 'grid filter hover');
     check('on-primary', token('primaryColor'), 'primaryColor');
     check('on-primary', token('primaryHoverColor'), 'primaryHoverColor');
     check('on-primary', mix(token('on-primary'), token('primaryColor'), .1), 'button hover');
