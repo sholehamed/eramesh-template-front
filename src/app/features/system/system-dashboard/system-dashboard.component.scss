@@ -173,3 +173,16 @@ mat-card.panel { padding:var(--space-10); border-radius:var(--radius-panel); bor
 .days-scroll:focus-visible { outline: var(--focus-ring) !important; outline-offset: -2px; }
 
 .trend-heading[role="group"] { justify-content: flex-start; gap: var(--space-3); }
+
+.days.grouped {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  min-width: 0;
+  gap: var(--space-3);
+  align-items: start;
+}
+.days.grouped li { min-width: 0; max-width: none; overflow-wrap: anywhere; }
+.days.grouped li > span { display: block; line-height: 1.65; }
+@media (max-width: 700px) {
+  .days.grouped { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--space-8); }
+}
