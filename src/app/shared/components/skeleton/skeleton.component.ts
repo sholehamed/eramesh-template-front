@@ -11,6 +11,13 @@ import { Component, input } from '@angular/core';
         <span class="circle"></span>
         <div class="lines"><span></span><span></span></div>
       }
+      @case ('form') {
+        <div class="fields">
+          @for (slot of [1, 2, 3, 4]; track slot) {
+            <div class="lines"><span class="title"></span><span class="field"></span></div>
+          }
+        </div>
+      }
       @case ('chart') {
         <span class="title"></span>
         <span class="plot"></span>
@@ -37,6 +44,15 @@ import { Component, input } from '@angular/core';
     }
     .circle { width: 36px; height: 36px; border-radius: 50%; }
     .title { width: 45%; }
+    .fields {
+      display: grid;
+      gap: 20px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .fields .lines .field { width: 100%; height: 48px; }
+    @media (max-width: 575px) {
+      .fields { grid-template-columns: minmax(0, 1fr); }
+    }
     .plot { height: 128px; }
     @media (prefers-reduced-motion: no-preference) {
       span { animation: skeleton-pulse 1.2s ease-in-out infinite alternate; }
@@ -45,5 +61,5 @@ import { Component, input } from '@angular/core';
   `,
 })
 export class SkeletonComponent {
-  readonly kind = input<'line' | 'rows' | 'metric' | 'chart'>('line');
+  readonly kind = input<'line' | 'rows' | 'metric' | 'chart' | 'form'>('line');
 }
