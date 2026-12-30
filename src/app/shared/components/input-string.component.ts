@@ -96,7 +96,7 @@ const UNSET = Symbol('unset');
   </div>`,
   styles:`:host {
     display: block;
-    width: 100%;
+    min-width: 0;
 }
 
 .form-group {
@@ -248,9 +248,7 @@ const UNSET = Symbol('unset');
         // ==========================
 
         .mat-mdc-text-field-wrapper {
-            min-height: 52px;
 
-            border-radius: 10px;
 
             color: var(--headingColor);
 
@@ -265,7 +263,6 @@ const UNSET = Symbol('unset');
         // ==========================
 
         .mat-mdc-form-field-flex {
-            min-height: 52px;
 
             align-items: center;
         }
@@ -379,15 +376,7 @@ const UNSET = Symbol('unset');
         }
     }
 
-    :host ::ng-deep {
-        .form-group {
 
-            .mat-mdc-text-field-wrapper,
-            .mat-mdc-form-field-flex {
-                min-height: 50px;
-            }
-        }
-    }
 }`
 })
 export class CustomInputComponent implements OnInit {
