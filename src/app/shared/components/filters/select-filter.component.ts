@@ -1,73 +1,33 @@
+import { Component, Input, OnInit, EventEmitter, Output } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { Component, DestroyRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
-
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
-import { GridComponent } from '../grid/grid.component';
-import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
+import { CustomSelectComponent } from '../input-select.component';
+import type { GridComponent } from '../grid/grid.component';
 
 @Component({
   selector: 'app-select-filter',
   standalone: true,
-  imports: [MatButtonModule,
-    CommonModule,
-    ReactiveFormsModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    NgxMatSelectSearchModule
-  ],
+  imports: [ReactiveFormsModule, MatButtonModule, CustomSelectComponent],
   template: `
-    <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
-      <mat-label>{{ label }}</mat-label>
-
-      <mat-select
-        [value]="draft" [compareWith]="sameValue"
-        (selectionChange)="draft = $event.value"
-        (openedChange)="onPanelToggle($event)">
-
-        @if (searchable) {
-          <mat-option>
-            <ngx-mat-select-search
-              [formControl]="searchCtrl"
-              [placeholderLabel]="searchPlaceholder"
-              [noEntriesFoundLabel]="noResultText">
-            </ngx-mat-select-search>
-          </mat-option>
-        }
-
-        @if (showNeutralOption) {
-          <mat-option [value]="neutralOptionValue">
-            {{ neutralOptionLabel }}
-          </mat-option>
-        }
-
-        @for (option of options; track option[idField]) {
-          <mat-option [value]="option[idField]">
-            {{ option[valueField] }}
-          </mat-option>
-        }
-      </mat-select>
-      @if (draft != null && draft !== '' && !sameValue(draft, neutralOptionValue)) {
-        <button type="button" mat-icon-button matSuffix [attr.aria-label]="'پاک کردن فیلتر ' + (label || field)"
-                (click)="$event.stopPropagation(); draft = neutralOptionValue">
-          <i class="material-symbols-outlined" aria-hidden="true">close</i>
-        </button>
-      }
-    </mat-form-field>
-    <div class="action-toolbar grid-filter-actions">
-      <button type="button" mat-flat-button (click)="apply()">اعمال</button>
-      <button type="button" mat-stroked-button (click)="grid.closeFilter()">لغو</button>
+    <div [formGroup]="form">
+      <app-custom-select controlName="gridFilterChoice" [label]="label" [options]="options"
+        [idField]="idField" [valueField]="valueField" [compareWith]="sameValue"
+        [showNeutralOption]="showNeutralOption" [neutralOptionLabel]="neutralOptionLabel"
+        [neutralOptionValue]="neutralOptionValue" [searchable]="searchable"
+        [searchPlaceholder]="searchPlaceholder" [noResultText]="noResultText"
+        [searchDebounceMs]="searchDebounceMs" [clearSearchOnClose]="clearSearchOnClose"
+        (searchChanged)="searchChanged.emit($event)" />
+      <div class="action-toolbar grid-filter-actions">
+        <button type="button" mat-flat-button (click)="apply()">اعمال</button>
+        <button type="button" mat-stroked-button (click)="grid.closeFilter()">لغو</button>
+        <button type="button" mat-button (click)="draft.setValue(neutralOptionValue)">پاک کردن</button>
+      </div>
     </div>
   `,
 })
 export class SelectFilterComponent implements OnInit {
-    @Input() grid!:GridComponent
-    @Input() field!:string
-  
+  @Input() grid!: GridComponent;
+  @Input() field!: string;
   @Input() label: string = '';
   @Input({ required: true }) options: any[] = [];
   @Input() idField: string = 'id';
@@ -89,42 +49,21 @@ export class SelectFilterComponent implements OnInit {
   @Output() selectionChanged = new EventEmitter<any>();
   @Output() searchChanged = new EventEmitter<string>();
 
-  readonly searchCtrl = new FormControl('');
-
-  private readonly destroyRef = inject(DestroyRef);
-
-  draft: any;
+  readonly draft = new FormControl<any>(null);
+  readonly form = new FormGroup({ gridFilterChoice: this.draft });
   readonly sameValue = (a: unknown, b: unknown) =>
     a === b || (a != null && b != null && String(a) === String(b));
 
   ngOnInit(): void {
     const saved = this.grid.filterValue(this.field);
-    this.draft = saved === undefined ? this.selectedValue :
-      (this.options?.find(item => this.sameValue(item[this.idField], saved))?.[this.idField] ?? saved);
-    if (this.searchable) {
-      this.searchCtrl.valueChanges
-        .pipe(
-          debounceTime(this.searchDebounceMs),
-          distinctUntilChanged(),
-          takeUntilDestroyed(this.destroyRef)
-        )
-        .subscribe(term => {
-          this.searchChanged.emit(term ?? '');
-        });
-    }
+    this.draft.setValue(saved === undefined ? this.selectedValue : saved);
   }
 
   apply(): void {
-    const value = this.draft;
+    const raw = this.draft.value;
+    const value = this.options?.find(item => this.sameValue(item[this.idField], raw))?.[this.idField] ?? raw;
     this.grid.closeFilter();
     this.grid.setColumnFilter(this.field, this.sameValue(value, this.neutralOptionValue) ? null : value, 'Equals');
     this.selectionChanged.emit(value);
-  }
-
-  onPanelToggle(opened: boolean): void {
-    if (!opened && this.clearSearchOnClose && this.searchCtrl.value) {
-      this.searchCtrl.setValue('', { emitEvent: false });
-      this.searchChanged.emit('');
-    }
   }
 }
