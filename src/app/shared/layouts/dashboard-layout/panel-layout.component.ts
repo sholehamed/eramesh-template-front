@@ -1,3 +1,4 @@
+import { NavbarComponent } from './common/header/navbar/navbar.component';
 import { NgClass } from '@angular/common';
 import { Component, inject, Input } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
@@ -10,7 +11,7 @@ import { CustomizerSettingsService } from '../../services/customizer-settings.se
 
 @Component({
     selector: 'app-panel-layout',
-    imports: [RouterOutlet, NgClass, HeaderComponent, SidebarComponent, FooterComponent, CustomizerSettingsComponent],
+    imports: [RouterOutlet, NgClass, NavbarComponent, HeaderComponent, SidebarComponent, FooterComponent, CustomizerSettingsComponent],
     templateUrl: './panel-layout.component.html',
     styleUrl: './panel-layout.component.scss',
         standalone: true

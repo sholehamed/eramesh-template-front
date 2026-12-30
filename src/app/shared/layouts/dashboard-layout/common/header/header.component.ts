@@ -5,7 +5,6 @@ import { filter } from 'rxjs/operators';
 import { ToggleService } from './toggle.service';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatButtonModule } from '@angular/material/button';
-import { NavbarComponent } from './navbar/navbar.component';
 import { NgClass, isPlatformBrowser } from '@angular/common';
 import { RouterLink, NavigationEnd, Router } from '@angular/router';
 import { Component, HostListener, inject, PLATFORM_ID, AfterViewInit, Input, signal, DestroyRef } from '@angular/core';
@@ -18,7 +17,7 @@ import { AvatarUploadComponent } from '../../../../components/avatar-upload/avat
 
 @Component({
     selector: 'app-header',
-    imports: [RouterLink, MatButtonModule, MatMenuModule, NgClass, NavbarComponent, AvatarUploadComponent, TenantBranchContextComponent],
+    imports: [RouterLink, MatButtonModule, MatMenuModule, NgClass, AvatarUploadComponent, TenantBranchContextComponent],
     templateUrl: './header.component.html',
     styleUrl: './header.component.scss',
         standalone: true
