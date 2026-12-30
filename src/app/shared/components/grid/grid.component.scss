@@ -405,25 +405,16 @@
     justify-content: flex-end;
     gap: var(--space-5);
     width: 100%;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
 }
 
 .refined-header-actions {
     display: inline-flex;
     align-items: center;
     gap: var(--space-4);
-    flex-shrink: 0;
-
-    ::ng-deep {
-        button,
-        .mat-mdc-button,
-        .mat-mdc-raised-button,
-        .mat-mdc-flat-button,
-        .mat-mdc-stroked-button,
-        .mat-mdc-icon-button {
-            white-space: nowrap;
-        }
-    }
+    flex-shrink: 1;
+    min-width: 0;
+    flex-wrap: wrap;
 }
 
 .refined-search-box {
@@ -431,11 +422,7 @@
     flex-shrink: 0;
 }
 @media (max-width: bp.$phone-max) {
-    .refined-header-actions{
-        btn{
-           
-        }
-    }
+
     .refined-card-header {
         align-items: stretch;
         flex-direction: column;
@@ -454,7 +441,7 @@
         flex-direction: row;
         gap: var(--space-4);
         width: 100%;
-        flex-wrap: nowrap;
+        flex-wrap: wrap;
     }
 
     .refined-search-box {
@@ -475,32 +462,7 @@
         justify-content: flex-start;
         gap: var(--space-3);
         flex: 0 0 auto;
-        white-space: nowrap;
-        ::ng-deep {
-            button {
-                height: var(--control-dense) !important;
-            }
-
-            button,
-            .mat-mdc-button,
-            .mat-mdc-raised-button,
-            .mat-mdc-flat-button,
-            .mat-mdc-stroked-button {
-                height: var(--control-compact);
-                min-width: auto !important;
-                padding: 0 var(--space-6) !important;
-                border-radius: var(--radius-control) !important;
-                font-size: var(--type-compact);
-                white-space: nowrap;
-                margin-top: var(--space-5);
-            }
-
-            .mat-mdc-icon-button {
-                width: var(--control-default);
-                height: var(--control-default);
-                padding: 0 !important;
-            }
-        }
+        max-width: 100%;
+        flex-wrap: wrap;
     }
-    
 }
