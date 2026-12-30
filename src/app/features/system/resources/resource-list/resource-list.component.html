@@ -19,7 +19,7 @@
     <app-text-filter [grid]="grid" field="code" label="جستجوی کد"></app-text-filter>
 </ng-template>
 <ng-template [gridCellTemplate]="'isActive'" let-value="value" let-row="row">
-    <app-cell-toggle [disabled]="!canChangeState()" (toggleChanged)="changeState(row.id)"  [value]="value" ></app-cell-toggle>
+    <app-cell-toggle trueLabel="فعال" falseLabel="غیرفعال" [disabled]="!canChangeState()" (toggleChanged)="changeState(row.id)"  [value]="value" ></app-cell-toggle>
 </ng-template>
  <ng-template #HeaderActions>
           @if (canEditPage('create')) {
@@ -44,18 +44,18 @@
             <i class="ri-more-fill"></i>
         </button>
 
-        <mat-menu #actionMenu="matMenu" class="card-header-menu" xPosition="before">
+        <mat-menu #actionMenu="matMenu" class="grid-actions-menu" xPosition="before">
             @if (uiAccess.allows('system.resources', 'system.permissions.resource-list')) {
-                <button mat-menu-item [routerLink]="row.id+'/permissions'" type="button">مدیریت مجوزها </button>
+                <button mat-menu-item [routerLink]="row.id+'/permissions'" type="button"><i class="ri-shield-keyhole-line" aria-hidden="true"></i> مدیریت مجوزها</button>
             }
             @if (uiAccess.allows('system.resources', 'system.ui-resources.resource-list')) {
-                <button mat-menu-item [routerLink]="row.id+'/uiResources'" type="button">مدیریت ui</button>
+                <button mat-menu-item [routerLink]="row.id+'/uiResources'" type="button"><i class="ri-layout-line" aria-hidden="true"></i> مدیریت رابط کاربری</button>
             }
             @if (uiAccess.allows('system.resources', 'system.api-resources.resource-list')) {
-                <button mat-menu-item [routerLink]="row.id+'/apiResources'" type="button">مدیریت api</button>
+                <button mat-menu-item [routerLink]="row.id+'/apiResources'" type="button"><i class="ri-code-box-line" aria-hidden="true"></i> مدیریت API</button>
             }
             @if (canEditPage('edit')) {
-                <button mat-menu-item [routerLink]="row.id+'/edit'" type="button">ویرایش</button>
+                <button mat-menu-item [routerLink]="row.id+'/edit'" type="button"><i class="ri-edit-line" aria-hidden="true"></i> ویرایش</button>
             }
         </mat-menu>
     </ng-template>

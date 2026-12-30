@@ -24,8 +24,8 @@
 </ng-template>
 <ng-template [gridCellTemplate]="'isActive'" let-value="value" let-row="row">
     @if (canChangeState(row)) {
-        <app-cell-toggle (toggleChanged)="changeState(row)" [value]="value" />
-    } @else { {{ value ? 'فعال' : 'غیرفعال' }} }
+        <app-cell-toggle trueLabel="فعال" falseLabel="غیرفعال" (toggleChanged)="changeState(row)" [value]="value" />
+    } @else { <span class="grid-status" [class.is-active]="value">{{ value ? 'فعال' : 'غیرفعال' }}</span> }
 </ng-template>
  <ng-template #HeaderActions>
     @if (uiAccess.allows('system.tenants.create')) {

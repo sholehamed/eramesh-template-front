@@ -34,7 +34,7 @@
     <ng-template gridHeaderFilterTemplate="userName">
         <app-text-filter [grid]="grid" field="userName" label="جستجوی نام کاربری" />
     </ng-template>
-    <ng-template gridCellTemplate="isActive" let-value="value">{{ value ? 'فعال' : 'غیرفعال' }}</ng-template>
+    <ng-template gridCellTemplate="isActive" let-value="value"><span class="grid-status" [class.is-active]="value">{{ value ? 'فعال' : 'غیرفعال' }}</span></ng-template>
     <ng-template gridCellTemplate="isLockedOut" let-value="value">{{ value ? 'قفل' : 'باز' }}</ng-template>
     <ng-template #actionTemplate let-row>
         @if (canEdit(row)) {
