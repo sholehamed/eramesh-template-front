@@ -36,10 +36,10 @@ import { MatCardModule } from "@angular/material/card";
 </mat-card>}`,
   styles: `
 :host { min-width: 0; }
-mat-card.metric { display:grid; height:100%; align-content:center; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:4px 12px; padding:18px; border:1px solid var(--borderColor); border-radius:14px; background:var(--cardBgColor); color:var(--bodyColor); font-size:14px; }
+mat-card.metric { display:grid; height:100%; align-content:center; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:var(--space-2) var(--space-6); padding:var(--space-9); border:1px solid var(--borderColor); border-radius:var(--radius-panel); background:var(--cardBgColor); color:var(--bodyColor); font-size:14px; }
 .metric strong { grid-column:2; color:var(--headingColor); font-size:26px; line-height:1.35; overflow-wrap:anywhere; }
-.metric-icon { grid-row:1 / 3; padding:10px; border-radius:12px; color:var(--metric-color,var(--primaryColor)); background:color-mix(in srgb,currentColor 12%,transparent); }
-@media(max-width:600px){mat-card.metric{padding:12px;grid-template-columns:1fr;align-content:space-between;font-size:13px}.metric strong{grid-column:1;font-size:22px}.metric-icon{grid-row:auto;justify-self:start;padding:6px;font-size:20px}}
+.metric-icon { grid-row:1 / 3; padding:var(--space-5); border-radius:var(--radius-tile); color:var(--metric-color,var(--primaryColor)); background:color-mix(in srgb,currentColor 12%,transparent); }
+@media(max-width:600px){mat-card.metric{padding:var(--space-6);grid-template-columns:1fr;align-content:space-between;font-size:13px}.metric strong{grid-column:1;font-size:22px}.metric-icon{grid-row:auto;justify-self:start;padding:var(--space-3);font-size:20px}}
 .total-courses-card {
     .mat-mdc-card-content {
         h5 {

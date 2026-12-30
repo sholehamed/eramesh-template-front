@@ -93,6 +93,29 @@
 :root {
   --transition: 0.5s;
 
+  // فاصله‌ها بر حسب گام دو پیکسلی هستند. اندازه فونت و آیکون مستقل است.
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --space-7: 14px;
+  --space-8: 16px;
+  --space-9: 18px;
+  --space-10: 20px;
+  --space-11: 22px;
+  --space-12: 24px;
+
+  // گردی گوشه‌ها بر اساس کاربرد
+  --radius-action: 8px;
+  --radius-control: 9px;
+  --radius-grid: 16px;
+  --radius-panel: 14px;
+  --radius-tile: 12px;
+
+  --shadow-grid: 0 10px 30px rgba(15, 23, 42, 0.045);
+  --shadow-popover: 0 16px 35px rgba(15, 23, 42, 0.12);
+
   /* -----------------------------------------------------
        Brand
     ----------------------------------------------------- */
@@ -157,6 +180,11 @@ html {
 }
 
 body {
+  // سایه‌های وابسته به رنگ اصلی باید در محدوده پالت فعال محاسبه شوند.
+  --shadow-action: 0 6px 14px color-mix(in srgb, var(--primaryColor) 16%, transparent);
+  --shadow-action-hover: 0 8px 18px color-mix(in srgb, var(--primaryColor) 22%, transparent);
+  --shadow-focus: 0 0 0 3px color-mix(in srgb, var(--primaryColor) 9%, transparent);
+
   margin: 0;
   padding: 0;
 
