@@ -199,7 +199,7 @@
                                 width: 42px;
                                 height: 42px;
                                 margin-right: 8px;
-                                border: 2px solid #C2CDFF;
+                                border: 2px solid var(--borderColor);
                             }
                         }
                         &::after {
@@ -250,9 +250,9 @@
             box-shadow: rgba(149, 157, 165, 0.12) 0px 8px 24px;
         }
         &.dark-header {
-            --borderColor: #172036;
+            --borderColor: color-mix(in srgb, var(--headingColor) 19%, var(--cardBgColor));
             color: var(--bodyColor);
-            --bodyColor: #8695AA;
+
 
             a {
                 color: var(--whiteColor);
@@ -265,7 +265,7 @@
                 color: var(--whiteColor) !important;
             }
             &.bg-white, .bg-white {
-                background-color: #0C1427 !important;
+                background-color: var(--cardBgColor) !important;
             }
             .bg-black {
                 background-color: var(--whiteColor) !important;
@@ -580,7 +580,7 @@
             margin-top: 14px;
             overflow: hidden;
             border-radius: 7px;
-            background: var(--whiteColor);
+            background: var(--cardBgColor);
             box-shadow: 0px 4px 45px 0px rgba(0, 0, 0, 0.10);
 
             .mat-mdc-menu-content {
@@ -598,7 +598,7 @@
                         width: 31px;
                         height: 31px;
                         margin-right: 9px;
-                        border: 2px solid #C2CDFF;
+                        border: 2px solid var(--borderColor);
                     }
                     div {
                         span {
@@ -674,7 +674,7 @@
                 background: #0A0E19;
             }
             &.profile-menu-dropdown {
-                background: #0A0E19;
+                background: var(--cardBgColor);
             }
         }
         .with-navbar {
@@ -1478,6 +1478,11 @@
 
 }
 ::ng-deep .mat-mdc-menu-panel.profile-menu-dropdown {
+    .admin {
+        color: var(--bodyColor);
+        gap: 8px;
+        > div { min-width: 0; overflow-wrap: anywhere; }
+    }
     .account-actions {
         padding-inline: 8px;
 
@@ -1505,9 +1510,7 @@
     }
 }
 
-::ng-deep .dark-theme .profile-menu-dropdown .account-actions [mat-menu-item] {
-    color: var(--whiteColor);
-}
+
 
 /* Keep the toolbar state layer independent of filled action buttons. */
 ::ng-deep .header-area .inner-area {
@@ -1538,7 +1541,7 @@
 
         &:not(:disabled):active,
         &[aria-expanded="true"] {
-            background-color: color-mix(in srgb, var(--bodyColor) 18%, transparent);
+            background-color: color-mix(in srgb, var(--bodyColor) var(--toolbar-active-opacity), transparent);
         }
     }
 
