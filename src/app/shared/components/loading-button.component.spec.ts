@@ -25,6 +25,29 @@ describe('Shared loading behavior', () => {
     expect(button.disabled).toBe(false);
   });
 
+  it('only emits an enabled standalone action, never a submit', () => {
+    const fixture = TestBed.createComponent(LoadingButtonComponent);
+    fixture.componentRef.setInput('label', 'قفل حساب');
+    fixture.componentRef.setInput('variant', 'outlined');
+    fixture.componentRef.setInput('loading', false);
+    let actions = 0;
+    fixture.componentInstance.action.subscribe(() => actions++);
+    fixture.detectChanges();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('button');
+    expect(button.type).toBe('button');
+    button.click();
+    expect(actions).toBe(1);
+    fixture.componentRef.setInput('loading', true);
+    fixture.detectChanges();
+    button.click();
+    expect(actions).toBe(1);
+    fixture.componentRef.setInput('loading', false);
+    fixture.componentRef.setInput('type', 'submit');
+    fixture.detectChanges();
+    button.click();
+    expect(actions).toBe(1);
+  });
+
   it('blocks duplicate saves and permits retry after failure', () => {
     const state = TestBed.runInInjectionContext(() => new FormRequest());
     const form = new FormGroup({});
