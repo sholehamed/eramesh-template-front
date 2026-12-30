@@ -2,11 +2,13 @@ import { Injectable, signal, effect } from '@angular/core';
 
 const palettes = [
     { id: 'rose', label: 'رز' },
-    { id: 'jade', label: 'یشمی' },
-    { id: 'ocean', label: 'اقیانوس' },
-    { id: 'iris', label: 'زنبق' },
-    { id: 'copper', label: 'مسی' },
-    { id: 'slate', label: 'سنگی' },
+    { id: 'jade', label: 'زمرد' },
+    { id: 'iris', label: 'آلو' },
+    { id: 'ocean', label: 'سرمه‌ای' },
+    { id: 'copper', label: 'برنز' },
+    { id: 'slate', label: 'مخمل مشکی' },
+    { id: 'teal', label: 'فیروزه‌ای' },
+    { id: 'wine', label: 'شرابی' },
 ] as const;
 type PaletteId = typeof palettes[number]['id'];
 
