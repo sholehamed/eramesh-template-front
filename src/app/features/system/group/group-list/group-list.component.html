@@ -17,7 +17,7 @@
   
 
 <ng-template [gridCellTemplate]="'isActive'" let-value="value" let-row="row">
-    <app-cell-toggle [disabled]="!(uiAccess.allows('system.groups.action.change-state'))" (toggleChanged)="changeState(row.id)"  [value]="value" ></app-cell-toggle>
+    <app-cell-toggle trueLabel="فعال" falseLabel="غیرفعال" [disabled]="!(uiAccess.allows('system.groups.action.change-state'))" (toggleChanged)="changeState(row.id)"  [value]="value" ></app-cell-toggle>
 </ng-template>
  <ng-template #HeaderActions>
           @if (uiAccess.allows('system.groups.create')) {
@@ -42,12 +42,12 @@
             <i class="ri-more-fill" aria-hidden="true"></i>
         </button>
 
-        <mat-menu #actionMenu="matMenu" class="card-header-menu" xPosition="before">
+        <mat-menu #actionMenu="matMenu" class="grid-actions-menu" xPosition="before">
             @if (canManageRoles()) {
-                <button mat-menu-item [routerLink]="row.id+'/roles'" type="button">مدیریت نقش‌ها</button>
+                <button mat-menu-item [routerLink]="row.id+'/roles'" type="button"><i class="ri-shield-user-line" aria-hidden="true"></i> مدیریت نقش‌ها</button>
             }
             @if (canManageMembers()) {
-                <button mat-menu-item [routerLink]="row.id+'/members'" type="button">مدیریت اعضای گروه</button>
+                <button mat-menu-item [routerLink]="row.id+'/members'" type="button"><i class="ri-group-line" aria-hidden="true"></i> مدیریت اعضای گروه</button>
             }
             @if (uiAccess.allows('system.groups.edit')) {
                 <button mat-menu-item [routerLink]="row.id+'/edit'" type="button"><i class="ri-edit-line" aria-hidden="true"></i> ویرایش</button>
