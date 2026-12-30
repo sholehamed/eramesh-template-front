@@ -18,6 +18,15 @@ export interface ConfirmDialogData {
   selector: 'app-confirm-dialog',
   standalone: true,
   imports: [CommonModule, MatButtonModule, MatDialogModule],
+  styles: `
+    [mat-dialog-title], [mat-dialog-content] p, button {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    [mat-dialog-content] p { color: var(--bodyColor); }
+    [mat-dialog-actions] { flex-wrap: wrap; gap: 8px; }
+    button:focus-visible { outline: 2px solid var(--primaryColor) !important; outline-offset: 2px; }
+  `,
   template: `
     <h1 mat-dialog-title>
       {{ data.title || 'هشدار' }}
@@ -28,11 +37,11 @@ export interface ConfirmDialogData {
     </div>
 
     <div mat-dialog-actions align="end">
-      <button mat-button (click)="close(false)">
+      <button type="button" mat-button (click)="close(false)">
         {{ data.cancelLabel || 'لغو' }}
       </button>
 
-      <button mat-flat-button color="primary" (click)="close(true)" cdkFocusInitial>
+      <button type="button" mat-flat-button color="primary" (click)="close(true)" cdkFocusInitial>
         {{ data.acceptLabel || 'تأیید' }}
       </button>
     </div>
