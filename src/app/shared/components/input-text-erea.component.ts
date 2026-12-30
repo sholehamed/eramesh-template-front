@@ -26,17 +26,19 @@ import { ValidationError } from './input-string.component';
   ],
   template: `<div class="form-group">
     @if (label) {
-        <label class="main-label d-block fw-medium text-black" [for]="id">
+        <label class="main-label d-block fw-medium" [for]="id || controlName">
             {{ label }}
         </label>
     }
-    <mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
         @if (placeholder) {
             <mat-label>{{ placeholder }}</mat-label>
         }
         <textarea matInput [rows]="rows"
                [type]="inputType"
-               [id]="id"
+               [id]="id || controlName"
+          [attr.aria-errormessage]="getErrorMessage() ? (id || controlName) + '-error' : null"
+          [attr.aria-invalid]="!!getErrorMessage()"
                [formControlName]="controlName"></textarea>
         @if(icon){
             <mat-icon matSuffix>{{icon}}</mat-icon>
@@ -57,7 +59,7 @@ import { ValidationError } from './input-string.component';
     </mat-form-field>
 
     @if (getErrorMessage()) {
-        <div class="error text-danger">
+        <div class="field-feedback field-error" [id]="(id || controlName) + '-error'" role="alert">
             {{ getErrorMessage() }}
         </div>
     }
