@@ -671,7 +671,7 @@
     right: 25px;
     bottom: 25px;
     position: fixed !important;
-    color: var(--whiteColor) !important;
+    color: var(--on-primary) !important;
     background-color: var(--primaryColor);
     box-shadow: 0 1px 20px 1px var(--primaryColor);
     padding: {
@@ -801,8 +801,8 @@
 }
 .palette-label { display: flex; align-items: center; gap: 6px; }
 .palette-sample {
-    width: 36px;
+    width: 45px;
     height: 18px;
     border-radius: 6px;
-    background: linear-gradient(90deg, var(--sample-hover) 33%, var(--sample-main) 33% 67%, var(--sample-soft) 67%);
+    background: linear-gradient(90deg, var(--sw1) 20%, var(--sw2) 20% 40%, var(--sw3) 40% 60%, var(--sw4) 60% 80%, var(--sw5) 80%);
 }
