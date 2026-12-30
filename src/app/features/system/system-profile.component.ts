@@ -1,3 +1,4 @@
+import { avatarPictureId } from '../../shared/services/token-storage.service';
 import { SidebarMenuService } from '../../shared/layouts/dashboard-layout/common/sidebar/sidebar-menu.service';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -63,10 +64,7 @@ export class SystemProfileComponent {
   readonly roles = signal<string[] | null>(null);
   readonly rolesFailed = signal(false);
 
-  pictureId(value?: string | null): string | null {
-    const id = value?.trim();
-    return !id || id === 'null' || id === 'undefined' ? null : id;
-  }
+  readonly pictureId = avatarPictureId;
 
   loadRoles(): void {
     if (!this.user()) return;

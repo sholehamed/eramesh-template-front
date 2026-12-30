@@ -148,7 +148,7 @@ export class AuthService {
     this.CallUserInfo();
   }
   saveUserInfo(info: UserInfo) {
-    this._tokenStorage.setUserInfo(info.given_name, info.tenant_id!, info.tenant!, info.picture!,info.account_type,info.username,info.sub);
+    this._tokenStorage.setUserInfo(info.given_name, info.tenant_id!, info.tenant!, info.picture,info.account_type,info.username,info.sub);
   }
   getFullName() {
     return this._tokenStorage.getUserFullname();

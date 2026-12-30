@@ -21,3 +21,22 @@ describe('System account cleanup', () => {
     }
   });
 });
+
+describe('Account picture storage', () => {
+  it('ignores legacy placeholders and removes stale pictures on account change', () => {
+    const storage = new TokenStorageService();
+    try {
+      for (const value of ['null', 'undefined', '  ']) {
+        localStorage.setItem('picture', value);
+        expect(storage.getUserPicture()).toBeNull();
+      }
+      storage.setUserInfo('A', '', '', ' photo-id ', 'system', 'one', '1');
+      expect(storage.getUserPicture()).toBe('photo-id');
+      storage.setUserInfo('B', '', '', null, 'system', 'two', '2');
+      expect(localStorage.getItem('picture')).toBeNull();
+      expect(storage.getUserPicture()).toBeNull();
+    } finally {
+      storage.clear();
+    }
+  });
+});
