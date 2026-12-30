@@ -620,6 +620,13 @@ body[data-palette] :is(app-custom-input, app-custom-select, app-custom-text-erea
     &.mat-form-field-disabled .mat-mdc-text-field-wrapper {
       background-color: var(--disabled-surface);
     }
+    .mat-mdc-text-field-wrapper { padding-inline: 14px; }
+    .mat-mdc-form-field-infix { min-width: 0; }
+    :is(input, textarea)::placeholder {
+      color: var(--mutedColor);
+      opacity: 1;
+    }
+    input::placeholder { text-overflow: ellipsis; }
     textarea.mat-mdc-input-element { resize: vertical; }
     &.mat-form-field-invalid, &.field-invalid { --field-accent: var(--errorColor); }
     &.mat-focused .mat-mdc-text-field-wrapper {
