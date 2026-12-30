@@ -11,6 +11,7 @@ describe('SkeletonComponent', () => {
     for (const [kind, selector, count] of [
       ['metric', '.circle', 1],
       ['chart', '.plot', 1],
+      ['form', '.field', 4],
       ['rows', '.lines span', 3],
     ] as const) {
       fixture.componentRef.setInput('kind', kind);
