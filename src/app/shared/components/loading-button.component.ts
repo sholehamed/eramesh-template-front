@@ -1,10 +1,11 @@
-import { Component, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 
 @Component({
   selector: 'app-loading-button',
   standalone: true,
-  imports: [MatButtonModule],
+  imports: [MatButtonModule, NgTemplateOutlet],
   styles: `
     :host { display: contents; }
     .progress-icon {
@@ -21,8 +22,18 @@ import { MatButtonModule } from '@angular/material/button';
     @keyframes turn { to { transform: rotate(1turn); } }
   `,
   template: `
-    <button mat-flat-button color="primary" [type]="type()"
-            [disabled]="loading() || disabled()" [attr.aria-busy]="loading()">
+    @if (variant() === 'outlined') {
+      <button mat-stroked-button [type]="type()" [disabled]="loading() || disabled()"
+              [attr.aria-busy]="loading()" (click)="activate()">
+        <ng-container [ngTemplateOutlet]="content" />
+      </button>
+    } @else {
+      <button mat-flat-button color="primary" [type]="type()" [disabled]="loading() || disabled()"
+              [attr.aria-busy]="loading()" (click)="activate()">
+        <ng-container [ngTemplateOutlet]="content" />
+      </button>
+    }
+    <ng-template #content>
       @if (loading()) {
         <span class="progress-icon" aria-hidden="true"></span>
         <span role="status">{{ loadingLabel() }}</span>
@@ -30,10 +41,17 @@ import { MatButtonModule } from '@angular/material/button';
         @if (icon()) { <i class="material-symbols-outlined" aria-hidden="true">{{ icon() }}</i> }
         {{ label() }}
       }
-    </button>
+    </ng-template>
   `,
 })
 export class LoadingButtonComponent {
+  readonly variant = input<'filled' | 'outlined'>('filled');
+  readonly action = output<void>();
+
+  protected activate(): void {
+    if (this.type() === 'button' && !this.loading() && !this.disabled()) this.action.emit();
+  }
+
   readonly type = input<'button' | 'submit'>('button');
   readonly loading = input.required<boolean>();
   readonly disabled = input(false);
