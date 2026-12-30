@@ -1,15 +1,13 @@
 <div class="avatar-field-wrapper">
-  <!-- هدر یا برچسب فیلد -->
-   @if (label) {
-     <label class="avatar-field-label">{{label}}</label>
-   }
+  @if (label) {
+    <span class="avatar-field-label">{{ label }}</span>
+  }
 
   <div
     class="avatar-container"
     [style.width.px]="size"
     [style.height.px]="size"
-    [class.readonly]="!canEdit"
-    (click)="openFilePicker()"
+    [attr.aria-busy]="isUploading || externalBusy"
   >
     <img
       *ngIf="imageSrc; else defaultAvatar"
@@ -23,24 +21,27 @@
       <span class="avatar-image avatar-placeholder material-symbols-outlined" aria-hidden="true" [style.font-size.px]="size * 0.6">person</span>
     </ng-template>
 
-    <!-- دکمه ریلود پیش‌نمایش -->
+    @if (canEdit) {
+      <button type="button" class="avatar-picker"
+              [disabled]="disabled || isUploading || externalBusy"
+              [attr.aria-label]="imageSrc ? 'تغییر تصویر' : 'انتخاب تصویر'"
+              (click)="openFilePicker()">
+        <span class="camera material-symbols-outlined" aria-hidden="true">photo_camera</span>
+      </button>
+    }
+
     <button
       *ngIf="(imageId || selfPreview) && refresh"
       [disabled]="externalBusy || isUploading"
       type="button"
       class="reload-button"
-      title="Reload preview"
+      aria-label="بارگیری دوباره پیش‌نمایش"
+      title="بارگیری دوباره پیش‌نمایش"
       (click)="reloadPreview($event)"
     >
-      ↻
+      <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
     </button>
 
-    <!-- اورلی برای حالت ویرایش -->
-    <div class="overlay" *ngIf="canEdit">
-      <span>{{ selfPreview ? 'تغییر تصویر' : 'Upload' }}</span>
-    </div>
-
-    <!-- اینپوت فایل پنهان -->
     <input
       *ngIf="canEdit"
       [disabled]="disabled || isUploading || externalBusy"
