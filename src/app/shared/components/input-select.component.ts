@@ -40,11 +40,10 @@ import { MatIconModule } from '@angular/material/icon';
       }
 
       <mat-form-field subscriptSizing="dynamic">
-        @if (placeholder) {
-          <mat-label>{{ placeholder }}</mat-label>
-        }
         <mat-select
           [compareWith]="compareWith"
+          [placeholder]="placeholder"
+          [aria-label]="label ? '' : (placeholder || controlName)"
           [aria-labelledby]="label ? (id || controlName) + '-label' : ''"
           [id]="id || controlName"
           [attr.aria-errormessage]="getErrorMessage() ? (id || controlName) + '-error' : null"
