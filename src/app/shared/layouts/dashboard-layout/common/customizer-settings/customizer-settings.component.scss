@@ -790,8 +790,10 @@
     color: var(--headingColor);
     border: 1px solid var(--borderColor);
     border-radius: 12px;
-    min-height: 48px;
-    padding-inline: 6px;
+    min-height: 76px;
+    height: auto;
+    padding: 8px;
+    ::ng-deep .mdc-button__label { width: 100%; }
     &:hover { background: var(--panel-hover); }
     &[aria-pressed="true"] {
         border-color: var(--primaryColor);
@@ -799,10 +801,31 @@
     }
     &:focus-visible { outline: 2px solid var(--primaryColor); outline-offset: 2px; }
 }
-.palette-label { display: flex; align-items: center; gap: 6px; }
+.palette-label {
+    display: grid;
+    gap: 6px;
+    position: relative;
+    min-width: min(104px, 100%);
+}
+.palette-name {
+    background: var(--sample-fill);
+    color: var(--on-primary);
+    padding: 4px 20px;
+    border-radius: 7px;
+    font: inherit;
+    line-height: 1.65;
+    white-space: normal;
+}
+.palette-check {
+    position: absolute;
+    inset-inline-start: 5px;
+    top: 4px;
+    line-height: 1.65;
+    color: var(--on-primary);
+}
 .palette-sample {
-    width: 45px;
-    height: 18px;
+    width: 100%;
+    height: 10px;
     border-radius: 6px;
     background: linear-gradient(90deg, var(--sw1) 20%, var(--sw2) 20% 40%, var(--sw3) 40% 60%, var(--sw4) 60% 80%, var(--sw5) 80%);
 }
