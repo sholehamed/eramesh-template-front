@@ -33,12 +33,13 @@ export class SystemDashboardComponent implements OnInit, OnChanges {
     { key: 'status', label: 'وضعیت', type: 'text' },
   ];
   readonly trendKey = signal<TrendKey>('tenantRegistrations');
+  readonly dailyDetail = signal(false);
   readonly periods = [7, 30, 90] as const;
   readonly period = signal<7 | 30 | 90>(7);
   readonly charts = computed(() => {
     const data = this.dashboard();
     if (!data) return null;
-    const trend = dashboardTrend(data, this.trendKey(), this.period());
+    const trend = dashboardTrend(data, this.trendKey(), this.period(), this.dailyDetail());
     return {
       trend,
       users: userSplit(data.systemUsers, data.tenantUsers),

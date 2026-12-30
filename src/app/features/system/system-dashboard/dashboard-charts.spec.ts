@@ -47,3 +47,17 @@ it('switches series independently and hides unavailable metrics during rollout',
   expect(dashboardTrend(legacy, 'userRegistrations', 90)?.selected.key).toBe('tenantRegistrations');
   expect(dashboardTrend({}, 'settledOrdersByDay', 7)).toBeNull();
 });
+
+it('preserves totals, boundaries and zero buckets in compact views', () => {
+  const tenantRegistrations = Array.from({length: 90}, (_, i) => ({
+    day: new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
+    count: [0, 14, 15, 60, 64, 65, 89].includes(i) ? 1 : 0
+  }));
+  const trend = (period: 7 | 30 | 90, daily = false) =>
+    dashboardTrend({tenantRegistrations}, 'tenantRegistrations', period, daily)!;
+  expect(trend(7).days).toHaveLength(7);
+  expect(trend(30).days.map(d => d.count)).toEqual([2, 1, 0, 0, 0, 1]);
+  expect(trend(90).days.map(d => d.count)).toEqual([2, 1, 0, 0, 3, 1]);
+  expect(trend(90, true).days).toHaveLength(90);
+  expect(trend(90).total).toBe(trend(90, true).total);
+});

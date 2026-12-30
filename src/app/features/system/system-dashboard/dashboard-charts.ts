@@ -47,9 +47,20 @@ const series = [
   { key: 'settledOrdersByDay', label: 'سفارش‌های تسویه‌شده', unit: 'سفارش تسویه‌شده' },
 ] as const;
 
-export function dashboardTrend(data: Pick<SuperDashboardDto, TrendKey>, key: TrendKey, period: 7 | 30 | 90) {
+export function dashboardTrend(data: Pick<SuperDashboardDto, TrendKey>, key: TrendKey, period: 7 | 30 | 90, daily = false) {
   const available = series.filter(item => data[item.key]?.length === 90);
   const selected = available.find(item => item.key === key) ?? available[0];
   if (!selected) return null;
-  return { available, selected, ...registrationWindow(data[selected.key]!, period) };
+  const window = registrationWindow(data[selected.key]!, period);
+  const step = daily || period === 7 ? 1 : period / 6;
+  if (step === 1) return { available, selected, step, ...window };
+  const buckets = [];
+  for (let i = 0; i < window.days.length; i += step) {
+    const group = window.days.slice(i, i + step);
+    buckets.push({
+      label: group[0].label + ' تا ' + group[group.length - 1].label,
+      count: group.reduce((sum, day) => sum + day.count, 0)
+    });
+  }
+  return { available, selected, step, total: window.total, days: comparisons(buckets) };
 }
