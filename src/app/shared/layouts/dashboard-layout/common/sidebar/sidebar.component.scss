@@ -1,3 +1,5 @@
+@use '../../../../panel-breakpoints' as bp;
+
 ::ng-deep {
     .sidebar-area {
         --sidebar-selected: color-mix(in srgb, var(--primaryColor) var(--navigation-selected-opacity), transparent);
@@ -983,7 +985,7 @@
 }
 
 /* Max width 767px */
-@media only screen and (max-width : 767px) {
+@media only screen and (max-width : bp.$phone-max) {
 
     ::ng-deep {
         .sidebar-area {
@@ -1169,10 +1171,10 @@
 }
 
 /* Min width 576px to Max width 767px */
-@media only screen and (min-width : 576px) and (max-width : 767px) {}
+@media only screen and (min-width : bp.$wide-phone) and (max-width : bp.$phone-max) {}
 
 /* Min width 768px to Max width 991px */
-@media only screen and (min-width : 768px) and (max-width : 991px) {
+@media only screen and (min-width : bp.$tablet) and (max-width : bp.$tablet-max) {
 
     ::ng-deep {
         .sidebar-area {
@@ -1212,7 +1214,7 @@
 }
 
 /* Min width 992px to Max width 1199px */
-@media only screen and (min-width : 992px) and (max-width : 1199px) {
+@media only screen and (min-width : bp.$desktop) and (max-width : bp.$desktop-max) {
 
     ::ng-deep {
         .sidebar-area {
@@ -1252,7 +1254,7 @@
 }
 
 /* Min width 1200px */
-@media (min-width: 1200px) {
+@media (min-width: bp.$wide) {
     
     ::ng-deep {
         .sidebar-area {
@@ -1457,7 +1459,7 @@
 }
 
 /* Min width 1200px to Max width 1399px */
-@media only screen and (min-width: 1200px) and (max-width: 1399px) {
+@media only screen and (min-width: bp.$wide) and (max-width: bp.$wide-max) {
 
     ::ng-deep {
         .sidebar-area {
@@ -1476,7 +1478,7 @@
 }
 
 /* Min width 1600px */
-@media only screen and (min-width: 1600px) {}
+@media only screen and (min-width: bp.$large) {}
 
 .role-selector{
 margin-top: 20px;
