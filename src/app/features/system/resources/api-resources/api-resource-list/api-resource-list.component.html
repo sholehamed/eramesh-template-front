@@ -3,6 +3,9 @@
 
 @if (syncError) { <p role="alert">{{ syncError }}</p> }
 <app-grid #grid
+  [loading]="gridRequest.loading()"
+  [loadError]="gridRequest.error()"
+  [allowRetry]="gridRequest.allowRetry()"
   [columns]="columns"
   [data]="list()"
   [enableActions]="true"
