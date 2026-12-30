@@ -7,20 +7,20 @@
   @if (dashboard(); as data) {
     <section class="overview" dir="rtl" aria-label="آمار سیستم">
       <div class="metrics">
-        <app-count-widget [compact]="true" Icon="business" Title="کل مستأجرها" [Value]="data.totalTenants" />
-        <app-count-widget [compact]="true" Icon="check_circle" Title="مستأجرهای فعال" [Value]="data.activeTenants" />
+        <app-count-widget [compact]="true" class="metric-info" Icon="business" Title="کل مستأجرها" [Value]="data.totalTenants" />
+        <app-count-widget [compact]="true" class="metric-positive" Icon="check_circle" Title="مستأجرهای فعال" [Value]="data.activeTenants" />
         <app-count-widget [compact]="true" Icon="event_available" Title="دوره‌های اشتراک فعال ثبت‌شده" [Value]="data.activeSubscriptionPeriods" />
-        <app-count-widget [compact]="true" Icon="pending" Title="سفارش‌های در انتظار" [Value]="data.pendingPlanOrders" />
+        <app-count-widget [compact]="true" class="metric-pending" Icon="pending" Title="سفارش‌های در انتظار" [Value]="data.pendingPlanOrders" />
       </div>
       <div class="comparisons">
         @for (chart of [
-          { title: 'وضعیت مستأجرها', first: 'فعال', second: 'غیرفعال', a: data.activeTenants, b: data.inactiveTenants, empty: 'هنوز مستأجری ثبت نشده است.' },
-          { title: 'سفارش‌های پلن', first: 'تسویه‌شده', second: 'در انتظار', a: data.settledPlanOrders, b: data.pendingPlanOrders, empty: 'سفارش تسویه‌شده یا در انتظاری وجود ندارد.' }
+          { title: 'وضعیت مستأجرها', first: 'فعال', second: 'غیرفعال', pending: false, a: data.activeTenants, b: data.inactiveTenants, empty: 'هنوز مستأجری ثبت نشده است.' },
+          { title: 'سفارش‌های پلن', first: 'تسویه‌شده', second: 'در انتظار', pending: true, a: data.settledPlanOrders, b: data.pendingPlanOrders, empty: 'سفارش تسویه‌شده یا در انتظاری وجود ندارد.' }
         ]; track chart.title) {
           <mat-card class="panel">
             <h2>{{ chart.title }}</h2>
             @if (chart.a + chart.b > 0) {
-              <div class="breakdown">
+              <div class="breakdown" [class.has-pending]="chart.pending">
                 <div class="ring" aria-hidden="true"
                      [style.--share]="(100 * chart.a / (chart.a + chart.b)) + '%'">
                   <strong>{{ chart.a + chart.b }}</strong>
@@ -31,7 +31,7 @@
                 </div>
               </div>
             } @else {
-              <div class="breakdown">
+              <div class="breakdown" [class.has-pending]="chart.pending">
                 <div class="ring empty" aria-hidden="true">—</div>
                 <p>{{chart.empty}}</p>
               </div>
@@ -40,7 +40,7 @@
         }
       </div>
       <div class="metrics">
-        <app-count-widget [compact]="true" Icon="group" Title="کل کاربران" [Value]="data.totalUsers" />
+        <app-count-widget [compact]="true" class="metric-info" Icon="group" Title="کل کاربران" [Value]="data.totalUsers" />
         <app-count-widget [compact]="true" Icon="admin_panel_settings" Title="کل نقش‌ها" [Value]="data.totalRoles" />
         <app-count-widget [compact]="true" Icon="key" Title="کل مجوزها" [Value]="data.totalPermissions" />
         <app-count-widget [compact]="true" Icon="inventory_2" Title="نسخه‌های منتشرشده پلن" [Value]="data.publishedPlanVersions" />
