@@ -780,3 +780,29 @@
         .dot-checkbox { flex-shrink: 0; }
     }
 }
+
+.palette-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr));
+    gap: 8px;
+}
+.settings-sidebar button.palette-choice {
+    color: var(--headingColor);
+    border: 1px solid var(--borderColor);
+    border-radius: 12px;
+    min-height: 48px;
+    padding-inline: 6px;
+    &:hover { background: var(--panel-hover); }
+    &[aria-pressed="true"] {
+        border-color: var(--primaryColor);
+        background: color-mix(in srgb, var(--primaryColor) 12%, transparent);
+    }
+    &:focus-visible { outline: 2px solid var(--primaryColor); outline-offset: 2px; }
+}
+.palette-label { display: flex; align-items: center; gap: 6px; }
+.palette-sample {
+    width: 36px;
+    height: 18px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--sample-hover) 33%, var(--sample-main) 33% 67%, var(--sample-soft) 67%);
+}
