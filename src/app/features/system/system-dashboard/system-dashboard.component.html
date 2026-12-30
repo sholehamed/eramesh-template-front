@@ -5,24 +5,47 @@
   @if (loading()) { <p role="status">در حال دریافت اطلاعات داشبورد...</p> }
   @if (error()) { <p role="alert">{{ error() }}</p> <button mat-button type="button" (click)="loadDashboard()">تلاش مجدد</button> }
   @if (dashboard(); as data) {
-    <div class="row">
-      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="business" Title="کل مستأجرها" [Value]="data.totalTenants" /></div>
-      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="check_circle" Title="مستأجرهای فعال" [Value]="data.activeTenants" /></div>
-      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="group" Title="کل کاربران" [Value]="data.totalUsers" /></div>
-      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="admin_panel_settings" Title="کل نقش‌ها" [Value]="data.totalRoles" /></div>
-      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="key" Title="کل مجوزها" [Value]="data.totalPermissions" /></div>
-      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="inventory_2" Title="نسخه‌های منتشرشده پلن" [Value]="data.publishedPlanVersions" /></div>
-      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="pending" Title="سفارش‌های در انتظار" [Value]="data.pendingPlanOrders" /></div>
-      <div class="col-xxl-3 col-sm-6"><app-count-widget Icon="event_available" Title="دوره‌های اشتراک فعال ثبت‌شده" [Value]="data.activeSubscriptionPeriods" /></div>
-    </div>
+    <section class="overview" dir="rtl" aria-label="آمار سیستم">
+      <div class="metrics">
+        <app-count-widget [compact]="true" Icon="business" Title="کل مستأجرها" [Value]="data.totalTenants" />
+        <app-count-widget [compact]="true" Icon="check_circle" Title="مستأجرهای فعال" [Value]="data.activeTenants" />
+        <app-count-widget [compact]="true" Icon="event_available" Title="دوره‌های اشتراک فعال ثبت‌شده" [Value]="data.activeSubscriptionPeriods" />
+        <app-count-widget [compact]="true" Icon="pending" Title="سفارش‌های در انتظار" [Value]="data.pendingPlanOrders" />
+      </div>
+      <div class="comparisons">
+        @for (chart of [
+          { title: 'وضعیت مستأجرها', first: 'فعال', second: 'غیرفعال', a: data.activeTenants, b: data.inactiveTenants, empty: 'هنوز مستأجری ثبت نشده است.' },
+          { title: 'سفارش‌های پلن', first: 'تسویه‌شده', second: 'در انتظار', a: data.settledPlanOrders, b: data.pendingPlanOrders, empty: 'سفارش تسویه‌شده یا در انتظاری وجود ندارد.' }
+        ]; track chart.title) {
+          <mat-card class="panel">
+            <h2>{{ chart.title }}</h2>
+            @if (chart.a + chart.b > 0) {
+              <div class="bar" aria-hidden="true">
+                <span [style.flex-grow]="chart.a"></span><span [style.flex-grow]="chart.b"></span>
+              </div>
+              <div class="legend">
+                <span>{{chart.first}} <strong>{{chart.a}}</strong></span>
+                <span>{{chart.second}} <strong>{{chart.b}}</strong></span>
+              </div>
+            } @else { <p>{{chart.empty}}</p> }
+          </mat-card>
+        }
+      </div>
+      <div class="metrics">
+        <app-count-widget [compact]="true" Icon="group" Title="کل کاربران" [Value]="data.totalUsers" />
+        <app-count-widget [compact]="true" Icon="admin_panel_settings" Title="کل نقش‌ها" [Value]="data.totalRoles" />
+        <app-count-widget [compact]="true" Icon="key" Title="کل مجوزها" [Value]="data.totalPermissions" />
+        <app-count-widget [compact]="true" Icon="inventory_2" Title="نسخه‌های منتشرشده پلن" [Value]="data.publishedPlanVersions" />
+      </div>
     @if (recent(); as list) {
-      <mat-card class="mb-25 border-radius">
+      <mat-card class="panel recent">
         <mat-card-content>
           @if (canOpenTenants()) { <button mat-button routerLink="/system/tenants" type="button">فهرست مستأجرها</button> }
           @if (list.totalCount === 0) { <p>مستأجر جدیدی ثبت نشده است.</p> }
-          @else { <app-grid title="مستأجرهای اخیر" [columns]="columns" [data]="list" [autoLoad]="false" [enableSearch]="false" [enableAddButton]="false" [pageSize]="6" [pageSizeOptions]="[6]" /> }
+          @else { <div class="grid-scroll"><app-grid title="مستأجرهای اخیر" [columns]="columns" [data]="list" [autoLoad]="false" [enableSearch]="false" [enableAddButton]="false" [pageSize]="6" [pageSizeOptions]="[6]" /></div> }
         </mat-card-content>
       </mat-card>
     }
+    </section>
   }
 }
