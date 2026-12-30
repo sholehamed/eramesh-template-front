@@ -1,3 +1,5 @@
+@use '../../panel-breakpoints' as bp;
+
 .refined-table-card {
     border-radius: var(--radius-grid) !important;
     overflow: hidden;
@@ -342,7 +344,7 @@
     }
 }
 
-@media (max-width: 767px) {
+@media (max-width: bp.$phone-max) {
     .refined-input-search
      {
     width: 50vw !important;
@@ -428,7 +430,7 @@
     width: 280px;
     flex-shrink: 0;
 }
-@media (max-width: 767px) {
+@media (max-width: bp.$phone-max) {
     .refined-header-actions{
         btn{
            
