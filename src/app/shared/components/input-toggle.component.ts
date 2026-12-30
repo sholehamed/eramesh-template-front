@@ -5,45 +5,28 @@ import {
   FormGroupDirective,
   ReactiveFormsModule
 } from '@angular/forms';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ValidationError } from './input-string.component';
 
 @Component({
   selector: 'app-custom-toggle',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    MatSlideToggleModule
-  ],
-  viewProviders: [
-    { provide: ControlContainer, useExisting: FormGroupDirective }
-  ],
-  template: `<div class="form-group">
-    <mat-slide-toggle
-        [id]="id"
-        [formControlName]="controlName"
-        [color]="color"
-        [labelPosition]="labelPosition"
-        (change)="onToggleChange($event.checked)">
-        {{ label }}
-    </mat-slide-toggle>
-
-    @if (getErrorMessage()) {
-        <div class="error text-danger">
-            {{ getErrorMessage() }}
-        </div>
-    }
-</div>
-`,
-  styles: [`
-    .form-group {
-      margin-bottom: 1rem;
-    }
-    .error {
-      margin-top: 0.25rem;
-      font-size: 0.85rem;
-    }
-  `]
+  imports: [ReactiveFormsModule],
+  viewProviders: [{ provide: ControlContainer, useExisting: FormGroupDirective }],
+  template: `
+    <div class="switch-field">
+      <label class="ui-switch" [class.warn]="color === 'warn'" [class.label-first]="labelPosition === 'before'">
+        <input #toggle type="checkbox" role="switch" [attr.id]="id || null"
+               [formControlName]="controlName" [attr.aria-label]="label || controlName"
+               (change)="onToggleChange(toggle.checked)" />
+        <span class="track" aria-hidden="true"></span>
+        <span class="caption">{{ label }}</span>
+      </label>
+      @if (getErrorMessage(); as message) {
+        <div class="switch-error" role="alert">{{ message }}</div>
+      }
+    </div>
+  `,
+  styleUrl: './switch.component.css',
 })
 export class CustomToggleComponent {
   @Input({ required: true }) controlName!: string;

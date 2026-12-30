@@ -1,49 +1,19 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
-import {
-  ControlContainer,
-  FormGroupDirective,
-  ReactiveFormsModule
-} from '@angular/forms';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 
 @Component({
   selector: 'app-cell-toggle',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    MatSlideToggleModule
-  ],
-  viewProviders: [
-    { provide: ControlContainer, useExisting: FormGroupDirective }
-  ],
-  template: `<div class="form-group">
-    <mat-slide-toggle #check
-        [id]="id"
-        [color]="color"
-        [checked]="value"
-        [disabled]="disabled"
-        [labelPosition]="labelPosition"
-        (change)="onToggleChange($event.checked)">
-        @if(check.checked){
-          {{ trueLabel }}
-        }
-        @else  {
-          {{ falseLabel }}
-        }
-    </mat-slide-toggle>
-
-   
-</div>
-`,
-  styles: [`
-    .form-group {
-      margin-bottom: 1rem;
-    }
-    .error {
-      margin-top: 0.25rem;
-      font-size: 0.85rem;
-    }
-  `]
+  template: `
+    <label class="ui-switch" [class.warn]="color === 'warn'" [class.label-first]="labelPosition === 'before'">
+      <input #toggle type="checkbox" role="switch" [attr.id]="id || null"
+             [checked]="value" [disabled]="disabled"
+             [attr.aria-label]="(toggle.checked ? trueLabel : falseLabel) || 'تغییر وضعیت'"
+             (change)="onToggleChange(toggle.checked)" />
+      <span class="track" aria-hidden="true"></span>
+      <span class="caption">{{ toggle.checked ? trueLabel : falseLabel }}</span>
+    </label>
+  `,
+  styleUrl: './switch.component.css',
 })
 export class CellToggleComponent {
   @Input() value:boolean=false
