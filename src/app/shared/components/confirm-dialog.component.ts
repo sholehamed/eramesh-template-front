@@ -24,7 +24,7 @@ export interface ConfirmDialogData {
       white-space: normal;
     }
     [mat-dialog-content] p { color: var(--bodyColor); }
-    [mat-dialog-actions] { flex-wrap: wrap; gap: 8px; }
+    [mat-dialog-actions] { flex-wrap: wrap; gap: var(--space-4); }
     button:focus-visible { outline: 2px solid var(--primaryColor) !important; outline-offset: 2px; }
   `,
   template: `
