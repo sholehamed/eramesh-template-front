@@ -44,6 +44,7 @@ import { MatIconModule } from '@angular/material/icon';
           <mat-label>{{ placeholder }}</mat-label>
         }
         <mat-select
+          [compareWith]="compareWith"
           [aria-labelledby]="label ? (id || controlName) + '-label' : ''"
           [id]="id || controlName"
           [attr.aria-errormessage]="getErrorMessage() ? (id || controlName) + '-error' : null"
@@ -94,6 +95,7 @@ export class CustomSelectComponent implements OnInit {
   @Input() idField: string = 'id';
   @Input() valueField: string = 'name';
 
+  @Input() compareWith: (a: any, b: any) => boolean = (a, b) => a === b;
   @Input() autoSelectFirst: boolean = false;
 
   @Input() showNeutralOption: boolean = false;
