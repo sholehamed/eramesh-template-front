@@ -1,3 +1,4 @@
+import { FeedbackService } from '../../../shared/services/feedback.service';
 import { FlatTreeControl } from '@angular/cdk/tree';
 import { CdkDragDrop, moveItemInArray, DragDropModule } from '@angular/cdk/drag-drop';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
@@ -60,6 +61,7 @@ interface MenuFlatNode {
 })
 export class MenuManagementPage implements OnInit {
   private readonly api = inject(MenuApiService);
+  private readonly feedback = inject(FeedbackService);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   readonly uiAccess = createSystemUiAccessState();
@@ -182,7 +184,10 @@ export class MenuManagementPage implements OnInit {
   openCategoryDialog(category?: MenuCategoryDto) {
     if (!this.allows(category ? 'update' : 'create') || this.busy() || this.loading() || (category && !validMenuVersion(category.rowVersion))) return;
     this.dialog.open(MenuCategoryDialogComponent, { width: '400px', data: category ?? null })
-      .afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.loadCategories());
+      .afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(saved => {
+        if (saved === true) this.feedback.show('success', 'دسته‌بندی ذخیره شد.');
+        this.loadCategories();
+      });
   }
 
   deleteCategory(category: MenuCategoryDto) {
@@ -196,7 +201,7 @@ export class MenuManagementPage implements OnInit {
       this.api.deleteCategory(category.id, category.rowVersion!).pipe(
         takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false)),
       ).subscribe({
-        next: () => { this.busy.set(false); this.loadCategories(); },
+        next: () => { this.feedback.show('success', 'دسته‌بندی حذف شد.'); this.busy.set(false); this.loadCategories(); },
         error: err => {
           this.error.set(err.status === 409 ? 'دسته‌بندی تغییر کرده یا دارای منو است.' : 'حذف دسته‌بندی تأیید نشد.');
           this.busy.set(false);
@@ -217,7 +222,7 @@ export class MenuManagementPage implements OnInit {
     this.busy.set(true);
     const request: Observable<unknown> = mode === 'edit' ? this.api.updateMenu(target!.id, { ...payload, expectedVersion: target!.rowVersion }) : this.api.createMenu(payload);
     request.pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false))).subscribe({
-      next: () => { this.closeDrawer(); this.busy.set(false); this.loadCategories(); },
+      next: () => { this.feedback.show('success', 'منو ذخیره شد.'); this.closeDrawer(); this.busy.set(false); this.loadCategories(); },
       error: err => {
         if (err.status === 409 || err.status === 404) {
           this.closeDrawer(); this.error.set('منو تغییر کرده است؛ اطلاعات تازه را بررسی کنید.'); this.loadMenus(category.id);
@@ -239,7 +244,7 @@ export class MenuManagementPage implements OnInit {
     if (!dragged || !dropped) return;
     const parentId = dragged.original.parentId ?? null;
     if (parentId !== (dropped.original.parentId ?? null)) {
-      this.error.set('جابه‌جایی بین والدهای مختلف مجاز نیست.');
+      this.feedback.show('warning', 'جابه‌جایی بین والدهای مختلف مجاز نیست.');
       return;
     }
     const siblings = [...this.getSiblingCollection(this.dataSource.data, parentId)];
@@ -251,7 +256,7 @@ export class MenuManagementPage implements OnInit {
     this.api.reorderMenus({ categoryId: category.id, items: siblings.map((x, index) => ({ id: x.id, parentId, order: index + 1, expectedVersion: x.rowVersion })) })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false))).subscribe({
         next: () => this.loadMenus(category.id),
-        error: () => { this.error.set('مرتب‌سازی تأیید نشد.'); this.loadMenus(category.id); },
+        error: () => { this.feedback.show('error', 'مرتب‌سازی تأیید نشد.'); this.loadMenus(category.id); },
       });
   }
 
@@ -287,7 +292,7 @@ private findNodeById(nodes: MenuDto[], id: string): MenuDto | null {
       this.error.set('');
       this.busy.set(true);
       this.api.deleteMenu(node.id, node.original.rowVersion!).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false))).subscribe({
-        next: () => { this.busy.set(false); this.loadCategories(); },
+        next: () => { this.feedback.show('success', 'منو حذف شد.'); this.busy.set(false); this.loadCategories(); },
         error: () => { this.error.set('حذف منو تأیید نشد؛ تغییرات و زیرمنوها را بررسی کنید.'); this.loadMenus(category.id); },
       });
     });
