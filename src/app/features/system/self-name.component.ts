@@ -1,3 +1,4 @@
+import { LoadingButtonComponent } from '../../shared/components/loading-button.component';
 import { Component, DestroyRef, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -8,7 +9,7 @@ import { CustomInputComponent } from '../../shared/components/input-string.compo
 @Component({
   selector: 'app-self-name',
   standalone: true,
-  imports: [ReactiveFormsModule, MatButtonModule, CustomInputComponent],
+  imports: [LoadingButtonComponent, ReactiveFormsModule, MatButtonModule, CustomInputComponent],
   template: `
     @if (saved(); as name) {
       @if (editing()) {
@@ -16,9 +17,8 @@ import { CustomInputComponent } from '../../shared/components/input-string.compo
           <app-custom-input label="نام" controlName="firstName" [validationErrors]="errors" />
           <app-custom-input label="نام خانوادگی" controlName="lastName" [validationErrors]="errors" />
           <div class="form-actions">
-            <button mat-flat-button type="submit" [disabled]="busy() || form.invalid || !form.dirty">
-              {{ busy() ? 'در حال ذخیره…' : 'ذخیره' }}
-            </button>
+            <app-loading-button type="submit" [loading]="busy()" label="ذخیره"
+              loadingLabel="در حال ذخیره…" [disabled]="form.invalid || !form.dirty" />
             <button mat-stroked-button type="button" [disabled]="busy()" (click)="cancel()">انصراف</button>
           </div>
         </form>
