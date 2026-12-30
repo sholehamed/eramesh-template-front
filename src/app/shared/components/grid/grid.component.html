@@ -14,7 +14,7 @@
                         #input
                         type="text"
                         class="input-search refined-input-search"
-                        placeholder="جستجو ..."
+                        aria-label="جستجو در فهرست" placeholder="جستجو ..."
                         (keyup)="applyFilter($event)"
                     />
 
@@ -48,7 +48,18 @@
                 </div>
             }
             <div class="table-responsive" [style.display]="loading || loadError ? 'none' : null">
-                <table mat-table [dataSource]="dataSource" class="refined-table">
+                @if (hasColumnFilters) {
+                    <button class="mobile-filters" type="button" [attr.aria-expanded]="mobileFiltersOpen"
+                            (click)="mobileFiltersOpen = !mobileFiltersOpen">
+                        <i class="material-symbols-outlined" aria-hidden="true">tune</i>
+                        فیلترها
+                        @if (columnFilterCount) {
+                            <strong>{{ columnFilterCount.toLocaleString('fa-IR') }} فعال</strong>
+                        }
+                        <i class="material-symbols-outlined" aria-hidden="true">{{ mobileFiltersOpen ? 'expand_less' : 'expand_more' }}</i>
+                    </button>
+                }
+                <table mat-table [class.filters-open]="mobileFiltersOpen" [dataSource]="dataSource" class="refined-table">
                     <ng-container matColumnDef="select" *ngIf="enableSelection">
                         <th mat-header-cell *matHeaderCellDef class="select-column">
                             <mat-checkbox
@@ -56,7 +67,7 @@
                                 [checked]="selection.hasValue() && isAllSelected()"
                                 [indeterminate]="selection.hasValue() && !isAllSelected()"
                                 [aria-label]="checkboxLabel()"
-                            ></mat-checkbox>
+                            ><span class="mobile-label">انتخاب همهٔ این صفحه</span></mat-checkbox>
                         </th>
 
                         <td mat-cell *matCellDef="let row" class="select-column">
@@ -73,7 +84,7 @@
                         *ngFor="let column of columns"
                         [matColumnDef]="column.key.toString()"
                     >
-                        <th mat-header-cell *matHeaderCellDef>
+                        <th mat-header-cell *matHeaderCellDef [class.filterable]="!!getHeaderFilterTemplate(column.key)">
                             <div class="grid-header-cell">
                                 <span>
                                     {{ column.label }}
@@ -84,10 +95,13 @@
                                         mat-button
                                         type="button"
                                         class="grid-header-filter-btn"
+                                        [class.filtered]="isColumnFiltered(column.key)"
+                                        [attr.aria-label]="'فیلتر ' + column.label + (isColumnFiltered(column.key) ? '، فعال' : '')"
                                         [matMenuTriggerFor]="filterMenu"
                                         (click)="$event.stopPropagation()"
                                     >
-                                        <i class="material-symbols-outlined">filter_alt</i>
+                                        <i class="material-symbols-outlined" aria-hidden="true">filter_alt</i>
+                                        <span class="mobile-label">{{ column.label }}{{ isColumnFiltered(column.key) ? ' • فعال' : '' }}</span>
                                     </button>
 
                                     <mat-menu #filterMenu="matMenu" class="grid-header-filter-menu">
@@ -115,6 +129,8 @@
                             *matCellDef="let element; let rowIndex = index"
                             [ngClass]="column.className"
                         >
+                            <span class="mobile-label">{{ column.label }}</span>
+                            <div class="grid-value">
                             <ng-container *ngIf="getCellTemplate(column.key.toString()) as customTemplate; else defaultCell">
                                 <ng-container
                                     *ngTemplateOutlet="
@@ -159,6 +175,7 @@
                                     </ng-container>
                                 </ng-container>
                             </ng-template>
+                            </div>
                         </td>
                     </ng-container>
 
