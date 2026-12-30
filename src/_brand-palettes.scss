@@ -325,3 +325,71 @@ body[data-palette] .mat-datepicker-content {
   --mat-datepicker-calendar-date-focus-state-background-color: var(--interaction-selected);
   --mat-datepicker-calendar-date-today-selected-state-outline-color: var(--on-primary);
 }
+
+body[data-palette] {
+  --action-radius: 10px;
+  --action-height: 40px;
+  --action-padding: 16px;
+  --action-gap: 8px;
+  --mat-tooltip-container-color: var(--headingColor);
+  --mat-tooltip-supporting-text-color: var(--cardBgColor);
+  --mdc-plain-tooltip-container-color: var(--headingColor);
+  --mdc-plain-tooltip-supporting-text-color: var(--cardBgColor);
+
+  @media (pointer: coarse) {
+    --action-height: 44px;
+  }
+
+  :is(.page-toolbar, .mat-mdc-dialog-actions, .modal-footer) button.mdc-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--action-gap);
+    min-height: var(--action-height);
+    height: auto;
+    max-width: 100%;
+    padding: 8px var(--action-padding);
+    border-radius: var(--action-radius);
+    font: 600 14px/1.5 var(--fontFamily);
+    letter-spacing: normal;
+    white-space: normal;
+
+    > .mat-icon {
+      margin: 0;
+      flex: none;
+      width: 20px;
+      height: 20px;
+      font-size: 20px;
+      line-height: 20px;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor);
+      outline-offset: 3px;
+    }
+    &.mat-mdc-unelevated-button.mat-primary:not(:disabled):not(.mat-mdc-button-disabled) {
+      background-color: var(--primaryColor);
+      color: var(--on-primary);
+    }
+  }
+
+  .mat-mdc-dialog-actions, .modal-footer {
+    flex-wrap: wrap;
+    gap: var(--action-gap);
+    > button.mdc-button { margin: 0; }
+  }
+  .mat-mdc-dialog-surface, .modal-content {
+    background-color: var(--cardBgColor);
+    color: var(--bodyColor);
+    border-radius: 16px;
+  }
+  .mat-mdc-dialog-title, .modal-title { color: var(--headingColor); }
+  .mat-mdc-dialog-content { color: var(--bodyColor); }
+  .mat-mdc-tooltip-surface {
+    background-color: var(--headingColor);
+    color: var(--cardBgColor);
+    border-radius: 8px;
+    padding: 6px 10px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+}
