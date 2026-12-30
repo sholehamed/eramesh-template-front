@@ -2,6 +2,9 @@
 @if (access === 'forbidden') { <p role="alert">دسترسی به مدیریت مجوزهای نقش تأیید نشد.</p> }
 
 <app-grid #grid
+  [loading]="gridRequest.loading()"
+  [loadError]="gridRequest.error()"
+  [allowRetry]="gridRequest.allowRetry()"
   [columns]="columns"
   [data]="list()"
   [enableActions]="true"
