@@ -10,6 +10,8 @@ assert.match(options, /--mat-minimal-pseudo-checkbox-selected-checkmark-color:\s
 assert.match(options, /\.mat-mdc-option-active[\s\S]*?background-color:\s*var\(--option-focus-bg/);
 const palettes = [...source.matchAll(/@include velvet\(([\s\S]*?)\);/g)];
 assert.equal(palettes.length, 8);
+const hoverOpacity = Number(source.match(/--interaction-hover:\s*([\d.]+);/)[1]);
+assert.ok(hoverOpacity > 0 && hoverOpacity < 1);
 const alertTint = Number(source.match(/--alert-tint:\s*(\d+)%/)[1]) / 100;
 const gridOpacity = Number(source.match(/--grid-hover-opacity:\s*(\d+)%/)[1]) / 100;
 const toolbarOpacity = Number(source.match(/--toolbar-active-opacity:\s*(\d+)%/)[1]) / 100;
@@ -38,7 +40,7 @@ for (const [, args] of palettes) {
   const field = key => validate(args.match(new RegExp('\\$' + key + ':\\s*([^,\\s]+)'))?.[1], key);
   const ink = field('light-primary'), bright = field('dark-primary'), base = field('base');
   for (const mode of [light, dark]) {
-    const vars = Object.fromEntries([...mode.matchAll(/--([\w-]+): ([^;]+);/g)].map(m => [m[1], m[2]]));
+    const vars = Object.fromEntries([...(light + (mode === dark ? dark : "")).matchAll(/--([\w-]+): ([^;]+);/g)].map(m => [m[1], m[2]]));
     Object.assign(vars, {'brand-ink': ink, 'brand-bright': bright, 'brand-base': base});
     function resolve(value) {
       if (value === 'white' || value === 'black') return rgb(value === 'white' ? '#ffffff' : '#000000');
@@ -63,7 +65,7 @@ for (const [, args] of palettes) {
       for (const k of ['headingColor','bodyColor','mutedColor','primaryColor','errorColor','warningColor','successColor']) {
         check(k, bg, surface);
         check(k, mix(token('bodyColor'), bg, toolbarOpacity), surface + ' toolbar expanded');
-        check(k, mix(token(k), bg, .1), surface + ' hover');
+        check(k, mix(token(k), bg, hoverOpacity), surface + ' hover');
         check(k, mix(token('primaryColor'), bg, selectedOpacity), surface + ' selected');
       }
     }
@@ -72,6 +74,8 @@ for (const [, args] of palettes) {
       check(k, mix(token(k), token('cardBgColor'), alertTint), k + ' subtle alert');
     }
     check('cardBgColor', token('headingColor'), 'snackbar text and action');
+    check('disabled-text', token('disabled-surface'), 'disabled control');
+    check('disabled-text', token('cardBgColor'), 'disabled text button');
     const rowHover = mix(token('primaryColor'), token('cardBgColor'), gridOpacity);
     for (const k of ['bodyColor','headingColor','successColor','mutedColor','primaryColor']) {
       check(k, rowHover, 'grid row hover');
@@ -79,7 +83,7 @@ for (const [, args] of palettes) {
     check('primaryColor', mix(token('primaryColor'), token('surfaceColor'), .08), 'grid filter hover');
     check('on-primary', token('primaryColor'), 'primaryColor');
     check('on-primary', token('primaryHoverColor'), 'primaryHoverColor');
-    check('on-primary', mix(token('on-primary'), token('primaryColor'), .1), 'button hover');
+    check('on-primary', mix(token('on-primary'), token('primaryColor'), hoverOpacity), 'button hover');
     console.log(name, mode === dark ? 'dark' : 'light', 'minimum', lowest.toFixed(2));
   }
 }
