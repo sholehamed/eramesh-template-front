@@ -93,6 +93,11 @@ for (const [, args] of palettes) {
     check('cardBgColor', token('headingColor'), 'snackbar text and action');
     check('disabled-text', token('disabled-surface'), 'disabled control');
     check('disabled-text', token('cardBgColor'), 'disabled text button');
+    check('choice-mark', token('choice-fill'), 'checkbox mark and selected switch handle');
+    for (const surface of ['cardBgColor', 'surfaceColor']) {
+      check('choice-fill', token(surface), 'selected control on ' + surface);
+      check('choice-outline', token(surface), 'unselected control on ' + surface);
+    }
     const rowHover = mix(token('primaryColor'), token('cardBgColor'), gridOpacity);
     for (const k of ['bodyColor','headingColor','successColor','mutedColor','primaryColor']) {
       check(k, rowHover, 'grid row hover');
