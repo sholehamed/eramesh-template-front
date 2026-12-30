@@ -39,3 +39,17 @@ export function registrationWindow(rows: NonNullable<SuperDashboardDto['tenantRe
     })))
   };
 }
+
+export type TrendKey = 'tenantRegistrations' | 'userRegistrations' | 'settledOrdersByDay';
+const series = [
+  { key: 'tenantRegistrations', label: 'ثبت‌نام مستأجرها', unit: 'ثبت‌نام' },
+  { key: 'userRegistrations', label: 'کاربران جدید', unit: 'حساب ایجادشده' },
+  { key: 'settledOrdersByDay', label: 'سفارش‌های تسویه‌شده', unit: 'سفارش تسویه‌شده' },
+] as const;
+
+export function dashboardTrend(data: Pick<SuperDashboardDto, TrendKey>, key: TrendKey, period: 7 | 30 | 90) {
+  const available = series.filter(item => data[item.key]?.length === 90);
+  const selected = available.find(item => item.key === key) ?? available[0];
+  if (!selected) return null;
+  return { available, selected, ...registrationWindow(data[selected.key]!, period) };
+}
