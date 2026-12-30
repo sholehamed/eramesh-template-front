@@ -10,6 +10,7 @@ assert.match(options, /--mat-minimal-pseudo-checkbox-selected-checkmark-color:\s
 assert.match(options, /\.mat-mdc-option-active[\s\S]*?background-color:\s*var\(--option-focus-bg/);
 const palettes = [...source.matchAll(/@include velvet\(([\s\S]*?)\);/g)];
 assert.equal(palettes.length, 8);
+const alertTint = Number(source.match(/--alert-tint:\s*(\d+)%/)[1]) / 100;
 const gridOpacity = Number(source.match(/--grid-hover-opacity:\s*(\d+)%/)[1]) / 100;
 const toolbarOpacity = Number(source.match(/--toolbar-active-opacity:\s*(\d+)%/)[1]) / 100;
 const selectedOpacity = Number(source.match(/--navigation-selected-opacity:\s*(\d+)%/)[1]) / 100;
@@ -66,6 +67,11 @@ for (const [, args] of palettes) {
         check(k, mix(token('primaryColor'), bg, selectedOpacity), surface + ' selected');
       }
     }
+    for (const k of ['successColor','errorColor','warningColor','primaryColor']) {
+      check('on-primary', token(k), k + ' solid alert');
+      check(k, mix(token(k), token('cardBgColor'), alertTint), k + ' subtle alert');
+    }
+    check('cardBgColor', token('headingColor'), 'snackbar text and action');
     const rowHover = mix(token('primaryColor'), token('cardBgColor'), gridOpacity);
     for (const k of ['bodyColor','headingColor','successColor','mutedColor','primaryColor']) {
       check(k, rowHover, 'grid row hover');
