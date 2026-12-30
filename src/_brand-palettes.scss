@@ -312,3 +312,16 @@ body[data-palette] {
     border-radius: 4px;
   }
 }
+
+body[data-palette] .mat-datepicker-content {
+  --mat-datepicker-calendar-container-background-color: var(--cardBgColor);
+  --mat-datepicker-calendar-container-text-color: var(--headingColor);
+  --mat-datepicker-calendar-header-text-color: var(--mutedColor);
+  --mat-datepicker-calendar-body-label-text-color: var(--mutedColor);
+  --mat-datepicker-calendar-navigation-button-icon-color: var(--headingColor);
+  --mat-datepicker-calendar-period-button-icon-color: var(--headingColor);
+  --mat-datepicker-calendar-date-in-range-state-background-color: var(--interaction-selected);
+  --mat-datepicker-calendar-date-hover-state-background-color: var(--interaction-selected);
+  --mat-datepicker-calendar-date-focus-state-background-color: var(--interaction-selected);
+  --mat-datepicker-calendar-date-today-selected-state-outline-color: var(--on-primary);
+}
