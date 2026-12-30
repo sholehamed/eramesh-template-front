@@ -6,9 +6,14 @@ const Tenant = 'tenant';
 const TenantId = 'tenantId';
 const AccountType = 'account_type';
 const FullName = 'fullname';
-const Picure = 'picture';
+const Picture = 'picture';
 const Username = 'username';
 const Sub = 'sub';
+
+export function avatarPictureId(value?: string | null): string | null {
+  const id = value?.trim();
+  return !id || id === 'null' || id === 'undefined' ? null : id;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -26,11 +31,13 @@ export class TokenStorageService {
     localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
     localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
   }
-  setUserInfo(fullName:string,tenantId:string,tenant:string,picture:string,accountType:string,username:string,sub:string){
+  setUserInfo(fullName:string,tenantId:string,tenant:string,picture: string | null | undefined,accountType:string,username:string,sub:string){
     localStorage.setItem(Tenant, tenant);
     localStorage.setItem(TenantId, tenantId);
     localStorage.setItem(FullName, fullName);
-    localStorage.setItem(Picure, picture);
+    const id = avatarPictureId(picture);
+    if (id) localStorage.setItem(Picture, id);
+    else localStorage.removeItem(Picture);
     localStorage.setItem(AccountType, accountType);
     localStorage.setItem(Username, username);
     localStorage.setItem(Sub, sub);
@@ -48,7 +55,7 @@ export class TokenStorageService {
        return localStorage.getItem(AccountType);
   }
   getUserPicture(){
-       return localStorage.getItem(Picure);
+       return avatarPictureId(localStorage.getItem(Picture));
   }
   getUsername(){
        return localStorage.getItem(Username);
@@ -59,7 +66,7 @@ export class TokenStorageService {
   clear(): void {
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
-    for (const key of [Tenant, TenantId, AccountType, FullName, Picure, Username, Sub]) {
+    for (const key of [Tenant, TenantId, AccountType, FullName, Picture, Username, Sub]) {
       localStorage.removeItem(key);
     }
   }
