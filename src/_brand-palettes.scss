@@ -1,28 +1,101 @@
-// Reference swatches are independent from contrast-adjusted UI colors.
-@mixin velvet($id, $a, $b, $c, $d, $e, $ink, $bright, $base) {
+// راهنمای ویرایش پالت‌ها
+// در بخش نام پالت دلخواه، فقط کد رنگ شش رقمی را تغییر بده.
+// preview = پنج رنگ نمونه در تنظیمات ظاهر، از چپ به راست
+// light-primary = رنگ اصلی دکمه و لینک در تم روشن
+// dark-primary = رنگ اصلی دکمه و لینک در تم تیره
+// base = رنگ عنوان در تم روشن و پایه ترکیب پس‌زمینه‌های تم تیره
+// شناسه پالت برای ذخیره انتخاب کاربر است. تغییرش نده.
+// npm run test:palette -- rose
+// npm run test:palette
+@use 'sass:list';
+
+@mixin velvet($id, $preview, $light-primary, $dark-primary, $base) {
   [data-swatch="#{$id}"] {
-    --sw1: #{$a};
-    --sw2: #{$b};
-    --sw3: #{$c};
-    --sw4: #{$d};
-    --sw5: #{$e};
+    @for $i from 1 through 5 {
+      --sw#{$i}: #{list.nth($preview, $i)};
+    }
   }
   body[data-palette="#{$id}"] {
-    --brand-ink: #{$ink};
-    --brand-bright: #{$bright};
+    --brand-ink: #{$light-primary};
+    --brand-bright: #{$dark-primary};
     --brand-base: #{$base};
   }
 }
 
-@include velvet(rose, #9F2D55, #C99291, #FFE6EA, #8B6F65, #2A171A, #9F2D55, #F2A8BE, #2A171A);
-@include velvet(jade, #064E3B, #0F766E, #6FA89A, #F7F0E7, #C2A15A, #075E52, #82DCCA, #064E3B);
-@include velvet(iris, #3A153F, #8D5A97, #CDB4DB, #F7E6F2, #120915, #693872, #DCB9EE, #3A153F);
-@include velvet(ocean, #071A2F, #1D4ED8, #7895B2, #E8F1FA, #C9D7E5, #1D4EB5, #9AC4FF, #071A2F);
-@include velvet(copper, #2A1712, #8C5A2B, #D6A648, #E8D39A, #FFF7E8, #79471F, #EBC278, #2A1712);
-@include velvet(slate, #050505, #252525, #777777, #F2F2EE, #B21E35, #AC2038, #FFA6B4, #252525);
-@include velvet(teal, #0F4C5C, #2EC4B6, #A8DADC, #F8FAFC, #101820, #0F4C5C, #74DAD0, #0F4C5C);
-@include velvet(wine, #7A121C, #4A0F1F, #A44A5B, #F4E1D2, #1A0F10, #7A121C, #F6ABBA, #4A0F1F);
+// رز
+@include velvet(
+  $id: "rose",
+  $preview: (#9F2D55, #C99291, #FFE6EA, #8B6F65, #2A171A),
+  $light-primary: #9F2D55,
+  $dark-primary: #F2A8BE,
+  $base: #2A171A
+);
 
+// زمرد
+@include velvet(
+  $id: "jade",
+  $preview: (#064E3B, #0F766E, #6FA89A, #F7F0E7, #C2A15A),
+  $light-primary: #075E52,
+  $dark-primary: #82DCCA,
+  $base: #064E3B
+);
+
+// آلو
+@include velvet(
+  $id: "iris",
+  $preview: (#3A153F, #8D5A97, #CDB4DB, #F7E6F2, #120915),
+  $light-primary: #693872,
+  $dark-primary: #DCB9EE,
+  $base: #3A153F
+);
+
+// سرمه‌ای
+@include velvet(
+  $id: "ocean",
+  $preview: (#071A2F, #1D4ED8, #7895B2, #E8F1FA, #C9D7E5),
+  $light-primary: #1D4EB5,
+  $dark-primary: #9AC4FF,
+  $base: #071A2F
+);
+
+// برنز
+@include velvet(
+  $id: "copper",
+  $preview: (#2A1712, #8C5A2B, #D6A648, #E8D39A, #FFF7E8),
+  $light-primary: #79471F,
+  $dark-primary: #EBC278,
+  $base: #2A1712
+);
+
+// مخمل مشکی
+@include velvet(
+  $id: "slate",
+  $preview: (#050505, #252525, #777777, #F2F2EE, #B21E35),
+  $light-primary: #AC2038,
+  $dark-primary: #FFA6B4,
+  $base: #252525
+);
+
+// فیروزه‌ای
+@include velvet(
+  $id: "teal",
+  $preview: (#0F4C5C, #2EC4B6, #A8DADC, #F8FAFC, #101820),
+  $light-primary: #0F4C5C,
+  $dark-primary: #74DAD0,
+  $base: #0F4C5C
+);
+
+// شرابی
+@include velvet(
+  $id: "wine",
+  $preview: (#7A121C, #4A0F1F, #A44A5B, #F4E1D2, #1A0F10),
+  $light-primary: #7A121C,
+  $dark-primary: #F6ABBA,
+  $base: #4A0F1F
+);
+
+
+// تنظیمات مشترک همه پالت‌ها
 body[data-palette] {
   --primaryColor: var(--brand-ink);
   --primaryHoverColor: color-mix(in srgb, var(--primaryColor) 82%, black);
