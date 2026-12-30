@@ -98,6 +98,12 @@ for (const [, args] of palettes) {
       check('choice-fill', token(surface), 'selected control on ' + surface);
       check('choice-outline', token(surface), 'unselected control on ' + surface);
     }
+    const calendarRange = mix(token('primaryColor'), token('cardBgColor'), selectedOpacity);
+    check('headingColor', calendarRange, 'calendar range or hover');
+    check('primaryColor', calendarRange, 'today outline within range');
+    check('disabled-text', token('cardBgColor'), 'unavailable date');
+    check('headingColor', token('surfaceColor'), 'calendar navigation');
+    check('on-primary', token('primaryColor'), 'selected date');
     const rowHover = mix(token('primaryColor'), token('cardBgColor'), gridOpacity);
     for (const k of ['bodyColor','headingColor','successColor','mutedColor','primaryColor']) {
       check(k, rowHover, 'grid row hover');
