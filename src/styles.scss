@@ -756,6 +756,7 @@ img {
 /* Same neutral tint as the panel sidebar. Resolve currentColor on each control. */
 :root {
   --panel-hover: color-mix(in srgb, currentColor 10%, transparent);
+  --focus-ring: 2px solid currentColor;
 }
 
 .settings-sidebar .settings-header button.close-btn {
@@ -782,7 +783,7 @@ img {
     box-shadow: 0 0 0 4px var(--panel-hover);
   }
 
-  .main-content :is(button, a)[mat-button]:not(:disabled, .mat-primary, .mat-warn, .mat-accent, .bg-primary, .mat-mdc-button-disabled, [aria-expanded="true"]):hover {
+  .main-content :is(button, a)[mat-button]:not(:disabled, [aria-disabled="true"], .mat-primary, .mat-warn, .mat-accent, .bg-primary, .mat-mdc-button-disabled, [aria-expanded="true"]):hover {
     --mat-button-text-hover-state-layer-opacity: 0;
     background-color: var(--panel-hover);
   }
@@ -791,6 +792,6 @@ img {
 /* The global :focus reset uses !important. Restore keyboard focus only. */
 :is(.settings-sidebar, .header-area, .sidebar-area, .profile-menu-dropdown, .main-content)
   :is(button, a):focus-visible {
-  outline: 2px solid currentColor !important;
+  outline: var(--focus-ring) !important;
   outline-offset: -2px;
 }
