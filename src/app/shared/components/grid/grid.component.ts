@@ -101,6 +101,14 @@ export class GridComponent<T = any> implements AfterContentInit, AfterViewInit {
   @ContentChildren(GridHeaderFilterTemplateDirective)
   headerFilterTemplates!: QueryList<GridHeaderFilterTemplateDirective>;
 
+  @Input() loading = false;
+  @Input() loadError = '';
+  @Input() allowRetry = true;
+
+  get hasActiveFilters(): boolean {
+    return this.filters.length > 0;
+  }
+
   @Input() autoLoad = true;
   @Input() title = '';
   @Input() addButtonText = 'Add New';
