@@ -20,6 +20,8 @@ export interface InteractiveLoginResponse {
 }
 export interface FirstLoginCompletion { passwordChanged: boolean; requiresRelogin: boolean; }
 
+export interface SelfName { firstName: string | null; lastName: string | null; version: string; }
+
 export interface UserInfo {
   sub: string;
   username: string;
@@ -125,6 +127,14 @@ export class AuthService {
   })
 );
   }
+  readSelfName() {
+    return this._http.get<SelfName>(environment.apiUrl + '/system/SystemProfile/me');
+  }
+
+  updateSelfName(firstName: string, lastName: string, expectedVersion: string) {
+    return this._http.put<SelfName>(environment.apiUrl + '/system/SystemProfile/me', { firstName, lastName, expectedVersion });
+  }
+
   readCurrentUser(): Observable<UserInfo> {
     return this._http.get<UserInfo>(environment.apiUrl + '/system/Auth/userinfo');
   }
