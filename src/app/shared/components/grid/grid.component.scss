@@ -321,10 +321,7 @@
 }
 
 @media (max-width: bp.$phone-max) {
-    .refined-input-search
-     {
-    width: 50vw !important;
-}
+
     .refined-card-header {
         align-items: stretch;
         flex-direction: column;
@@ -339,32 +336,6 @@
         width: 100%;
     }
 
-    .refined-table {
-        th.mat-mdc-header-cell,
-        th.mat-header-cell,
-        td.mat-mdc-cell,
-        td.mat-cell {
-            padding: 0 var(--space-7);
-        }
-
-        .select-column {
-            padding-left: 14px;
-        }
-    }
-
-    .grid-header-cell {
-        gap: var(--space-2);
-    }
-
-    .grid-header-filter-btn {
-        width: 26px;
-        min-width: 26px !important;
-        height: 26px;
-
-        i {
-            font-size: var(--icon-size-16);
-        }
-    }
 }
 .money-value .unit {
   font-size: var(--type-unit);
@@ -418,7 +389,7 @@
 
     .refined-search-box {
         width: auto;
-        flex: 1 1 auto;
+        flex: 1 1 10rem;
         min-width: 0;
     }
 
@@ -436,5 +407,115 @@
         flex: 0 0 auto;
         max-width: 100%;
         flex-wrap: wrap;
+    }
+}
+
+.mobile-label, .mobile-filters { display: none; }
+.grid-value { display: contents; }
+
+@media (max-width: bp.$phone-max) {
+    .mobile-label { display: inline; }
+    .mobile-filters {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        min-height: 48px;
+        padding: 8px 16px;
+        background: var(--cardBgColor);
+        color: var(--headingColor);
+        border: 0;
+        font: inherit;
+
+        strong { color: var(--primaryColor); }
+        i:last-child { margin-inline-start: auto; }
+        &:focus-visible { outline: 2px solid var(--primaryColor) !important; outline-offset: -3px; }
+    }
+
+    // Material owns the row groups. Keep one set of cells and filter controls.
+    :host ::ng-deep table.refined-table > :is(thead, tbody) { display: block; }
+
+    table.refined-table {
+        display: block;
+        min-width: 0;
+        background: var(--surfaceColor);
+
+        tr.mat-mdc-header-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            height: auto;
+            padding-inline: 12px;
+            gap: 6px;
+            background: var(--cardBgColor);
+        }
+
+        th.mat-mdc-header-cell {
+            display: none;
+            width: auto;
+            height: auto;
+            min-width: 0;
+            max-width: 100%;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            &.select-column { display: block; flex-basis: 100%; order: 1; }
+        }
+        &.filters-open th.filterable { display: block; padding-block: 4px; }
+        .grid-header-cell > span { display: none; }
+        .grid-header-filter-btn {
+            width: auto;
+            max-width: 100%;
+            height: auto;
+            min-height: 44px;
+            padding: 6px 12px !important;
+            border: 1px solid var(--borderColor);
+            border-radius: var(--action-radius) !important;
+            .mobile-label { margin-inline-start: 6px; white-space: normal; }
+            &.filtered {
+                color: var(--primaryColor) !important;
+                border-color: currentColor;
+                background: var(--cardBgColor) !important;
+            }
+        }
+
+        tr.mat-mdc-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            height: auto;
+            margin: 12px;
+            padding: 4px 14px;
+            border-radius: var(--radius-tile);
+            border: 1px solid var(--borderColor);
+            background: var(--cardBgColor);
+            &:hover { background: var(--cardBgColor); }
+        }
+        tr.mat-mdc-row td.mat-mdc-cell {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 42px;
+            height: auto;
+            width: auto;
+            min-width: 0;
+            padding: 8px 0;
+            white-space: normal;
+            overflow-wrap: anywhere;
+            border: 0;
+
+            .mobile-label { color: var(--mutedColor); font-size: var(--type-compact); max-width: 42%; }
+            .grid-value { display: block; min-width: 0; text-align: end; color: var(--headingColor); }
+            &:first-child, &.select-column + td {
+                font-weight: var(--type-semibold);
+                border-bottom: 1px solid var(--borderColor);
+            }
+            &.action-column {
+                justify-content: flex-end;
+                flex-wrap: wrap;
+                border-top: 1px solid var(--borderColor);
+                gap: 6px;
+            }
+        }
     }
 }
