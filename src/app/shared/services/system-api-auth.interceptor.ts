@@ -15,8 +15,9 @@ export const systemApiAuthInterceptor: HttpInterceptorFn = (request, next) => {
   const api = new URL(environment.apiUrl, document.baseURI);
   const prefix = api.pathname.replace(/\/$/, '').toLowerCase() + '/system/';
   const path = target.pathname.toLowerCase();
+  const isUserInfo = request.method === 'GET' && path === prefix + 'auth/userinfo';
   if (target.origin !== document.location.origin || target.origin !== api.origin ||
-      !path.startsWith(prefix) || path.startsWith(prefix + 'auth/') ||
+      !path.startsWith(prefix) || (path.startsWith(prefix + 'auth/') && !isUserInfo) ||
       path.startsWith(prefix + 'captcha') || request.headers.has('Authorization') ||
       storage.getAccountType() !== 'system') return next(request);
   const token = storage.getAccessToken();

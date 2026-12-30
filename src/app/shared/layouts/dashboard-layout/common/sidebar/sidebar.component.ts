@@ -2,9 +2,8 @@ import { ProductConfigurationService } from '../../../../services/product-config
 import { CommonModule, NgClass } from '@angular/common';
 import { Component, inject, OnInit, signal, Input } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
 import { MatExpansionModule } from '@angular/material/expansion';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
 import { ToggleService } from '../header/toggle.service';
 import { MenuCategoryDto, SidebarMenuService, SidebarRole } from './sidebar-menu.service';
 import { TenantContextService } from '../../../../services/tenant-context.service';
@@ -23,8 +22,7 @@ import { NgScrollbarModule } from 'ngx-scrollbar';
         RouterLink,
         RouterLinkActive,
         MatExpansionModule,
-        MatFormFieldModule,
-        MatSelectModule,
+        MatButtonModule,
         NgScrollbarModule,
         SidebarMenuItemComponent
     ],
@@ -56,7 +54,10 @@ export class SidebarComponent implements OnInit {
         return this._logoSrc ?? this.product.config().logoDark ?? this.product.config().logoLight;
     }
     ngOnInit(): void {
-        if (this.scope === 'system') this.loadRoles();
+        if (this.scope === 'system') {
+            this.loadMenu();
+            this.loadRoles();
+        }
         // this._fileService.preview(this._tenantContext.current!.logo!).subscribe(d=>{
         //    this.setPreview(d)
             
@@ -66,21 +67,20 @@ export class SidebarComponent implements OnInit {
     const objectUrl = URL.createObjectURL(blob);
     this._logoSrc = objectUrl;
   }
-    onRoleChange(role: SidebarRole): void {
-        this.selectedRole.set(role);
-        this.loadMenu(role.id);
-    }
+    readonly menuFailed = signal(false);
 
-    private loadMenu(roleId: string): void {
+    loadMenu(): void {
+        if (this.scope !== 'system' || this.isMenuLoading()) return;
+        this.menuFailed.set(false);
         this.isMenuLoading.set(true);
 
-        this.menuService.getMenuByRole(roleId).subscribe({
+        this.menuService.getMyNavigation().subscribe({
             next: menuSections => {
                 this.menuSections.set(menuSections);
                 this.isMenuLoading.set(false);
             },
-            error: error => {
-                console.error('Failed to load sidebar menu', error);
+            error: () => {
+                this.menuFailed.set(true);
                 this.menuSections.set([]);
                 this.isMenuLoading.set(false);
             }
@@ -93,10 +93,7 @@ export class SidebarComponent implements OnInit {
             next: roles => {
                 this.roles.set(roles);
 
-                if (roles.length > 0) {
-                    this.selectedRole.set(roles[0]);
-                    this.loadMenu(roles[0].id);
-                }
+                this.selectedRole.set(roles.length === 1 ? roles[0] : null);
             },
             error: error => {
                 console.error('Failed to load sidebar roles', error);

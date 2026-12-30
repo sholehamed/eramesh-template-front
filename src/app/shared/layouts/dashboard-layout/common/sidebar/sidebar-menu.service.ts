@@ -35,7 +35,7 @@ export class SidebarMenuService {
     return this.http.get<SidebarRole[]>(`${this.apiUrl}Roles/lookup`);
   }
 
-  getMenuByRole(roleId: string): Observable<MenuCategoryDto[]> {
-    return this.http.get<MenuCategoryDto[]>(`${this.apiUrl}Menus/getUserMenus?roleId=${roleId}`);
+  getMyNavigation(): Observable<MenuCategoryDto[]> {
+    return this.http.get<MenuCategoryDto[]>(`${this.apiUrl}Menus/me`);
   }
 }
