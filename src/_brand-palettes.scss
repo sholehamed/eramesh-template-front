@@ -1,0 +1,27 @@
+// Each swatch and the live theme share the same light/dark pair.
+@mixin brand($name, $main, $hover, $dark, $dark-hover) {
+    body[data-palette="#{$name}"], [data-swatch="#{$name}"] {
+        --sample-main: #{$main};
+        --sample-hover: #{$hover};
+        --sample-soft: #{$dark};
+    }
+    body.dark-theme[data-palette="#{$name}"], body.dark-theme [data-swatch="#{$name}"] {
+        --sample-main: #{$dark};
+        --sample-hover: #{$dark-hover};
+        --sample-soft: #{$main};
+    }
+}
+
+@include brand(rose, #a65d6d, #934f60, #c98294, #d894a4);
+@include brand(jade, #087568, #055d54, #58cbbb, #84dfd0);
+@include brand(ocean, #225fbe, #174993, #83b6ff, #a6cbff);
+@include brand(iris, #7041b5, #572d95, #bf9dff, #d4bbff);
+@include brand(copper, #a24822, #833618, #f4a47b, #ffc19f);
+@include brand(slate, #475873, #33455e, #acbfdc, #ccdcf2);
+
+body[data-palette]:not([data-palette="rose"]) {
+    --primaryColor: var(--sample-main);
+    --primaryHoverColor: var(--sample-hover);
+    --surfaceColor: color-mix(in srgb, var(--primaryColor) 5%, var(--cardBgColor));
+    --borderColor: color-mix(in srgb, var(--primaryColor) 18%, var(--cardBgColor));
+}
