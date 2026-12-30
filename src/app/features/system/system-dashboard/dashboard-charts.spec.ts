@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { comparisons, recentDays, userSplit } from './dashboard-charts';
+import { comparisons, registrationWindow, recentDays, userSplit } from './dashboard-charts';
 
 describe('System dashboard charts', () => {
   it('handles empty and single-category distributions', () => {
@@ -20,4 +20,18 @@ describe('System dashboard charts', () => {
     expect(days.map(d => d.width)).toEqual([50, 100]);
     expect(recentDays([])).toEqual([]);
   });
+});
+
+it('slices the latest days including zeros and recalculates totals and scale', () => {
+  const rows = Array.from({length: 90}, (_, i) => ({
+    day: new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
+    count: i === 0 ? 10 : i === 60 ? 4 : i === 89 ? 2 : 0
+  }));
+  const week = registrationWindow(rows, 7);
+  expect(week.days).toHaveLength(7);
+  expect(week.total).toBe(2);
+  expect(week.days[0].width).toBe(0);
+  expect(week.days[6].width).toBe(100);
+  expect(registrationWindow(rows, 30).total).toBe(6);
+  expect(registrationWindow(rows, 90).total).toBe(16);
 });

@@ -1,4 +1,4 @@
-import { comparisons, recentDays, userSplit } from './dashboard-charts';
+import { comparisons, registrationWindow, recentDays, userSplit } from './dashboard-charts';
 import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, inject, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -32,12 +32,17 @@ export class SystemDashboardComponent implements OnInit, OnChanges {
     { key: 'slug', label: 'نام مستعار', type: 'text' },
     { key: 'status', label: 'وضعیت', type: 'text' },
   ];
+  readonly periods = [7, 30, 90] as const;
+  readonly period = signal<7 | 30 | 90>(7);
   readonly charts = computed(() => {
     const data = this.dashboard();
     if (!data) return null;
+    const trend = data.tenantRegistrations?.length === 90
+      ? registrationWindow(data.tenantRegistrations, this.period()) : null;
     return {
+      trend,
       users: userSplit(data.systemUsers, data.tenantUsers),
-      days: recentDays(data.recentTenants ?? []),
+      days: trend?.days ?? recentDays(data.recentTenants ?? []),
       access: comparisons([
         {label: 'نقش‌ها', count: data.totalRoles},
         {label: 'گروه‌ها', count: data.totalGroups},

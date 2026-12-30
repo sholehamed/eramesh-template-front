@@ -28,3 +28,14 @@ export function recentDays(rows: Pick<SuperDashboardDto['recentTenants'][number]
   }
   return comparisons([...days].map(([label, count]) => ({label, count})));
 }
+
+export function registrationWindow(rows: NonNullable<SuperDashboardDto['tenantRegistrations']>, period: 7 | 30 | 90) {
+  const format = new Intl.DateTimeFormat('fa-IR', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+  const selected = rows.slice(-period);
+  return {
+    total: selected.reduce((sum, row) => sum + row.count, 0),
+    days: comparisons(selected.map(row => ({
+      label: format.format(new Date(row.day + 'T00:00:00Z')), count: row.count
+    })))
+  };
+}
