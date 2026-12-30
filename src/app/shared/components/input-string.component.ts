@@ -46,7 +46,7 @@ const UNSET = Symbol('unset');
       </label>
     }
 
-    <mat-form-field>
+    <mat-form-field subscriptSizing="dynamic">
       @if (placeholder) {
         <mat-label>{{ placeholder }}</mat-label>
       }
@@ -85,11 +85,11 @@ const UNSET = Symbol('unset');
     </mat-form-field>
 
     @if (pending) {
-      <div class="text-muted small" [id]="controlName + '-pending'" aria-live="polite">
+      <div class="field-feedback field-pending" [id]="controlName + '-pending'" aria-live="polite">
         {{ pendingText }}
       </div>
     } @else if (errorMessage) {
-      <div class="error text-danger" [id]="controlName + '-error'" role="alert">
+      <div class="field-feedback field-error" [id]="controlName + '-error'" role="alert">
         {{ errorMessage }}
       </div>
     }
@@ -232,32 +232,6 @@ const UNSET = Symbol('unset');
     }
 
 
-    // ==============================
-    // Pending
-    // ==============================
-
-    .text-muted {
-        margin-top: -10px;
-
-        color: var(--mutedColor) !important;
-
-        font-size: 11px;
-        line-height: 1.6;
-    }
-
-
-    // ==============================
-    // Error
-    // ==============================
-
-    .error {
-        margin-top: -10px;
-
-        color: var(--errorColor) !important;
-
-        font-size: 11px;
-        line-height: 1.6;
-    }
 }
 
 
@@ -265,7 +239,7 @@ const UNSET = Symbol('unset');
 // Angular Material internal styles
 // ======================================================
 
-::ng-deep {
+:host ::ng-deep {
 
     .form-group {
 
@@ -380,13 +354,7 @@ const UNSET = Symbol('unset');
         }
 
 
-        // ==========================
-        // Form field subscript
-        // ==========================
 
-        .mat-mdc-form-field-subscript-wrapper {
-            height: 0;
-        }
     }
 }
 
@@ -411,7 +379,7 @@ const UNSET = Symbol('unset');
         }
     }
 
-    ::ng-deep {
+    :host ::ng-deep {
         .form-group {
 
             .mat-mdc-text-field-wrapper,
