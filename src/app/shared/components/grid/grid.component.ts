@@ -18,7 +18,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { SelectionModel } from '@angular/cdk/collections';
 import { MatCardModule } from '@angular/material/card';
-import { MatPaginator, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
+import { MatPaginator, MatPaginatorIntl, MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -71,8 +71,27 @@ export class MoneyPipe implements PipeTransform {
   }
 }
 
+function createGridPaginatorIntl(): MatPaginatorIntl {
+  const intl = new MatPaginatorIntl();
+  const digits = new Intl.NumberFormat('fa-IR');
+  intl.itemsPerPageLabel = 'تعداد ردیف در صفحه';
+  intl.firstPageLabel = 'صفحهٔ اول';
+  intl.previousPageLabel = 'صفحهٔ قبل';
+  intl.nextPageLabel = 'صفحهٔ بعد';
+  intl.lastPageLabel = 'صفحهٔ آخر';
+  intl.getRangeLabel = (page, pageSize, length) => {
+    const total = Math.max(0, length);
+    const start = Math.max(0, page) * pageSize;
+    if (pageSize <= 0 || start >= total) return `۰ از ${digits.format(total)}`;
+    const end = Math.min(start + pageSize, total);
+    return `${digits.format(start + 1)} تا ${digits.format(end)} از ${digits.format(total)}`;
+  };
+  return intl;
+}
+
 @Component({
   selector: 'app-grid',
+  providers: [{ provide: MatPaginatorIntl, useFactory: createGridPaginatorIntl }],
   standalone: true,
   imports: [
     SkeletonComponent,
