@@ -19,11 +19,11 @@
                 <app-custom-input class="col-sm-6" label="نام" controlName="firstName" [validationErrors]="requiredErrors" />
                 <app-custom-input class="col-sm-6" label="نام خانوادگی" controlName="lastName" [validationErrors]="requiredErrors" />
             </div>
-            <div class="form-btn-box">
+            <div class="form-actions">
                 <button mat-flat-button type="submit" [disabled]="!canSubmit || busy() || loading() || form.disabled || needsReload()">
                     {{ busy() ? 'در حال انجام...' : editing ? 'ذخیره پروفایل' : 'ایجاد حساب غیرفعال' }}
                 </button>
-                <button mat-button type="button" [disabled]="busy()" (click)="back()">بازگشت</button>
+                <button mat-stroked-button type="button" [disabled]="busy()" (click)="back()">بازگشت</button>
             </div>
         </mat-card-content>
     </mat-card>
