@@ -1,8 +1,8 @@
 <app-page-header />
 @if (access === 'forbidden') { <p role="alert">دسترسی به صفحه درخواستی تأیید نشد.</p> }
-@if (error()) { <p role="alert">{{ error() }}</p> }
+
 @if (issueError()) { <p role="alert">{{ issueError() }}</p> }
-@if (loading()) { <p role="status">در حال دریافت فهرست مدیران...</p> }
+
 @if (reveal(); as secret) {
     <mat-card class="mb-25 border-radius">
         <mat-card-content>
@@ -13,7 +13,7 @@
         </mat-card-content>
     </mat-card>
 }
-<app-grid #grid [columns]="columns" [data]="list()" [enableActions]="true"
+<app-grid #grid [loading]="loading()" [loadError]="error()" [allowRetry]="retryAllowed()" [columns]="columns" [data]="list()" [enableActions]="true"
     (queryChange)="load($event)">
     <ng-template #HeaderActions>
         @if (uiAccess.allows('system.admins.lifecycle-audit')) {
