@@ -1,3 +1,4 @@
+import { GridRequest } from '../../../../../shared/components/grid/grid-request';
 import { createSystemUiAccessState } from '../../../../../shared/services/system-ui-access.service';
 import { CommonModule } from '@angular/common';
 import { AfterViewInit, Component, inject, Input, OnInit, signal } from '@angular/core';
@@ -58,7 +59,8 @@ export class PermissionListComponent implements AfterViewInit, OnInit {
 
   service: PermissionsService = inject(PermissionsService);
 
-list = signal<PagedList | null>(null);
+  readonly list = signal<PagedList | null>(null);
+  readonly gridRequest = new GridRequest(this.list);
 
   columns: GridColumn[] = [
     {
@@ -104,21 +106,7 @@ this.service.changeState(id).subscribe({
 }
   loadList(query: GridQuery): void {
 
-    (this.resourceId ? this.service.ChildpagedList(this.resourceId, query) : this.service.pagedList(query)).subscribe({
-      next: (res) => {
-
-       this.list.set({
-  pageNumber: res.pageNumber,
-  totalPages: res.totalPages,
-  totalCount: res.totalCount,
-  data: res.data ?? []
-});
-      },
-      error: (err) => {
-        
-        console.error(err);
-      }
-    });
+    this.gridRequest.load((this.resourceId ? this.service.ChildpagedList(this.resourceId, query) : this.service.pagedList(query)));
   }
 }
 
