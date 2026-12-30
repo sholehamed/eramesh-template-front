@@ -340,7 +340,7 @@ body[data-palette] {
     --action-height: 44px;
   }
 
-  :is(.page-toolbar, .mat-mdc-dialog-actions, .modal-footer, .refined-header-actions, .form-actions) button.mdc-button {
+  :is(.page-toolbar, .mat-mdc-dialog-actions, .modal-footer, .refined-header-actions, .action-toolbar, .form-actions) button.mdc-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -384,7 +384,7 @@ body[data-palette] {
     }
   }
 
-  :is(.page-toolbar, .mat-mdc-dialog-actions, .modal-footer, .refined-header-actions, .form-actions) button.mat-mdc-icon-button {
+  :is(.page-toolbar, .mat-mdc-dialog-actions, .modal-footer, .refined-header-actions, .action-toolbar, .form-actions) button.mat-mdc-icon-button {
     --mat-icon-button-hover-state-layer-opacity: 0;
     display: inline-grid;
     place-items: center;
@@ -397,6 +397,60 @@ body[data-palette] {
       &.mat-warn { color: var(--errorColor); }
       &:hover { background-color: var(--panel-hover); }
       &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    }
+  }
+
+  .action-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--action-gap);
+  }
+
+  // Grid buttons come from a projected template, outside grid view encapsulation.
+  :is(.refined-header-actions, .action-toolbar) button.mdc-button {
+    margin: 0;
+    padding: 8px var(--action-padding) !important;
+    border-radius: var(--action-radius) !important;
+    font: 600 14px/1.5 var(--fontFamily) !important;
+
+    .mdc-button__label {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--action-gap);
+      padding: 0 !important;
+      color: inherit;
+      i.material-symbols-outlined {
+        position: static !important;
+        transform: none !important;
+        margin: 0 !important;
+        font-size: 19px;
+        line-height: 1;
+        color: inherit;
+      }
+    }
+
+    &:not(:disabled, .mat-mdc-button-disabled, .mat-warn) {
+      &:is(.add-btn, .refined-add-btn, .mat-mdc-unelevated-button) {
+        background: var(--primaryColor) !important;
+        color: var(--on-primary) !important;
+        border-color: transparent !important;
+        &:is(:hover, :focus-visible, :active) {
+          background: var(--primaryHoverColor) !important;
+        }
+      }
+      &.mat-mdc-outlined-button:not(.add-btn, .refined-add-btn) {
+        background: var(--cardBgColor) !important;
+        color: var(--primaryColor) !important;
+        border-color: currentColor !important;
+        &:is(:hover, :focus-visible, :active) {
+          background: color-mix(in srgb, var(--primaryColor) 8%, var(--cardBgColor)) !important;
+        }
+      }
+      &:is(.add-btn, .refined-add-btn, .mat-mdc-unelevated-button, .mat-mdc-outlined-button) {
+        .mat-mdc-button-persistent-ripple::before { opacity: 0 !important; }
+        &:focus-visible { outline: 2px solid var(--primaryColor) !important; }
+      }
     }
   }
 
