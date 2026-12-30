@@ -1,4 +1,7 @@
-import { Component, inject, Input, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
+import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
+import { Component, DestroyRef, inject, Input, OnInit, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -24,7 +27,7 @@ import { CustomizerSettingsService } from '../../../../shared/services/customize
 
 @Component({
   selector: 'app-tenant-form.component',
-    imports: [NoAutofillDirective, ReactiveFormsModule, MatCardModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatCheckboxModule, AvatarUploadComponent, CustomInputComponent, CustomToggleComponent, PageHeaderComponent],
+    imports: [SkeletonComponent, NoAutofillDirective, ReactiveFormsModule, MatCardModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatCheckboxModule, AvatarUploadComponent, CustomInputComponent, CustomToggleComponent, PageHeaderComponent],
   templateUrl: './tenant-form.component.html',
   styleUrl: './tenant-form.component.scss',
 })
@@ -35,6 +38,9 @@ themeService:CustomizerSettingsService=inject(CustomizerSettingsService)
 _loc:Location=inject(Location)
 service:TenantsService=inject(TenantsService)
 update:boolean=false;
+private readonly destroyRef = inject(DestroyRef);
+readonly loading = signal(false);
+readonly saving = signal(false);
 readonly editAllowed = signal(false);
 readonly error = signal('');
 
@@ -49,7 +55,11 @@ ngOnInit() {
 }
  
 load(){
-  this.service.getById(this.tenantId).subscribe({
+  this.loading.set(true);
+  this.service.getById(this.tenantId).pipe(
+    takeUntilDestroyed(this.destroyRef),
+    finalize(() => this.loading.set(false)),
+  ).subscribe({
      next: (item:any) => {
       if (item?.isMaster !== false) { this.error.set('ویرایش مستأجر نصب مجاز نیست.'); return; }
       this.form.enable();
@@ -96,29 +106,26 @@ load(){
   },
 );
  
-  Submit(){
-    if (!this.editAllowed() || this.form.disabled || this.form.invalid) return;
-    if(!this.update){
-      this.service.create(this.form).subscribe({
-        next:value=>{
-          this.back()
-        },
-        error(err) {
-          alert(err)
-        },
-      })
-    }
-    else{
-      this.service.update(this.tenantId,this.form).subscribe({
-        next:value=>{
-          this.back()
-        },
-        error(err) {
-          alert(err)
-        },
-      })
-    }
+  Submit() {
+    if (this.saving() || !this.editAllowed() || this.form.disabled || this.form.invalid) return;
+    this.error.set('');
+    this.saving.set(true);
+    const request = this.update
+      ? this.service.update(this.tenantId, this.form)
+      : this.service.create(this.form);
+    this.form.disable({ emitEvent: false });
+    request.pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => {
+        this.saving.set(false);
+        this.form.enable({ emitEvent: false });
+      }),
+    ).subscribe({
+      next: () => {
+        this.form.markAsPristine();
+        this.back();
+      },
+      error: () => this.error.set('ذخیره اطلاعات مستأجر انجام نشد.'),
+    });
   }
 }
-
-
