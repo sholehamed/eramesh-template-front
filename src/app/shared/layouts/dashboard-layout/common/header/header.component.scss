@@ -1489,7 +1489,7 @@
         [mat-menu-item] {
             color: var(--blackColor);
             border-radius: 8px;
-            min-height: 44px;
+            min-height: var(--control-touch);
             text-align: start;
 
             i {
@@ -1521,7 +1521,7 @@
         --mat-button-text-focus-state-layer-opacity: 0;
         --toolbar-tint: var(--panel-hover);
         border-radius: 9px;
-        transition: background-color 140ms ease, box-shadow 140ms ease;
+        transition: background-color var(--motion-feedback) var(--motion-easing), box-shadow var(--motion-feedback) var(--motion-easing);
 
         .mat-mdc-button-persistent-ripple::before {
             opacity: 0;
@@ -1587,8 +1587,8 @@
     justify-content: center;
     margin: 0 !important;
     padding: 0 !important;
-    min-width: 44px;
-    min-height: 44px;
+    min-width: var(--control-touch);
+    min-height: var(--control-touch);
     top: 0;
   }
   .system-tools .logo, .system-tools .profile-menu-btn::after,
