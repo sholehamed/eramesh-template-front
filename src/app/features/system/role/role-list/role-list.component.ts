@@ -1,3 +1,4 @@
+import { GridRequest } from '../../../../shared/components/grid/grid-request';
 import { createSystemUiAccessState } from '../../../../shared/services/system-ui-access.service';
 import { Component, inject, signal , Input, OnInit } from '@angular/core';
 import { CellToggleComponent, GridCellTemplateDirective, GridColumn, GridComponent, GridHeaderFilterTemplateDirective, GridQuery, PagedList, PageHeaderComponent, TextFilterComponent } from '../../../../shared/components/grid-components';
@@ -31,7 +32,8 @@ export class RoleListComponent implements OnInit {
   service:RolesService=inject(RolesService)
 
 
-list = signal<PagedList | null>(null);
+  readonly list = signal<PagedList | null>(null);
+  readonly gridRequest = new GridRequest(this.list);
 
   columns: GridColumn[] = [
    
@@ -66,21 +68,7 @@ this.service.changeState(id).subscribe({
 }
   loadList(query: GridQuery): void {
 
-    this.service.pagedList(query).subscribe({
-      next: (res) => {
-
-       this.list.set({
-  pageNumber: res.pageNumber,
-  totalPages: res.totalPages,
-  totalCount: res.totalCount,
-  data: res.data ?? []
-});
-      },
-      error: (err) => {
-        
-        console.error(err);
-      }
-    });
+    this.gridRequest.load(this.service.pagedList(query));
   }
 }
 
