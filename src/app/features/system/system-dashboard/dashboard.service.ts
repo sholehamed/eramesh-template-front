@@ -3,8 +3,12 @@ import { Injectable, inject } from "@angular/core"
 import { Observable } from "rxjs"
 import { environment } from "../../../../environments/environment"
 
+export interface DashboardDay { day: string; count: number }
+
 export interface SuperDashboardDto{
-    tenantRegistrations?: { day: string; count: number }[]
+    tenantRegistrations?: DashboardDay[]
+    userRegistrations?: DashboardDay[]
+    settledOrdersByDay?: DashboardDay[]
     totalTenants:number
     activeTenants:number
     totalUsers:number
