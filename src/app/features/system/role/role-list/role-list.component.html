@@ -34,9 +34,9 @@
             mat-button
             [matMenuTriggerFor]="actionMenu"
             [disabled]="!((uiAccess.allows('system.roles.edit') && row.name?.trim().toUpperCase() !== 'SUPERADMIN') || (canManagePermissions() && row.name?.trim().toUpperCase() !== 'SUPERADMIN'))"
-            class="dot-menu p-0 d-inline-block border-radius-0"
+            class="grid-row-menu" type="button" aria-label="عملیات ردیف"
         >
-            <i class="ri-more-fill"></i>
+            <i class="ri-more-fill" aria-hidden="true"></i>
         </button>
 
         <mat-menu #actionMenu="matMenu" class="card-header-menu" xPosition="before">
@@ -44,7 +44,7 @@
                 <button mat-menu-item [routerLink]="row.id+'/permissions'" type="button">مدیریت مجوز ها </button>
             }
             @if (uiAccess.allows('system.roles.edit') && row.name?.trim().toUpperCase() !== 'SUPERADMIN') {
-                <button mat-menu-item [routerLink]="row.id+'/edit'" type="button">ویرایش</button>
+                <button mat-menu-item [routerLink]="row.id+'/edit'" type="button"><i class="ri-edit-line" aria-hidden="true"></i> ویرایش</button>
             }
         </mat-menu>
     </ng-template>

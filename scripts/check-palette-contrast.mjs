@@ -115,6 +115,9 @@ for (const [, args] of palettes) {
       check(tone, mix(token(tone), token('cardBgColor'), hoverOpacity), 'icon action hover');
     }
     const rowHover = mix(token('primaryColor'), token('cardBgColor'), gridOpacity);
+    for (const tone of ['primaryColor', 'errorColor']) {
+      check(tone, mix(token(tone), rowHover, hoverOpacity), 'action on hovered grid row');
+    }
     for (const k of ['bodyColor','headingColor','successColor','mutedColor','primaryColor']) {
       check(k, rowHover, 'grid row hover');
     }

@@ -42,10 +42,10 @@
     </ng-template>
 <ng-template #actionTemplate let-row>
     @if (uiAccess.allows('system.tenants.overview')) {
-        <button mat-button [routerLink]="[row.id, 'overview']" type="button">جزئیات</button>
+        <button mat-button [routerLink]="[row.id, 'overview']" type="button"><i class="ri-eye-line" aria-hidden="true"></i> جزئیات</button>
     }
     @if (row.isMaster === false && uiAccess.allows('system.tenants.edit')) {
-        <button mat-button [routerLink]="[row.id, 'edit']" type="button">ویرایش</button>
+        <button mat-button [routerLink]="[row.id, 'edit']" type="button"><i class="ri-edit-line" aria-hidden="true"></i> ویرایش</button>
     }
 </ng-template>
 </app-grid>

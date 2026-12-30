@@ -421,3 +421,38 @@ body[data-palette] {
     overflow-wrap: anywhere;
   }
 }
+
+body[data-palette] .refined-table-card td.action-column {
+  button.mat-mdc-button {
+    min-width: 0;
+    min-height: 36px;
+    height: auto;
+    padding: 6px 10px;
+    border-radius: var(--action-radius);
+    font-size: 13px;
+    line-height: 1.5;
+    letter-spacing: normal;
+    vertical-align: middle;
+    --mat-button-text-hover-state-layer-opacity: 0;
+
+    & + button.mat-mdc-button { margin-inline-start: 4px; }
+    &.grid-row-menu { width: 36px; padding: 0; }
+    .mdc-button__label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    i { font-size: 18px; line-height: 1; }
+
+    &:not(:disabled, .mat-mdc-button-disabled) {
+      color: var(--primaryColor);
+      &.mat-warn { color: var(--errorColor); }
+      &:hover, &[aria-expanded="true"] { background-color: var(--panel-hover); }
+      &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    }
+    @media (pointer: coarse) {
+      min-height: 44px;
+      &.grid-row-menu { width: 44px; }
+    }
+  }
+}
