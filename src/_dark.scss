@@ -333,7 +333,8 @@
     // Table
     .mat-mdc-table {
         &.mdc-data-table__table {
-            .mat-mdc-header-row {
+            // Shared grid headers use the active palette, including mobile filters.
+            &:not(:where(.refined-table)) .mat-mdc-header-row {
                 color: var(--whiteColor);
                 
                 .mat-mdc-header-cell {
