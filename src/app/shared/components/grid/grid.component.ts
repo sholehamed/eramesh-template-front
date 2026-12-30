@@ -292,10 +292,10 @@ export class GridComponent<T = any> implements AfterContentInit, AfterViewInit {
     });
   }
 
-  setColumnFilter(columnKey: string, value: string, operator: string): void {
+  setColumnFilter(columnKey: string, value: unknown, operator: string): void {
     this.filters = this.filters.filter(f => f.filterBy !== columnKey);
 
-    const normalizedValue = value?.trim();
+    const normalizedValue = String(value ?? '').trim();
 
     if (normalizedValue) {
       this.filters.push({

@@ -15,7 +15,7 @@
                         type="text"
                         class="input-search refined-input-search"
                         aria-label="جستجو در فهرست" placeholder="جستجو ..."
-                        (keyup)="applyFilter($event)"
+                        (input)="applyFilter($event)"
                     />
 
                     <label>
@@ -204,7 +204,7 @@
             }
 
             <mat-paginator *ngIf="enablePagination" [disabled]="loading || !!loadError"
-                class="refined-paginator"
+                class="refined-paginator" aria-label="صفحه‌بندی فهرست"
                 [length]="totalCount"
                 [pageSize]="pageSize"
                 [pageIndex]="currentPageIndex"

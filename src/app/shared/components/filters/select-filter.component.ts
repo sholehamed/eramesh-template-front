@@ -1,3 +1,4 @@
+import { MatButtonModule } from '@angular/material/button';
 import { Component, DestroyRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -12,7 +13,7 @@ import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
 @Component({
   selector: 'app-select-filter',
   standalone: true,
-  imports: [
+  imports: [MatButtonModule,
     CommonModule,
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -20,7 +21,7 @@ import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
     NgxMatSelectSearchModule
   ],
   template: `
-    <mat-form-field appearance="outline" class="filter-field">
+    <mat-form-field appearance="outline" class="filter-field" subscriptSizing="dynamic">
       <mat-label>{{ label }}</mat-label>
 
       <mat-select
@@ -50,6 +51,12 @@ import { NgxMatSelectSearchModule } from 'ngx-mat-select-search';
           </mat-option>
         }
       </mat-select>
+      @if (selectedValue != null && selectedValue !== '' && selectedValue !== neutralOptionValue) {
+        <button type="button" mat-icon-button matSuffix [attr.aria-label]="'پاک کردن فیلتر ' + (label || field)"
+                (click)="$event.stopPropagation(); onSelectionChange(neutralOptionValue)">
+          <i class="material-symbols-outlined" aria-hidden="true">close</i>
+        </button>
+      }
     </mat-form-field>
   `,
 })
@@ -99,7 +106,7 @@ export class SelectFilterComponent implements OnInit {
   onSelectionChange(value: any): void {
     
     this.selectedValue = value;
-    this.grid.setColumnFilter(this.field,value,'Equals')
+    this.grid.setColumnFilter(this.field, value === this.neutralOptionValue ? null : value, 'Equals');
     this.selectionChanged.emit(value);
   }
 
