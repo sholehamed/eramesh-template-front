@@ -141,6 +141,7 @@ for (const [, args] of palettes) {
     }
     check('cardBgColor', token('choice-outline'), 'off switch thumb');
     check('choice-mark', token('errorColor'), 'warning switch thumb');
+    check('headingColor', token('surfaceColor'), 'grid column heading');
     const rowHover = mix(token('primaryColor'), token('cardBgColor'), gridOpacity);
     for (const tone of ['primaryColor', 'errorColor']) {
       check(tone, mix(token(tone), rowHover, hoverOpacity), 'action on hovered grid row');
