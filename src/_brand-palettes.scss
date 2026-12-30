@@ -340,7 +340,7 @@ body[data-palette] {
     --action-height: 44px;
   }
 
-  :is(.page-toolbar, .mat-mdc-dialog-actions, .modal-footer) button.mdc-button {
+  :is(.page-toolbar, .mat-mdc-dialog-actions, .modal-footer, .refined-header-actions, .form-actions) button.mdc-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -366,9 +366,37 @@ body[data-palette] {
       outline: 2px solid var(--primaryColor);
       outline-offset: 3px;
     }
-    &.mat-mdc-unelevated-button.mat-primary:not(:disabled):not(.mat-mdc-button-disabled) {
-      background-color: var(--primaryColor);
-      color: var(--on-primary);
+    &:not(:disabled):not(.mat-mdc-button-disabled) {
+      --action-tone: var(--primaryColor);
+      &.mat-warn { --action-tone: var(--errorColor); }
+      &.mat-mdc-unelevated-button, &.mat-mdc-raised-button {
+        background-color: var(--action-tone);
+        color: var(--on-primary);
+      }
+      &.mat-mdc-outlined-button {
+        border-color: var(--action-tone);
+        color: var(--action-tone);
+      }
+      &.mat-mdc-button {
+        color: var(--action-tone);
+        &:not(.mat-primary, .mat-warn) { color: var(--headingColor); }
+      }
+    }
+  }
+
+  :is(.page-toolbar, .mat-mdc-dialog-actions, .modal-footer, .refined-header-actions, .form-actions) button.mat-mdc-icon-button {
+    --mat-icon-button-hover-state-layer-opacity: 0;
+    display: inline-grid;
+    place-items: center;
+    width: var(--action-height);
+    height: var(--action-height);
+    padding: 0;
+    border-radius: var(--action-radius);
+    &:not(:disabled, .mat-mdc-button-disabled) {
+      color: var(--primaryColor);
+      &.mat-warn { color: var(--errorColor); }
+      &:hover { background-color: var(--panel-hover); }
+      &:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     }
   }
 
