@@ -1,3 +1,6 @@
+import { LoadingButtonComponent } from '../../../../shared/components/loading-button.component';
+import { FormRequest } from '../../../../shared/components/form-request';
+import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
 import { AfterViewInit, Component, inject, Input } from '@angular/core';
 import { ReactiveFormsModule, FormGroup, FormControl, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,7 +13,7 @@ import { GroupsService } from '../groups.service';
 import { CustomizerSettingsService } from '../../../../shared/services/customizer-settings.service';
 @Component({
   selector: 'app-group-form.component',
-    imports: [ReactiveFormsModule, MatCardModule, MatButtonModule, MatFormFieldModule, CustomInputComponent, CustomToggleComponent, CustomInputComponent, CustomTextEreaComponent, PageHeaderComponent],
+    imports: [LoadingButtonComponent, SkeletonComponent, ReactiveFormsModule, MatCardModule, MatButtonModule, MatFormFieldModule, CustomInputComponent, CustomToggleComponent, CustomInputComponent, CustomTextEreaComponent, PageHeaderComponent],
   templateUrl: './group-form.component.html',
   styleUrl: './group-form.component.scss',
 })
@@ -34,13 +37,12 @@ ngOnInit() {
   }
 }
  
-load(){
-  this.service.getById(this.groupId).subscribe({
-     next: (item:any) => {
-      
-      this.form.patchValue(item);
-    },
-  })
+readonly request = new FormRequest();
+
+load() {
+  this.request.load(() => this.service.getById(this.groupId), (item: any) => {
+    this.form.patchValue(item);
+  });
 }
 form = new FormGroup({
     name: new FormControl('', {
@@ -58,27 +60,9 @@ form = new FormGroup({
   },
 );
  
-  Submit(){
-    if(!this.update){
-      this.service.create(this.form).subscribe({
-        next:value=>{
-          this.back()
-        },
-        error(err) {
-          alert(err)
-        },
-      })
-    }
-    else{
-      this.service.update(this.groupId,this.form).subscribe({
-        next:value=>{
-          this.back()
-        },
-        error(err) {
-          alert(err)
-        },
-      })
-    }
+  Submit() {
+    this.request.save(this.form, () => this.update
+      ? this.service.update(this.groupId, this.form)
+      : this.service.create(this.form), () => this.back());
   }
 }
-

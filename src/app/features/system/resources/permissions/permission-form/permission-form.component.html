@@ -1,20 +1,31 @@
 <app-page-header />
 
-<form [formGroup]="userForm" (submit)="Submit()" >
+@if (request.loading()) {
+    <mat-card class="p-4">
+        <p role="status">در حال دریافت اطلاعات…</p>
+        <app-skeleton kind="form" />
+    </mat-card>
+} @else if (request.loadFailed()) {
+    <p role="alert">دریافت اطلاعات ناموفق بود.</p>
+    <button mat-stroked-button type="button" (click)="load()">تلاش دوباره</button>
+    <button mat-button type="button" (click)="back()">بازگشت</button>
+} @else {
+<form [formGroup]="userForm" (ngSubmit)="Submit()">
     <div class="row">
         <div class="col-lg-12">
             <mat-card class="add-user-card mb-25 border-radius d-block bg-white border-0 shadow-none">
                 <mat-card-content>
-                    <div class="row">
+                    
+                    <div class="row" [attr.inert]="request.saving() ? '' : null">
                            <app-custom-input [validationErrors]="[{type:'required',message:'کد  الزامی میباشد'}]" class="col-sm-4" appNoAutofill  type="text"  label="کد"   controlName="code"></app-custom-input> 
                            <app-custom-select [searchable]="true" (searchChanged)="searchResource($event)" placeholder="منبع" [autoSelectFirst]="true"  [options]="resources()!" controlName="resourceId" label="منبع"></app-custom-select>
                             <app-custom-input [validationErrors]="[{type:'required',message:'نام  الزامی میباشد'}]" class="col-sm-4"   type="text"  label="نام" controlName="name"></app-custom-input>
 
                         </div>
-                        <div class="row">
+                        <div class="row" [attr.inert]="request.saving() ? '' : null">
                             <app-custom-text-erea class="col-sm-12"   type="text"  label="توضیحات" controlName="description"></app-custom-text-erea>     
                         </div>
-                         <div class="row">
+                         <div class="row" [attr.inert]="request.saving() ? '' : null">
                            <app-grouped-chips-autocomplete
   controlName="permissionResources"
   label="منابع مرتبط"
@@ -23,16 +34,15 @@
   >
 </app-grouped-chips-autocomplete>
                         </div>
-                        <div class="row">
+                        <div class="row" [attr.inert]="request.saving() ? '' : null">
                             
                             <app-custom-toggle class="col-sm-4"  label="فعال است"   controlName="isActive">   </app-custom-toggle>
                     </div>
-                     <div class="form-actions">
-                <button type="submit" mat-flat-button color="primary">
-                    <i class="material-symbols-outlined" aria-hidden="true">save</i>
-                    ذخیره
-                </button>
-                <button (click)="back()" type="button" mat-stroked-button>
+                     @if (request.saveFailed()) { <p role="alert">ذخیره انجام نشد. اطلاعات واردشده را بررسی کنید.</p> }
+                <div class="form-actions">
+                <app-loading-button type="submit" label="ذخیره" icon="save"
+                    [loading]="request.saving()" loadingLabel="در حال ذخیره…" />
+                <button [disabled]="request.saving()" (click)="back()" type="button" mat-stroked-button>
                     لغو
                 </button>
             </div>
@@ -42,3 +52,4 @@
      
     </div>
 </form>
+}

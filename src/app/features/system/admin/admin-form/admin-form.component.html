@@ -25,9 +25,9 @@
                 <app-custom-input class="col-sm-6" label="نام خانوادگی" controlName="lastName" [validationErrors]="requiredErrors" />
             </div>
             <div class="form-actions">
-                <button mat-flat-button type="submit" [disabled]="!canSubmit || busy() || loading() || form.disabled || needsReload()">
-                    {{ busy() ? 'در حال انجام...' : editing ? 'ذخیره پروفایل' : 'ایجاد حساب غیرفعال' }}
-                </button>
+                <app-loading-button type="submit" [loading]="busy() && !lifecycleAction()"
+                    [disabled]="!canSubmit || busy() || loading() || form.disabled || needsReload()"
+                    [label]="editing ? 'ذخیره پروفایل' : 'ایجاد حساب غیرفعال'" loadingLabel="در حال ذخیره…" />
                 <button mat-stroked-button type="button" [disabled]="busy()" (click)="back()">بازگشت</button>
             </div>
         </mat-card-content>
@@ -41,10 +41,10 @@
             <p>وضعیت قفل: {{ current.isLockedOut ? 'قفل' : 'باز' }}</p>
             @if (form.dirty) { <p>پیش از تغییر وضعیت، تغییرات پروفایل را ذخیره کنید.</p> }
             <button mat-button type="button" [disabled]="!canChangeState" (click)="changeState()">
-                {{ current.isActive ? 'تعلیق حساب' : 'فعال‌سازی مجدد حساب' }}
+                {{ lifecycleAction() === 'state' ? 'در حال تغییر وضعیت…' : current.isActive ? 'تعلیق حساب' : 'فعال‌سازی مجدد حساب' }}
             </button>
             <button mat-button type="button" [disabled]="!canChangeLock || !current.isActive" (click)="changeLock()">
-                {{ current.isLockedOut ? 'باز کردن قفل' : 'قفل حساب' }}
+                {{ lifecycleAction() === 'lock' ? 'در حال تغییر قفل…' : current.isLockedOut ? 'باز کردن قفل' : 'قفل حساب' }}
             </button>
         </mat-card-content>
     </mat-card>

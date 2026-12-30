@@ -1,3 +1,6 @@
+import { LoadingButtonComponent } from '../../../../shared/components/loading-button.component';
+import { FormRequest } from '../../../../shared/components/form-request';
+import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
 import { Component, inject, Input } from '@angular/core';
 import { BreadcrumbComponent } from "../../../../shared/components/breadcrumb/breadcrumb.component";
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -17,7 +20,7 @@ import { CustomizerSettingsService } from '../../../../shared/services/customize
 
 @Component({
   selector: 'app-module-form',
-    imports: [NoAutofillDirective, ReactiveFormsModule, MatCardModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatCheckboxModule, BreadcrumbComponent, CustomInputComponent, CustomToggleComponent, CustomInputComponent, CustomTextEreaComponent],
+    imports: [LoadingButtonComponent, SkeletonComponent, NoAutofillDirective, ReactiveFormsModule, MatCardModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatDatepickerModule, MatNativeDateModule, MatCheckboxModule, BreadcrumbComponent, CustomInputComponent, CustomToggleComponent, CustomInputComponent, CustomTextEreaComponent],
   templateUrl: './module-form.component.html',
   styleUrl: './module-form.component.scss',
 })
@@ -41,19 +44,18 @@ ngOnInit() {
   }
 }
  
-load(){
-  this.service.getById(this.moduleId!).subscribe({
-     next: (item:any) => {
-      
-      this.userForm.patchValue({
+readonly request = new FormRequest();
+
+load() {
+  this.request.load(() => this.service.getById(this.moduleId!), (item: any) => {
+    this.userForm.patchValue({
         title: item.title,
         code: item.code,
         isActive: item.isActive,
         sortOrder:item.sortOrder,
         description:item.description
       });
-    },
-  })
+  });
 }
 userForm = new FormGroup({
     title: new FormControl('', {
@@ -79,29 +81,9 @@ userForm = new FormGroup({
   },
 );
  
-  Submit(){
-    if(!this.update){
-      this.service.create(this.userForm).subscribe({
-        next:value=>{
-          this.back()
-        },
-        error(err) {
-          alert(err)
-        },
-      })
-    }
-    else{
-      this.service.update(this.moduleId!,this.userForm).subscribe({
-        next:value=>{
-          this.back()
-        },
-        error(err) {
-          alert(err)
-        },
-      })
-    }
+  Submit() {
+    this.request.save(this.userForm, () => this.update
+      ? this.service.update(this.moduleId!, this.userForm)
+      : this.service.create(this.userForm), () => this.back());
   }
 }
-
-
-
