@@ -47,20 +47,28 @@
           @if (chartData.days.length) {
             @if (chartData.trend; as trend) {
               <div class="trend-heading">
-                <h2>ثبت‌نام مستأجرها</h2>
-                <div role="group" aria-label="بازه ثبت‌نام">
+                <h2>روند روزانه</h2>
+                <div role="group" aria-label="بازه زمانی">
                   @for (days of periods; track days) {
                     <button mat-button type="button" [attr.aria-pressed]="period() === days"
                             (click)="period.set(days)">{{ days }} روز</button>
                   }
                 </div>
               </div>
-              <p aria-live="polite">{{ trend.total }} ثبت‌نام در {{ period() }} روز اخیر، تا این لحظه به وقت تهران</p>
+              @if (trend.available.length > 1) {
+              <div class="trend-heading" role="group" aria-label="شاخص نمودار">
+                @for (series of trend.available; track series.key) {
+                  <button type="button" mat-button [attr.aria-pressed]="trend.selected.key === series.key"
+                          (click)="trendKey.set(series.key)">{{ series.label }}</button>
+                }
+              </div>
+              } @else { <h3>{{ trend.selected.label }}</h3> }
+              <p aria-live="polite">{{ trend.total }} {{ trend.selected.unit }} در {{ period() }} روز اخیر، تا این لحظه به وقت تهران</p>
             } @else {
               <h2>روزهای ثبت‌نام مستأجرهای اخیر</h2>
               <p>فقط موارد همین فهرست، به وقت تهران</p>
             }
-            <div class="days-scroll" tabindex="0" role="region" aria-label="نمودار روزانه ثبت‌نام">
+            <div class="days-scroll" tabindex="0" role="region" [attr.aria-label]="chartData.trend?.selected?.label ?? 'ثبت‌نام مستأجرهای اخیر'">
               <ol class="days" dir="ltr">
                 @for (day of chartData.days; track day.label) {
                   <li>
