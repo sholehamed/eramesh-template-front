@@ -1,3 +1,5 @@
+@use '../../../../../panel-breakpoints' as bp;
+
 :host { display: block; min-width: 0; }
 nav {
   display: flex;
@@ -25,4 +27,4 @@ a[mat-menu-item]:focus-visible {
   outline-offset: -3px;
 }
 i { font-size: var(--icon-size-19); vertical-align: middle; margin-inline: 4px; }
-@media (max-width: 991px) { :host { display: none; } }
+@media (max-width: bp.$tablet-max) { :host { display: none; } }
