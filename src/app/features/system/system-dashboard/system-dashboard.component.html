@@ -15,7 +15,7 @@
       <div class="comparisons">
         @for (chart of [
           { title: 'وضعیت مستأجرها', first: 'فعال', second: 'غیرفعال', pending: false, a: data.activeTenants, b: data.inactiveTenants, empty: 'هنوز مستأجری ثبت نشده است.' },
-          { title: 'سفارش‌های پلن', first: 'تسویه‌شده', second: 'در انتظار', pending: true, a: data.settledPlanOrders, b: data.pendingPlanOrders, empty: 'سفارش تسویه‌شده یا در انتظاری وجود ندارد.' }
+          { title: 'سفارش‌های تسویه‌شده و در انتظار', first: 'تسویه‌شده', second: 'در انتظار', pending: true, a: data.settledPlanOrders, b: data.pendingPlanOrders, empty: 'سفارش تسویه‌شده یا در انتظاری وجود ندارد.' }
         ]; track chart.title) {
           <mat-card class="panel">
             <h2>{{ chart.title }}</h2>
@@ -39,21 +39,43 @@
           </mat-card>
         }
       </div>
-      <div class="metrics">
-        <app-count-widget [compact]="true" class="metric-info" Icon="group" Title="کل کاربران" [Value]="data.totalUsers" />
-        <app-count-widget [compact]="true" Icon="admin_panel_settings" Title="کل نقش‌ها" [Value]="data.totalRoles" />
-        <app-count-widget [compact]="true" Icon="key" Title="کل مجوزها" [Value]="data.totalPermissions" />
-        <app-count-widget [compact]="true" Icon="inventory_2" Title="نسخه‌های منتشرشده پلن" [Value]="data.publishedPlanVersions" />
-      </div>
     @if (recent(); as list) {
       <mat-card class="panel recent">
         <mat-card-content>
           @if (canOpenTenants()) { <button mat-button routerLink="/system/tenants" type="button">فهرست مستأجرها</button> }
-          @if (list.totalCount === 0) { <p>مستأجر جدیدی ثبت نشده است.</p> }
+          @if (list.totalCount === 0) { <p class="empty-tenants">هنوز مستأجری برای نمایش وجود ندارد.</p> }
           @else { <div class="grid-scroll"><app-grid title="مستأجرهای اخیر" [columns]="columns" [data]="list" [autoLoad]="false" [enableSearch]="false" [enableAddButton]="false" [pageSize]="6" [pageSizeOptions]="[6]" /></div> }
         </mat-card-content>
       </mat-card>
     }
+      <div class="comparisons">
+        <mat-card class="panel users">
+          <h2>وضعیت کاربران</h2>
+          @if (data.totalUsers > 0) {
+            <p class="user-summary">
+              <strong>{{ data.activeUsers }}</strong> کاربر فعال از {{ data.totalUsers }} کاربر
+            </p>
+            <div class="activity-track" aria-hidden="true">
+              <span [style.width.%]="100 * data.activeUsers / data.totalUsers"></span>
+            </div>
+          } @else {
+            <p>هنوز کاربری ثبت نشده است.</p>
+          }
+          <dl class="facts">
+            <div><dt>کاربران سیستم</dt><dd>{{ data.systemUsers }}</dd></div>
+            <div><dt>کاربران مستأجرها</dt><dd>{{ data.tenantUsers }}</dd></div>
+          </dl>
+        </mat-card>
+        <mat-card class="panel">
+          <h2>دسترسی‌ها و پلن‌ها</h2>
+          <dl class="facts">
+            <div><dt>نقش‌ها</dt><dd>{{ data.totalRoles }}</dd></div>
+            <div><dt>گروه‌ها</dt><dd>{{ data.totalGroups }}</dd></div>
+            <div><dt>مجوزها</dt><dd>{{ data.totalPermissions }}</dd></div>
+            <div><dt>نسخه‌های منتشرشده پلن</dt><dd>{{ data.publishedPlanVersions }}</dd></div>
+          </dl>
+        </mat-card>
+      </div>
     </section>
   }
 }
