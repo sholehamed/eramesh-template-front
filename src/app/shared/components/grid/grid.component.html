@@ -35,11 +35,7 @@
             @if (loading) {
                 <div class="grid-state" role="status">
                     <span>در حال دریافت اطلاعات…</span>
-                    <div class="grid-skeleton" aria-hidden="true">
-                        @for (row of [1, 2, 3]; track row) {
-                            <span></span>
-                        }
-                    </div>
+                    <app-skeleton kind="rows" />
                 </div>
             } @else if (loadError) {
                 <div class="grid-state grid-error">
