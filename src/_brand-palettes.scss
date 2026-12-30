@@ -102,6 +102,7 @@
 // تنظیمات مشترک همه پالت‌ها
 body[data-palette] {
   --toolbar-active-opacity: 14%;
+  --navigation-selected-opacity: 12%;
   --primaryColor: var(--brand-ink);
   --primaryHoverColor: color-mix(in srgb, var(--primaryColor) 82%, black);
   --on-primary: #fff;
@@ -116,7 +117,7 @@ body[data-palette] {
   --successColor: #096348;
   --warningColor: #754305;
 
-  &.dark-theme, .header-area.dark-header {
+  &.dark-theme, .header-area.dark-header, .sidebar-area.dark-sidebar {
     --blackColor: var(--headingColor);
     --mat-button-text-label-text-color: var(--primaryColor);
     --mat-sys-on-surface: var(--headingColor);
