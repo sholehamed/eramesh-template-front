@@ -1,10 +1,15 @@
 <app-page-header />
-@if (loading()) { <p role="status">در حال دریافت اطلاعات حساب...</p> }
 @if (error()) { <p role="alert">{{ error() }}</p> }
 @if (notice()) { <p role="status">{{ notice() }}</p> }
 @if (editing && needsReload()) {
     <button mat-button type="button" [disabled]="loading() || busy()" (click)="reload()">بازخوانی حساب و حذف تغییرات ذخیره نشده</button>
 }
+@if (loading()) {
+    <mat-card class="p-4">
+        <p role="status">در حال دریافت اطلاعات حساب…</p>
+        <app-skeleton kind="form" />
+    </mat-card>
+} @else {
 <form [formGroup]="form" (ngSubmit)="submit()">
     <mat-card class="mb-25 border-radius d-block bg-white border-0 shadow-none">
         <mat-card-content>
@@ -28,6 +33,7 @@
         </mat-card-content>
     </mat-card>
 </form>
+}
 @if (account(); as current) {
     <mat-card class="mb-25 border-radius">
         <mat-card-content>

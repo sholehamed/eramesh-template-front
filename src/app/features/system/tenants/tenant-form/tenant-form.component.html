@@ -1,6 +1,13 @@
 <app-page-header/>
 @if (error()) { <p role="alert">{{ error() }}</p> }
-<form [formGroup]="form" (submit)="Submit()" >
+@if (loading()) {
+    <mat-card class="p-4">
+        <p role="status">در حال دریافت اطلاعات مستأجر…</p>
+        <app-skeleton kind="metric" />
+        <app-skeleton class="mt-3" kind="form" />
+    </mat-card>
+} @else {
+<form [formGroup]="form" (ngSubmit)="Submit()">
     <div class="row">
         <div class="col-lg-12">
             <mat-card class="add-user-card mb-25 border-radius d-block bg-white border-0 shadow-none">
@@ -21,11 +28,11 @@
                             <app-custom-toggle class="col-sm-4"  label="فعال است"   controlName="isActive">   </app-custom-toggle>
                     </div>
                      <div class="form-actions">
-                <button type="submit" [disabled]="!editAllowed() || form.disabled" mat-flat-button color="primary">
+                <button type="submit" [disabled]="saving() || !editAllowed() || form.disabled" mat-flat-button color="primary">
                     <i class="material-symbols-outlined" aria-hidden="true">save</i>
-                    ذخیره
+                    {{ saving() ? 'در حال ذخیره…' : 'ذخیره' }}
                 </button>
-                <button (click)="back()" type="button" mat-stroked-button>
+                <button [disabled]="saving()" (click)="back()" type="button" mat-stroked-button>
                     لغو
                 </button>
             </div>
@@ -35,3 +42,4 @@
      
     </div>
 </form>
+}

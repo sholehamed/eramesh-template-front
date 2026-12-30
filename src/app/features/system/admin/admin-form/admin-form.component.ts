@@ -1,3 +1,4 @@
+import { SkeletonComponent } from '../../../../shared/components/skeleton/skeleton.component';
 import { Component, DestroyRef, inject, Input, OnChanges, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -13,7 +14,7 @@ import { AdminLifecycle, AdminsService } from '../admins.service';
 
 @Component({
   selector: 'app-admin-form',
-  imports: [ReactiveFormsModule, MatButtonModule, MatCardModule, CustomInputComponent, PageHeaderComponent],
+  imports: [SkeletonComponent, ReactiveFormsModule, MatButtonModule, MatCardModule, CustomInputComponent, PageHeaderComponent],
   templateUrl: './admin-form.component.html',
 })
 export class AdminFormComponent extends BaseFormComponent implements OnChanges, OnInit {

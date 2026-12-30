@@ -1,3 +1,4 @@
+import { SkeletonComponent } from '../../shared/components/skeleton/skeleton.component';
 import { SelfNameComponent } from './self-name.component';
 import { avatarPictureId } from '../../shared/services/token-storage.service';
 import { SidebarMenuService } from '../../shared/layouts/dashboard-layout/common/sidebar/sidebar-menu.service';
@@ -12,7 +13,7 @@ import { AuthService, UserInfo } from '../../shared/services/auth.service';
 
 @Component({
   standalone: true,
-  imports: [SelfNameComponent, AvatarUploadComponent, PageHeaderComponent, MatCardModule, MatButtonModule, RouterLink],
+  imports: [SkeletonComponent, SelfNameComponent, AvatarUploadComponent, PageHeaderComponent, MatCardModule, MatButtonModule, RouterLink],
   template: `
     <app-page-header />
     <mat-card dir="rtl" class="p-4">
@@ -36,13 +37,15 @@ import { AuthService, UserInfo } from '../../shared/services/auth.service';
                 <bdi>{{ title }}</bdi>
               } @empty { <span>نقش مستقیمی ثبت نشده است.</span> }
             </div>
-          } @else { <span role="status">در حال دریافت نقش‌ها…</span> }
+          } @else { <span role="status">در حال دریافت نقش‌ها…</span><app-skeleton kind="line" /> }
         </section>
       } @else if (failed()) {
         <p role="alert">دریافت اطلاعات حساب مدیریت سیستم امکان‌پذیر نشد.</p>
         <div><button mat-button type="button" (click)="load()">تلاش مجدد</button></div>
       } @else {
         <p role="status">در حال دریافت اطلاعات حساب…</p>
+        <app-skeleton kind="metric" />
+        <div class="roles"><app-skeleton kind="rows" /></div>
       }
       <div class="mt-3"><a mat-button routerLink="/system/dashboard">بازگشت به داشبورد</a></div>
     </mat-card>
