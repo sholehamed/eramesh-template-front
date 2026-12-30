@@ -7,7 +7,7 @@
                     <div class="row">
                       <app-avatar-upload label="آواتار" class="col-4" formControlName="avatar"/>
                     </div>
-                    <div class="row " style="margin-top: 10px;">
+                    <div class="row">
                            <app-custom-input class="col-sm-4" appNoAutofill  type="text"  label="نام" [validationErrors]="[{type:'required',message:'نام مستعار الزامی میباشد'}]"   controlName="firstName"></app-custom-input> 
                            <app-custom-input class="col-sm-4" appNoAutofill  type="text"  label="نام خانوادگی" [validationErrors]="[{type:'required',message:'نام خانوادگی  الزامی میباشد'}]"   controlName="lastName"></app-custom-input> 
                            <app-custom-input class="col-sm-4" appNoAutofill  type="text"  label="نام کاربری" [validationErrors]="[{type:'required',message:'نام  کاربری الزامی میباشد'},    { type: 'usernameTaken', message: 'این نام کاربری قبلاً ثبت شده است' }]" [remoteValidator]="checkUsername"   controlName="userName"></app-custom-input> 
@@ -20,14 +20,12 @@
                             
                             <app-custom-toggle class="col-sm-4"  label="فعال است"   controlName="isActive">   </app-custom-toggle>
                     </div>
-                     <div class="form-btn-box">
-                <button  type="submit" mat-button color="primary" >
-                    <i class="material-symbols-outlined">
-                        save
-                    </i>
+                     <div class="form-actions">
+                <button  type="submit" mat-flat-button color="primary">
+                    <i class="material-symbols-outlined" aria-hidden="true">save</i>
                     ذخیره
                 </button>
-                <button  (click)="back()" type="button" mat-button color="warn">
+                <button  (click)="back()" type="button" mat-stroked-button>
                     لغو
                 </button>
             </div>

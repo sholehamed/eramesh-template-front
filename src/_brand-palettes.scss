@@ -456,3 +456,39 @@ body[data-palette] .refined-table-card td.action-column {
     }
   }
 }
+
+body[data-palette] form {
+  --form-row-gap: 12px;
+
+  .mat-mdc-card-content:has(> .form-actions) > .row {
+    row-gap: var(--form-row-gap);
+    & + .row { margin-block-start: var(--form-row-gap); }
+    > * { min-width: 0; }
+  }
+
+  .form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--action-gap);
+    margin-block-start: 20px;
+    padding-block-start: 16px;
+    border-block-start: 1px solid var(--borderColor);
+
+    button.mdc-button {
+      margin: 0;
+      min-width: min(100%, 96px);
+      .mdc-button__label {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--action-gap);
+        overflow-wrap: anywhere;
+      }
+      .material-symbols-outlined { font-size: 19px; line-height: 1; }
+    }
+
+    @media (max-width: 600px) {
+      button.mdc-button { flex: 1 1 120px; }
+    }
+  }
+}
