@@ -1,3 +1,5 @@
+import { LoadingButtonComponent } from '../../../shared/components/loading-button.component';
+import { FeedbackService } from '../../../shared/services/feedback.service';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,7 +14,7 @@ import { PlanCatalogService } from './plan-catalog.service';
 
 @Component({
   selector: 'app-plan-create',
-  imports: [ReactiveFormsModule, MatCardModule, MatButtonModule, CustomInputComponent, CustomSelectComponent, PageHeaderComponent],
+  imports: [LoadingButtonComponent, ReactiveFormsModule, MatCardModule, MatButtonModule, CustomInputComponent, CustomSelectComponent, PageHeaderComponent],
   template: `
     <app-page-header />
     <mat-card class="mb-25 p-3">
@@ -36,7 +38,8 @@ import { PlanCatalogService } from './plan-catalog.service';
             }
           </div>
           <p>پلن جدید به صورت پیش‌نویس ذخیره می‌شود و تا انتشار، قابل خرید نیست.</p>
-          <button mat-flat-button type="submit" [disabled]="form.invalid || isSaving || blocked()">ذخیره پیش‌نویس</button>
+          <app-loading-button type="submit" [loading]="isSaving" [disabled]="form.invalid || blocked()"
+            label="ذخیره پیش‌نویس" loadingLabel="در حال ذخیره…" />
           <button mat-button type="button" [disabled]="isSaving" (click)="back()">بازگشت</button>
         </form>
       } @else if (!loading()) {
@@ -47,6 +50,7 @@ import { PlanCatalogService } from './plan-catalog.service';
 })
 export class PlanCreateComponent extends BaseFormComponent {
   override backUrl = ['/system/plan-catalog'];
+  private readonly feedback = inject(FeedbackService);
   private readonly service = inject(PlanCatalogService);
   private readonly destroyRef = inject(DestroyRef);
   readonly loading = signal(true);
@@ -98,7 +102,7 @@ export class PlanCreateComponent extends BaseFormComponent {
     this.service.create({ ...value, name: value.name.trim(), displayTitle: value.displayTitle.trim(),
       description: value.description.trim() || null, displaySubtitle: value.displaySubtitle.trim() || null })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: () => { this.isSaving = false; this.form.markAsPristine(); this.back(); },
+        next: () => { this.isSaving = false; this.form.markAsPristine(); this.feedback.show('success', 'پیش‌نویس پلن ذخیره شد.'); this.back(); },
         error: () => {
           this.isSaving = false; this.blocked.set(true);
           this.error.set('ذخیره تأیید نشد. برای جلوگیری از ایجاد تکراری، به فهرست برگردید و وضعیت را بررسی کنید.');
