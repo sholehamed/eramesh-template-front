@@ -1,3 +1,4 @@
+import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { comparisons, dashboardTrend, type TrendKey, recentDays, userSplit } from './dashboard-charts';
 import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, inject, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,7 +13,7 @@ import { SystemUiAccessService, hasSystemUiAccess } from '../../../shared/servic
 
 @Component({
   selector: 'app-system-dashboard.component',
-  imports: [CountWidgetComponent, PageHeaderComponent, GridComponent, RouterLink, MatButtonModule, MatCardModule],
+  imports: [SkeletonComponent, CountWidgetComponent, PageHeaderComponent, GridComponent, RouterLink, MatButtonModule, MatCardModule],
   templateUrl: './system-dashboard.component.html',
   styleUrl: './system-dashboard.component.scss',
 })
