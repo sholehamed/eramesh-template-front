@@ -17,7 +17,7 @@
   
 
 <ng-template [gridCellTemplate]="'isActive'" let-value="value" let-row="row">
-    <app-cell-toggle [disabled]="!(uiAccess.allows('system.roles.action.change-state') && row.name?.trim().toUpperCase() !== 'SUPERADMIN')" (toggleChanged)="changeState(row.id)"  [value]="value" ></app-cell-toggle>
+    <app-cell-toggle trueLabel="فعال" falseLabel="غیرفعال" [disabled]="!(uiAccess.allows('system.roles.action.change-state') && row.name?.trim().toUpperCase() !== 'SUPERADMIN')" (toggleChanged)="changeState(row.id)"  [value]="value" ></app-cell-toggle>
 </ng-template>
  <ng-template #HeaderActions>
           @if (uiAccess.allows('system.roles.create')) {
@@ -42,9 +42,9 @@
             <i class="ri-more-fill" aria-hidden="true"></i>
         </button>
 
-        <mat-menu #actionMenu="matMenu" class="card-header-menu" xPosition="before">
+        <mat-menu #actionMenu="matMenu" class="grid-actions-menu" xPosition="before">
             @if (canManagePermissions() && row.name?.trim().toUpperCase() !== 'SUPERADMIN') {
-                <button mat-menu-item [routerLink]="row.id+'/permissions'" type="button">مدیریت مجوز ها </button>
+                <button mat-menu-item [routerLink]="row.id+'/permissions'" type="button"><i class="ri-shield-keyhole-line" aria-hidden="true"></i> مدیریت مجوزها</button>
             }
             @if (uiAccess.allows('system.roles.edit') && row.name?.trim().toUpperCase() !== 'SUPERADMIN') {
                 <button mat-menu-item [routerLink]="row.id+'/edit'" type="button"><i class="ri-edit-line" aria-hidden="true"></i> ویرایش</button>
