@@ -1,54 +1,69 @@
-.app-breadcrumb {
-  display: inline-flex;
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.page-trail {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  padding: 0.5rem 0.875rem;
-  border-radius: 0.75rem;
-  background-color: var(--breadcrumb-bg, transparent);
-  border: 1px solid var(--breadcrumb-border, rgba(0, 0, 0, 0.08));
-  color: var(--breadcrumb-color, inherit);
+  gap: 4px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font: 500 13px/1.7 var(--fontFamily);
+  color: var(--bodyColor);
 
-  .breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin: 0;
-  }
-
-  .breadcrumb-item {
+  li, a, [aria-current] {
     display: inline-flex;
     align-items: center;
-    color: var(--breadcrumb-muted, inherit);
-    font-size: 0.875rem;
-    font-weight: 500;
-    opacity: 0.75;
-
-    &:not(:last-child)::after {
-      content: "/";
-      margin-inline-start: 0.5rem;
-      color: var(--breadcrumb-separator, currentColor);
-      opacity: 0.35;
-    }
-
-    &.active {
-      color: var(--breadcrumb-active, inherit);
-      opacity: 1;
-      font-weight: 600;
-    }
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
   }
 
-  .breadcrumb-link {
-    color: inherit;
+  bdi { overflow-wrap: anywhere; }
+  svg { flex: none; color: var(--mutedColor); }
+  &:dir(rtl) svg { transform: scaleX(-1); }
+
+  a, [aria-current] {
+    box-sizing: border-box;
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: var(--action-radius);
+  }
+
+  a {
+    color: var(--bodyColor);
     text-decoration: none;
-    transition: opacity 0.2s ease, color 0.2s ease;
-
-    &:hover {
-      color: var(--breadcrumb-hover, inherit);
-      opacity: 0.9;
+    &:hover, &:focus-visible {
+      color: var(--primaryColor);
+      background: var(--cardBgColor);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--primaryColor) !important;
+      outline-offset: 2px;
     }
   }
 
-  .breadcrumb-current {
-    color: inherit;
+  [aria-current] {
+    background: var(--cardBgColor);
+    border: 1px solid var(--borderColor);
+    color: var(--primaryColor);
     font-weight: 600;
+    &::before {
+      content: '';
+      flex: 0 0 6px;
+      height: 6px;
+      background: currentColor;
+      border-radius: 50%;
+    }
+  }
+
+  @media (pointer: coarse) {
+    a { min-height: 44px; }
   }
 }

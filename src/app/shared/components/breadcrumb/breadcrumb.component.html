@@ -1,23 +1,22 @@
-<nav aria-label="breadcrumb" class="app-breadcrumb">
-  <ol class="breadcrumb list-unstyled m-0 p-0">
-    <li
-      *ngFor="let item of breadcrumbs; let last = last"
-      class="breadcrumb-item"
-      [class.active]="item.url === router.url || last"
-    >
-      <a
-        *ngIf="item.url !== router.url && !last; else currentPage"
-        [routerLink]="item.url"
-        class="breadcrumb-link"
-      >
-        {{ item.label }}
-      </a>
-
-      <ng-template #currentPage>
-        <span class="breadcrumb-current">
-          {{ item.label }}
-        </span>
-      </ng-template>
-    </li>
-  </ol>
-</nav>
+@if (breadcrumbs().length) {
+  <nav aria-label="مسیر صفحه">
+    <ol class="page-trail">
+      @for (item of breadcrumbs(); track $index; let last = $last) {
+        <li>
+          @if (!$first) {
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          }
+          @if (last) {
+            <span aria-current="page"><bdi>{{ item.label }}</bdi></span>
+          } @else if (item.url && item.url !== breadcrumbs().at(-1)?.url) {
+            <a [routerLink]="item.url"><bdi>{{ item.label }}</bdi></a>
+          } @else {
+            <bdi>{{ item.label }}</bdi>
+          }
+        </li>
+      }
+    </ol>
+  </nav>
+}

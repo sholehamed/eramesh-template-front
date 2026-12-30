@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 
 // Keep raw color values in the shared palette, including preview and shadow colors.
 const themedFiles = [
+  'src/app/shared/components/breadcrumb/breadcrumb.component.scss',
+  'src/app/shared/components/page-header/page-header.component.scss',
   'src/app/shared/components/switch.component.css',
   'src/app/shared/components/skeleton/skeleton.component.ts',
   'src/app/shared/components/avatar-upload/avatar-upload.component.scss',
@@ -141,6 +143,8 @@ for (const [, args] of palettes) {
     }
     check('cardBgColor', token('choice-outline'), 'off switch thumb');
     check('choice-mark', token('errorColor'), 'warning switch thumb');
+    check('bodyColor', token('bodyBgColor'), 'breadcrumb ancestors');
+    check('primaryColor', token('cardBgColor'), 'breadcrumb current and hover');
     check('headingColor', token('surfaceColor'), 'grid column heading');
     const rowHover = mix(token('primaryColor'), token('cardBgColor'), gridOpacity);
     for (const tone of ['primaryColor', 'errorColor']) {
