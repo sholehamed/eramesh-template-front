@@ -126,6 +126,20 @@ export class GridComponent<T = any> implements AfterContentInit, AfterViewInit {
   @Input() loadError = '';
   @Input() allowRetry = true;
 
+  mobileFiltersOpen = false;
+
+  get hasColumnFilters(): boolean {
+    return this.columns.some(column => this.headerFilterTemplateMap.has(column.key));
+  }
+
+  get columnFilterCount(): number {
+    return this.filters.filter(filter => filter.filterBy !== '__global').length;
+  }
+
+  isColumnFiltered(key: string): boolean {
+    return this.filters.some(filter => filter.filterBy === key);
+  }
+
   get hasActiveFilters(): boolean {
     return this.filters.length > 0;
   }
@@ -359,10 +373,10 @@ export class GridComponent<T = any> implements AfterContentInit, AfterViewInit {
 
   checkboxLabel(row?: T): string {
     if (!row) {
-      return `${this.isAllSelected() ? 'deselect' : 'select'} all`;
+      return this.isAllSelected() ? 'لغو انتخاب همهٔ ردیف‌های صفحه' : 'انتخاب همهٔ ردیف‌های صفحه';
     }
 
-    return `${this.isRowSelected(row) ? 'deselect' : 'select'} row`;
+    return this.isRowSelected(row) ? 'لغو انتخاب ردیف' : 'انتخاب ردیف';
   }
 
   getSelectedIds(): any[] {
