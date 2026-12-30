@@ -9,19 +9,17 @@
 
         <mat-card-subtitle *ngIf="enableSearch" class="refined-card-search">
             <div class="refined-search-actions-row">
-                <form class="search-box refined-search-box position-relative">
+                <div class="refined-search-box">
                     <input
                         #input
                         type="text"
-                        class="input-search refined-input-search"
+                        class="refined-input-search"
                         aria-label="جستجو در فهرست" placeholder="جستجو ..."
                         (input)="applyFilter($event)"
                     />
 
-                    <label>
-                        <i class="material-symbols-outlined">search</i>
-                    </label>
-                </form>
+                    <i class="material-symbols-outlined" aria-hidden="true">search</i>
+                </div>
 
                 <div class="refined-header-actions">
                     <ng-template *ngTemplateOutlet="HeaderActions"></ng-template>
