@@ -1549,3 +1549,59 @@
         color: inherit;
     }
 }
+
+
+@media (max-width: 767px) {
+ ::ng-deep {
+  .header-area.header-area {
+    position: relative;
+    inset: auto !important;
+    padding: 8px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  .header-area .inner-area {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .header-area .inner-area .header-right-side,
+  .header-area .inner-area .header-right-side > li,
+  .header-area .inner-area .burger-menu {
+    margin: 0 !important;
+  }
+  .header-area .inner-area .header-right-side {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+  .header-area .inner-area button.burger-menu,
+  .header-area .inner-area .header-right-side button.mat-mdc-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-width: 44px;
+    min-height: 44px;
+    top: 0;
+  }
+  .system-tools .logo, .system-tools .profile-menu-btn::after,
+  .system-tools .profile-menu-btn .fw-semibold, .tenant-tools .account-name {
+    display: none !important;
+  }
+  .system-tools .profile-menu-btn app-avatar-upload { margin: 0 !important; }
+  .system-tools .header-right-side { min-width: 0; padding: 0; }
+  .tenant-tools .header-left-side {
+    width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tenant-tools .header-left-side > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .tenant-tools app-tenant-branch-context { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
+  .tenant-tools .header-right-side { width: 100%; justify-content: space-between; }
+}
+}
