@@ -32,7 +32,26 @@
 
     <mat-card-content class="refined-card-content">
         <div class="table-style-five refined-table-wrapper">
-            <div class="table-responsive">
+            @if (loading) {
+                <div class="grid-state" role="status">
+                    <span>در حال دریافت اطلاعات…</span>
+                    <div class="grid-skeleton" aria-hidden="true">
+                        @for (row of [1, 2, 3]; track row) {
+                            <span></span>
+                        }
+                    </div>
+                </div>
+            } @else if (loadError) {
+                <div class="grid-state grid-error">
+                    <span role="alert">{{ loadError }}</span>
+                    @if (allowRetry) {
+                        <div class="refined-header-actions">
+                            <button mat-stroked-button type="button" (click)="loadData()">تلاش دوباره</button>
+                        </div>
+                    }
+                </div>
+            }
+            <div class="table-responsive" [style.display]="loading || loadError ? 'none' : null">
                 <table mat-table [dataSource]="dataSource" class="refined-table">
                     <ng-container matColumnDef="select" *ngIf="enableSelection">
                         <th mat-header-cell *matHeaderCellDef class="select-column">
@@ -160,15 +179,18 @@
                     <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
                     <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
 
-                    <tr class="mat-row refined-empty-row" *matNoDataRow>
-                        <td class="mat-cell" [attr.colspan]="displayedColumns.length">
-                            No data found
-                        </td>
-                    </tr>
+
                 </table>
             </div>
 
-            <mat-paginator *ngIf="enablePagination"
+            @if (!loading && !loadError && !dataSource.data.length) {
+                <div class="grid-state" role="status">
+                    <span class="material-symbols-outlined" aria-hidden="true">{{ hasActiveFilters ? 'search_off' : 'inbox' }}</span>
+                    <span>{{ hasActiveFilters ? 'نتیجه‌ای پیدا نشد. جستجو یا فیلترها را تغییر دهید.' : 'داده‌ای برای نمایش وجود ندارد.' }}</span>
+                </div>
+            }
+
+            <mat-paginator *ngIf="enablePagination" [disabled]="loading || !!loadError"
                 class="refined-paginator"
                 [length]="totalCount"
                 [pageSize]="pageSize"
