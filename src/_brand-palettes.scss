@@ -454,15 +454,9 @@ body[data-palette] {
     }
   }
 
-  // Match projected Material buttons and the native search input, including borders.
   .refined-search-actions-row {
-    .refined-input-search, .refined-header-actions button.mdc-button {
-      box-sizing: border-box;
-      height: var(--action-height);
-      min-height: var(--action-height);
-      margin: 0;
-    }
     .refined-header-actions button.mdc-button {
+      margin: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
