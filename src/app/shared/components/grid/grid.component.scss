@@ -210,10 +210,20 @@
     background: var(--cardBgColor);
     color: var(--headingColor);
     h3 { margin: 0 0 16px; font-size: 16px; color: inherit; }
-    ::ng-deep .filter-field { width: 100%; min-width: 0; }
-    ::ng-deep .grid-filter-actions {
-        margin-top: 16px;
-        button { flex: 1 1 90px; }
+    ::ng-deep {
+        :is(app-custom-input, app-custom-select) {
+            display: block;
+            .form-group { margin: 0; }
+        }
+        .grid-filter-actions {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: var(--action-gap);
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid var(--borderColor);
+            button[mat-button] { grid-column: 1 / -1; }
+        }
     }
 }
 
