@@ -1,3 +1,5 @@
+@use '../../../../panel-breakpoints' as bp;
+
 .footer-area {
     padding: 20px 25px;
     
@@ -47,7 +49,7 @@
 }
 
 /* Max width 767px */
-@media only screen and (max-width : 767px) {
+@media only screen and (max-width : bp.$phone-max) {
 
     .footer-area {
         padding: 15px;
@@ -58,10 +60,10 @@
 }
 
 /* Min width 576px to Max width 767px */
-@media only screen and (min-width : 576px) and (max-width : 767px) {}
+@media only screen and (min-width : bp.$wide-phone) and (max-width : bp.$phone-max) {}
 
 /* Min width 768px to Max width 991px */
-@media only screen and (min-width : 768px) and (max-width : 991px) {
+@media only screen and (min-width : bp.$tablet) and (max-width : bp.$tablet-max) {
 
     .footer-area {
         padding: {
@@ -73,10 +75,10 @@
 }
 
 /* Min width 992px to Max width 1199px */
-@media only screen and (min-width : 992px) and (max-width : 1199px) {}
+@media only screen and (min-width : bp.$desktop) and (max-width : bp.$desktop-max) {}
 
 /* Min width 1200px to Max width 1399px */
-@media only screen and (min-width: 1200px) and (max-width: 1399px) {}
+@media only screen and (min-width: bp.$wide) and (max-width: bp.$wide-max) {}
 
 /* Min width 1600px */
-@media only screen and (min-width: 1600px) {}
+@media only screen and (min-width: bp.$large) {}
