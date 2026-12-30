@@ -30,7 +30,8 @@ export class AdminListComponent implements OnInit {
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   readonly list = signal<PagedList | null>(null);
-  readonly loading = signal(false);
+  readonly loading = signal(true);
+  readonly retryAllowed = signal(true);
   readonly error = signal('');
   readonly issueError = signal('');
   readonly issuing = signal(false);
@@ -59,6 +60,7 @@ export class AdminListComponent implements OnInit {
         next: result => this.list.set({ ...result, data: result.data ?? [] }),
         error: err => {
           this.list.set(null);
+          this.retryAllowed.set(err.status !== 401 && err.status !== 403);
           this.error.set(err.status === 401 || err.status === 403 ?
             'دسترسی به مدیران سیستم مجاز نیست.' : 'دریافت فهرست مدیران ناموفق بود.');
         },
