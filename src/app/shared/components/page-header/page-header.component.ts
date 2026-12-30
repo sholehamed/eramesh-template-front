@@ -9,8 +9,8 @@ import { BreadcrumbComponent } from '../breadcrumb/breadcrumb.component';
   selector: 'app-page-header',
   imports: [BreadcrumbComponent],
   template: `
-    <div class="breadcrumb-card mb-25 d-md-flex align-items-center justify-content-between">
-      <h5 class="mb-0">
+    <div class="page-heading">
+      <h5>
         {{ label() }}
       </h5>
 
@@ -37,7 +37,7 @@ export class PageHeaderComponent {
         const currentRoute = this.getDeepestChildRoute(this.activatedRoute.root);
         const breadcrumb = this.findBreadcrumbFromRouteOrParents(currentRoute);
 
-        this.label.set(breadcrumb ?? '');
+        this.label.set(breadcrumb?.trim() ?? '');
       });
   }
 
