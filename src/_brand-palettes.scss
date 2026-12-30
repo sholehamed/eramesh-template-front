@@ -194,6 +194,17 @@ body[data-palette] {
   --mat-sys-surface-container-low: var(--cardBgColor);
   --mat-sys-surface-container-high: var(--surfaceColor);
   --mat-sys-surface-container-highest: var(--surfaceColor);
+  --mdc-dialog-container-color: var(--cardBgColor);
+  --mdc-dialog-supporting-text-color: var(--bodyColor);
+  --mdc-dialog-subhead-color: var(--headingColor);
+  --mat-snack-bar-container-color: var(--headingColor);
+  --mat-snack-bar-supporting-text-color: var(--cardBgColor);
+  --mat-snack-bar-button-color: var(--cardBgColor);
+  --mdc-snackbar-container-color: var(--headingColor);
+  --mdc-snackbar-supporting-text-color: var(--cardBgColor);
+  --mat-sys-error: var(--errorColor);
+  --mat-form-field-outlined-error-label-text-color: var(--errorColor);
+  --mat-form-field-filled-error-label-text-color: var(--errorColor);
   --mat-dialog-container-color: var(--cardBgColor);
   --mat-dialog-supporting-text-color: var(--bodyColor);
   --mat-dialog-subhead-color: var(--headingColor);
@@ -203,6 +214,29 @@ body[data-palette] {
   --mat-checkbox-disabled-label-color: var(--mutedColor);
   --mat-option-selected-state-layer-color: color-mix(in srgb, var(--primaryColor) 12%, transparent);
   --mat-option-hover-state-layer-color: var(--panel-hover);
+
+  --alert-tint: 8%;
+  @each $state, $tone in (success: successColor, danger: errorColor, warning: warningColor, info: primaryColor, primary: primaryColor) {
+    .alert-#{$state}, .alert-outline-#{$state} {
+      --alert-color: var(--#{$tone});
+      --alert-link-color: var(--#{$tone});
+      --alert-border-color: var(--#{$tone});
+    }
+    .alert-#{$state} {
+      --alert-bg: color-mix(in srgb, var(--#{$tone}) var(--alert-tint), var(--cardBgColor));
+    }
+    .alert-bg-#{$state} {
+      --alert-bg: var(--#{$tone});
+      --alert-border-color: var(--#{$tone});
+      --alert-color: var(--on-primary);
+      --alert-link-color: var(--on-primary);
+    }
+  }
+
+  .alert {
+    overflow-wrap: anywhere;
+    .alert-link { text-decoration: underline; }
+  }
 
   .bg-primary, .bg-primary.text-white, .settings-header.bg-primary .text-white {
     color: var(--on-primary) !important;
