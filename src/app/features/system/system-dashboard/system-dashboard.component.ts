@@ -1,3 +1,4 @@
+import { comparisons, recentDays, userSplit } from './dashboard-charts';
 import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, inject, signal, computed } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
@@ -31,6 +32,20 @@ export class SystemDashboardComponent implements OnInit, OnChanges {
     { key: 'slug', label: 'نام مستعار', type: 'text' },
     { key: 'status', label: 'وضعیت', type: 'text' },
   ];
+  readonly charts = computed(() => {
+    const data = this.dashboard();
+    if (!data) return null;
+    return {
+      users: userSplit(data.systemUsers, data.tenantUsers),
+      days: recentDays(data.recentTenants ?? []),
+      access: comparisons([
+        {label: 'نقش‌ها', count: data.totalRoles},
+        {label: 'گروه‌ها', count: data.totalGroups},
+        {label: 'مجوزها', count: data.totalPermissions},
+      ]),
+    };
+  });
+
   readonly recent = computed<PagedList | null>(() => {
     const values = this.dashboard()?.recentTenants;
     if (!Array.isArray(values)) return null;

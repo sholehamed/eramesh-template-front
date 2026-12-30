@@ -1,0 +1,30 @@
+import type { SuperDashboardDto } from './dashboard.service';
+
+export function comparisons(rows: {label: string; count: number}[]) {
+  const max = Math.max(1, ...rows.map(row => row.count));
+  return rows.map(row => ({ ...row, width: 100 * row.count / max }));
+}
+
+export function userSplit(system: number, tenant: number) {
+  return system + tenant > 0 ? 100 * system / (system + tenant) : null;
+}
+
+// Only the records in the recent list are available, not a complete time series.
+export function recentDays(rows: Pick<SuperDashboardDto['recentTenants'][number], 'createdAt'>[]) {
+  const times: number[] = [];
+  const format = new Intl.DateTimeFormat('fa-IR', {
+    timeZone: 'Asia/Tehran', day: 'numeric', month: 'short', year: 'numeric'
+  });
+  for (const { createdAt } of rows) {
+    if (!createdAt) continue;
+    const time = Date.parse(/(?:Z|[+-]\d\d:\d\d)$/i.test(createdAt) ? createdAt : createdAt + 'Z');
+    if (!Number.isFinite(time)) continue;
+    times.push(time);
+  }
+  const days = new Map<string, number>();
+  for (const time of times.sort((a, b) => a - b)) {
+    const label = format.format(time);
+    days.set(label, (days.get(label) ?? 0) + 1);
+  }
+  return comparisons([...days].map(([label, count]) => ({label, count})));
+}
