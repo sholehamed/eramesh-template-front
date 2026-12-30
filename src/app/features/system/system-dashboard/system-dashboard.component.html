@@ -20,14 +20,22 @@
           <mat-card class="panel">
             <h2>{{ chart.title }}</h2>
             @if (chart.a + chart.b > 0) {
-              <div class="bar" aria-hidden="true">
-                <span [style.flex-grow]="chart.a"></span><span [style.flex-grow]="chart.b"></span>
+              <div class="breakdown">
+                <div class="ring" aria-hidden="true"
+                     [style.--share]="(100 * chart.a / (chart.a + chart.b)) + '%'">
+                  <strong>{{ chart.a + chart.b }}</strong>
+                </div>
+                <div class="legend">
+                  <span>{{chart.first}} <strong>{{chart.a}}</strong></span>
+                  <span>{{chart.second}} <strong>{{chart.b}}</strong></span>
+                </div>
               </div>
-              <div class="legend">
-                <span>{{chart.first}} <strong>{{chart.a}}</strong></span>
-                <span>{{chart.second}} <strong>{{chart.b}}</strong></span>
+            } @else {
+              <div class="breakdown">
+                <div class="ring empty" aria-hidden="true">—</div>
+                <p>{{chart.empty}}</p>
               </div>
-            } @else { <p>{{chart.empty}}</p> }
+            }
           </mat-card>
         }
       </div>
