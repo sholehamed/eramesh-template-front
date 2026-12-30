@@ -4,7 +4,7 @@
         position: fixed;
         left: 285px;
         right: 25px;
-        z-index: 5;
+        z-index: var(--layer-header);
         top: 0;
     
         .header-left-side {
@@ -14,7 +14,7 @@
                 margin-right: 23px;
     
                 i {
-                    font-size: 20px;
+                    font-size: var(--icon-size-20);
                 }
                 &:hover {
                     color: var(--primaryColor);
@@ -36,7 +36,7 @@
                     transform: translateY(-50%);
                     
                     i {
-                        font-size: 20px;
+                        font-size: var(--icon-size-20);
                     }
                 }
             }
@@ -80,7 +80,7 @@
     
                         .mdc-button__label {
                             i {
-                                font-size: 22px;
+                                font-size: var(--icon-size-22);
                             }
                         }
                     }
@@ -96,7 +96,7 @@
     
                         .mdc-button__label {
                             i {
-                                font-size: 22px;
+                                font-size: var(--icon-size-22);
                             }
                         }
                         &::after {
@@ -122,7 +122,7 @@
     
                         .mdc-button__label {
                             i {
-                                font-size: 24px;
+                                font-size: var(--icon-size-24);
                             }
                         }
                     }
@@ -138,7 +138,7 @@
     
                         .mdc-button__label {
                             i {
-                                font-size: 24px;
+                                font-size: var(--icon-size-24);
                             }
                         }
                         .dot {
@@ -247,7 +247,7 @@
             }
         }
         &.sticky {
-            box-shadow: var(--shadow-sticky-color) 0px 8px 24px;
+            box-shadow: var(--elevation-sticky);
         }
         &.dark-header {
             --borderColor: color-mix(in srgb, var(--headingColor) 19%, var(--cardBgColor));
@@ -287,7 +287,7 @@
             border-radius: 0 !important;
         }
         &.card-with-box-shadow {
-            box-shadow: var(--shadow-panel-color) 0px 8px 24px !important;
+            box-shadow: var(--elevation-panel) !important;
         }
         &.component-rtl-enabled {
             left: 25px;
@@ -394,7 +394,7 @@
             overflow: hidden;
             border-radius: 7px;
             background: var(--whiteColor);
-            box-shadow: 0px 4px 45px 0px var(--shadow-menu-color);
+            box-shadow: var(--elevation-menu);
 
             .mat-mdc-menu-content {
                 padding: 25px 15px 8px;
@@ -429,7 +429,7 @@
             overflow: hidden;
             border-radius: 7px;
             background: var(--whiteColor);
-            box-shadow: 0px 4px 45px 0px var(--shadow-menu-color);
+            box-shadow: var(--elevation-menu);
 
             .mat-mdc-menu-content {
                 padding: 15px 0 0;
@@ -481,7 +481,7 @@
             overflow: hidden;
             border-radius: 7px;
             background: var(--whiteColor);
-            box-shadow: 0px 4px 45px 0px var(--shadow-menu-color);
+            box-shadow: var(--elevation-menu);
 
             .mat-mdc-menu-content {
                 padding: 18px 0;
@@ -517,7 +517,7 @@
                             background-color: var(--panel-hover);
 
                             i {
-                                font-size: 22px;
+                                font-size: var(--icon-size-22);
                             }
                         }
                         .sub-title {
@@ -581,7 +581,7 @@
             overflow: hidden;
             border-radius: 7px;
             background: var(--cardBgColor);
-            box-shadow: 0px 4px 45px 0px var(--shadow-menu-color);
+            box-shadow: var(--elevation-menu);
 
             .mat-mdc-menu-content {
                 padding: 22px 0;
@@ -626,7 +626,7 @@
                             i {
                                 top: 50%;
                                 left: 20px;
-                                font-size: 22px;
+                                font-size: var(--icon-size-22);
                                 position: absolute;
                                 transform: translateY(-50%);
                             }
@@ -765,16 +765,16 @@
     }
     .body-bg-color {
         .header-area {
-            box-shadow: 0px 3px 4px 0px var(--shadow-edge-light);
+            box-shadow: var(--elevation-header-edge-light);
             border: 1px solid var(--borderColor);
         
             &.sticky {
-                box-shadow: var(--shadow-sticky-color) 0px 8px 24px;
+                box-shadow: var(--elevation-sticky);
             }
         }
         &.dark-theme {
             .header-area {
-                box-shadow: 0px 3px 4px 0px var(--shadow-edge-dark);
+                box-shadow: var(--elevation-header-edge-dark);
             }
         }
     }
@@ -860,7 +860,7 @@
                     .mat-mdc-button {
                         .mdc-button__label {
                             i {
-                                font-size: 22px;
+                                font-size: var(--icon-size-22);
                             }
                         }
                     }
@@ -879,28 +879,28 @@
                         &.dark-swtich-btn {
                             .mdc-button__label {
                                 i {
-                                    font-size: 20px;
+                                    font-size: var(--icon-size-20);
                                 }
                             }
                         }
                         &.language-menu-btn {
                             .mdc-button__label {
                                 i {
-                                    font-size: 20px;
+                                    font-size: var(--icon-size-20);
                                 }
                             }
                         }
                         &.fullscreen-btn {
                             .mdc-button__label {
                                 i {
-                                    font-size: 22px;
+                                    font-size: var(--icon-size-22);
                                 }
                             }
                         }
                         &.notifications-menu-btn {
                             .mdc-button__label {
                                 i {
-                                    font-size: 22px;
+                                    font-size: var(--icon-size-22);
                                 }
                             }
                             .dot {
@@ -912,7 +912,7 @@
                         &.settings-btn {
                             .mdc-button__label {
                                 i {
-                                    font-size: 22px;
+                                    font-size: var(--icon-size-22);
                                 }
                             }
                         }
@@ -1092,7 +1092,7 @@
                                 height: 40px;
     
                                 i {
-                                    font-size: 20px;
+                                    font-size: var(--icon-size-20);
                                 }
                             }
                             .sub-title {
@@ -1142,7 +1142,7 @@
     
                                 i {
                                     left: 18px;
-                                    font-size: 20px;
+                                    font-size: var(--icon-size-20);
                                 }
                             }
                         }
@@ -1495,7 +1495,7 @@
             i {
                 vertical-align: middle;
                 margin-inline-end: 10px;
-                font-size: 21px;
+                font-size: var(--icon-size-21);
             }
 
             &:hover, &:focus-visible {
