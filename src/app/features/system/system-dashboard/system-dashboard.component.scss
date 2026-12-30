@@ -6,7 +6,7 @@
 .metric-positive { --metric-color: var(--ui-positive); }
 .metric-pending { --metric-color: var(--ui-pending); }
 mat-card.panel { padding:var(--space-10); border-radius:var(--radius-panel); border:1px solid var(--borderColor); background:var(--cardBgColor); min-width:0; }
-.panel h2 { font-size:16px; margin:0 0 16px; }
+.panel h2 { font-size:var(--type-section); margin:0 0 16px; }
 .panel p { color:var(--bodyColor); margin:0; }
 .breakdown {
   display: grid;
@@ -23,7 +23,7 @@ mat-card.panel { padding:var(--space-10); border-radius:var(--radius-panel); bor
   width: clamp(84px, 9vw, 124px);
   aspect-ratio: 1;
   border-radius: 50%;
-  font-size: 20px;
+  font-size: var(--type-value);
   background: radial-gradient(closest-side, var(--cardBgColor) 77%, transparent 79%),
               conic-gradient(var(--first) var(--share), var(--second) 0);
 }
