@@ -811,24 +811,6 @@
         }
     }
 
-    // Select
-    .mat-mdc-select-panel {
-        .mat-mdc-option {
-            .mdc-list-item__primary-text {
-                color: var(--whiteColor);
-            }
-            &:focus, &.mat-mdc-option-active {
-                &.mdc-list-item {
-                    background-color: #0C1427;
-
-                    .mdc-list-item__primary-text {
-                        color: var(--whiteColor);
-                    }
-                }
-            }
-        }
-    }
-
     // Datepicker Calendar
     .mat-datepicker-content {
         .mat-datepicker-content-container {
