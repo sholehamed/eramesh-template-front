@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 // Keep raw color values in the shared palette, including preview and shadow colors.
 const themedFiles = [
+  'src/app/features/system/menu-management/menu-management.component.scss',
   'src/app/shared/layouts/dashboard-layout/common/header/header.component.scss',
   'src/app/shared/layouts/dashboard-layout/common/sidebar/sidebar.component.scss',
   'src/app/shared/layouts/dashboard-layout/common/customizer-settings/customizer-settings.component.scss',
@@ -104,6 +105,10 @@ for (const [, args] of palettes) {
     check('disabled-text', token('cardBgColor'), 'unavailable date');
     check('headingColor', token('surfaceColor'), 'calendar navigation');
     check('on-primary', token('primaryColor'), 'selected date');
+    check('cardBgColor', token('headingColor'), 'tooltip');
+    check('bodyColor', token('cardBgColor'), 'dialog content');
+    check('headingColor', token('cardBgColor'), 'dialog title');
+    check('primaryColor', token('cardBgColor'), 'action keyboard focus');
     const rowHover = mix(token('primaryColor'), token('cardBgColor'), gridOpacity);
     for (const k of ['bodyColor','headingColor','successColor','mutedColor','primaryColor']) {
       check(k, rowHover, 'grid row hover');
