@@ -288,28 +288,7 @@
     .material-symbols-outlined { font-size: 30px; }
 }
 
-.grid-skeleton {
-    display: grid;
-    gap: 12px;
-    width: 100%;
 
-    span {
-        height: 14px;
-        border-radius: 6px;
-        background: var(--borderColor);
-        &:nth-child(2) { width: 80%; }
-        &:last-child { width: 60%; }
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-        animation: grid-pulse 1.2s ease-in-out infinite alternate;
-    }
-}
-
-@keyframes grid-pulse {
-    from { opacity: .45; }
-    to { opacity: 1; }
-}
 
 .refined-paginator {
     background: var(--cardBgColor);

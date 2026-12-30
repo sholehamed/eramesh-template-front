@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 // Keep raw color values in the shared palette, including preview and shadow colors.
 const themedFiles = [
+  'src/app/shared/components/skeleton/skeleton.component.ts',
   'src/app/shared/components/avatar-upload/avatar-upload.component.scss',
   'src/app/shared/components/chips-group-autocomplete/chips-group-autocomplete.component.scss',
   'src/app/shared/components/input-string.component.ts',
