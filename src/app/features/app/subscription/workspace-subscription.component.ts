@@ -50,7 +50,7 @@ import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, OrderHi
             <ul>
               @for (module of current.moduleCodes; track module) {
                 <li class="text-break"><bdi>{{ module }}</bdi></li>
-              }
+              } @empty { <li>این اشتراک پایه است و ماژول تجاری ندارد.</li> }
             </ul>
             @if (current.features.length) {
               <div class="row">

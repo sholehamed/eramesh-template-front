@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { SignupCheckoutPayload, SignupCheckoutService } from './signup-checkout.service';
+import { SignupCheckoutPayload, SignupCheckoutService, workspaceLoginUrl } from './signup-checkout.service';
 
 describe('SignupCheckoutService', () => {
     let service: SignupCheckoutService, http: HttpTestingController;
@@ -26,6 +26,14 @@ describe('SignupCheckoutService', () => {
             { code: 'foreign', title: 'Foreign', features: [],
                 prices: [{ billingCycle: 'monthly', currency: 'USD', amount: 1 }] }
         ]);
+    });
+
+    it('constructs the login URL using only a valid workspace slug and configured hostname', () => {
+        expect(workspaceLoginUrl('demo-salon', 'example.test')).toBe('https://demo-salon.example.test/auth/login');
+        expect(workspaceLoginUrl('bad@slug', 'example.test')).toBeNull();
+        expect(workspaceLoginUrl('demo', 'example.test@evil.test')).toBeNull();
+        expect(workspaceLoginUrl('demo', 'https://example.test')).toBeNull();
+        expect(workspaceLoginUrl('demo', 'example.test/path')).toBeNull();
     });
 
     it('posts the actual provisioning request and does not manufacture success', () => {

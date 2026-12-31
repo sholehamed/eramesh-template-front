@@ -47,7 +47,8 @@ interface CapabilityEditorRow extends CapabilityValue { modesText: string; }
           <p>خالی گذاشتن مبلغ، آن دوره را حذف می‌کند. وضعیت و زمان‌بندی قیمت موجود بدون تغییر می‌ماند.</p>
         </mat-card>
         <mat-card class="mb-25 p-3">
-          <h5>ماژول‌های تجاری مستقیم</h5>
+          <h5>ماژول‌های تجاری مستقیم (اختیاری)</h5>
+          <p>پلن پایه بدون ماژول تجاری هم قابل انتشار و خرید است. امکانات تجاری فقط با انتخاب ماژول‌های معتبر فعال می‌شوند.</p>
           @for (module of modules(); track module.code) {
             <mat-checkbox [checked]="selectedModules().includes(module.code)" [disabled]="isSaving || blocked()"
               (change)="toggleModule(module.code, $event.checked)">{{ module.title }}</mat-checkbox>

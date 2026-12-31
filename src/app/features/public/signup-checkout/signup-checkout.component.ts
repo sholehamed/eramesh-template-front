@@ -26,7 +26,8 @@ import {
     CheckoutPlan,
     SignupCheckoutPayload,
     SignupCheckoutService,
-    SignupCheckoutResponse
+    SignupCheckoutResponse,
+    workspaceLoginUrl
 } from './signup-checkout.service';
 
 const matchFields = (first: string, second: string): ValidatorFn => {
@@ -153,6 +154,12 @@ export class SignupCheckoutComponent {
                     branchName.setValue(`شعبه اصلی ${name.trim()}`, { emitEvent: false });
                 }
             });
+    }
+
+    get loginUrl(): string | null {
+        const receipt = this.receipt();
+        return receipt && this.product.status() === 'ready'
+            ? workspaceLoginUrl(receipt.slug, this.product.config().workspaceBaseDomain) : null;
     }
 
     get selectedPlan(): CheckoutPlan | null {
