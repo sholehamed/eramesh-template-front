@@ -57,10 +57,12 @@ type BillingAction = 'issueCoupon' | 'issuePayment' | `disableCoupon:${string}` 
             }
           </div>
           <p>تخفیف درصدی تا ۱۰۰٪ و مبلغ ثابت به ریال است.</p>
-          <p>تاریخ شمسی و ساعت ۲۴ ساعته به وقت دستگاه (<bdi>{{ zone }}</bdi>)</p>
           @if (windowError(couponForm.getRawValue()); as message) {
             <p role="alert">{{ message }}</p>
-          } @else if (!couponValid()) { <p>عنوان، مقدار، تاریخ‌های معتبر و سقف‌های مصرف را تکمیل کنید.</p> }
+          } @else {
+            <p aria-live="polite">مدت اعتبار: {{ durationLabel(couponForm.getRawValue()) }}</p>
+            @if (!couponValid()) { <p>عنوان، مقدار، تاریخ‌های معتبر و سقف‌های مصرف را تکمیل کنید.</p> }
+          }
           <div class="form-actions">
             <app-loading-button type="submit" label="صدور کد تخفیف" loadingLabel="در حال صدور…"
               [loading]="action() === 'issueCoupon'" [disabled]="busy() || loading() || !couponValid()" />
@@ -88,10 +90,12 @@ type BillingAction = 'issueCoupon' | 'issuePayment' | `disableCoupon:${string}` 
             <div class="col-md-6"><app-jalali-date-time formControlName="endsAtUtc" label="پایان اعتبار" /></div>
           </div>
           <p>کد پرداخت یک‌بار مصرف است و تنها برای سفارش با مبلغ نهایی برابر با ارزش کد معتبر است.</p>
-          <p>تاریخ شمسی و ساعت ۲۴ ساعته به وقت دستگاه (<bdi>{{ zone }}</bdi>)</p>
           @if (windowError(paymentForm.getRawValue()); as message) {
             <p role="alert">{{ message }}</p>
-          } @else if (!paymentValid()) { <p>عنوان، مبلغ صحیح مثبت و تاریخ‌های معتبر لازم است.</p> }
+          } @else {
+            <p aria-live="polite">مدت اعتبار: {{ durationLabel(paymentForm.getRawValue()) }}</p>
+            @if (!paymentValid()) { <p>عنوان، مبلغ صحیح مثبت و تاریخ‌های معتبر لازم است.</p> }
+          }
           <div class="form-actions">
             <app-loading-button type="submit" label="صدور کد پرداخت" loadingLabel="در حال صدور…"
               [loading]="action() === 'issuePayment'" [disabled]="busy() || loading() || !paymentValid()" />
@@ -111,7 +115,17 @@ type BillingAction = 'issueCoupon' | 'issuePayment' | `disableCoupon:${string}` 
   `,
 })
 export class PlanCatalogBillingComponent {
-  readonly zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  durationLabel(value: { startsAtUtc: string; endsAtUtc: string }): string {
+    const elapsed = Date.parse(value.endsAtUtc) - Date.parse(value.startsAtUtc);
+    if (!Number.isFinite(elapsed) || elapsed <= 0) return '';
+    const minutes = Math.floor(elapsed / 60000);
+    const hours = Math.floor(minutes / 60);
+    const remainder = minutes % 60;
+    return [
+      hours ? hours.toLocaleString('fa-IR') + ' ساعت' : '',
+      remainder ? remainder.toLocaleString('fa-IR') + ' دقیقه' : '',
+    ].filter(Boolean).join(' و ');
+  }
   windowError(value: { startsAtUtc: string; endsAtUtc: string }): string {
     const start = Date.parse(value.startsAtUtc), end = Date.parse(value.endsAtUtc);
     if (!Number.isFinite(start) || !Number.isFinite(end)) return 'تاریخ و ساعت شروع و پایان را انتخاب کنید.';
