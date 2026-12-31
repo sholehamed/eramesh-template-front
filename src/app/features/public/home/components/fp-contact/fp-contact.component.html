@@ -1,101 +1,13 @@
-<div
-    class="contact-area pt-150 position-relative z-2"
-    id="contact"
-    [class.component-dark-theme]="themeService.isDarkTheme()"
-    [class.component-rtl-enabled]="themeService.isRTLEnabledTheme()"
->
-    <div class="container">
-        <div class="row align-items-center">
-
-            <!-- Contact Visual -->
-            <div class="col-lg-6 col-md-12">
-                <div class="contact-image border-radius">
-
-                    <div class="contact-image-content">
-
-                        <span class="contact-icon material-symbols-outlined">
-                            auto_awesome
-                        </span>
-
-                        <h3>
-                            کسب‌وکارت را ساده‌تر مدیریت کن.
-                        </h3>
-
-                        <p>
-                            برای آشنایی با شاینرا، امکانات و پلن‌ها را مقایسه کنید.
-                        </p>
-
-                        <div class="contact-highlight">
-                            <span class="material-symbols-outlined">
-                                support_agent
-                            </span>
-
-                            <span>
-                                راهنمای شروع کار
-                            </span>
-                        </div>
-
-                    </div>
-
-                    <div class="contact-shape shape-1"></div>
-                    <div class="contact-shape shape-2"></div>
-
-                </div>
-            </div>
-
-            <!-- Contact Form -->
-            <div class="col-lg-6 col-md-12">
-                <div class="contact-content">
-
-                    <div class="section-title">
-
-                        <div class="sub-title d-inline-block position-relative">
-                            <span class="d-inline-block position-relative">
-                                ارتباط با ما
-                            </span>
-                        </div>
-
-                        <h2 class="mb-0">
-                            سوالی درباره Shinera داری؟
-                        </h2>
-
-                        <p>
-                            ارسال پیام فعلاً در دسترس نیست. <a href="#faq">سؤالات متداول را ببینید</a>.
-                        </p>
-
-                    </div>
-
-                    <form [formGroup]="contact" hidden>
-                        <div class="form-row">
-                            <app-custom-input controlName="contactName" label="نام و نام خانوادگی"
-                                placeholder="نام شما" autocomplete="name" />
-                            <app-custom-input controlName="contactEmail" label="ایمیل"
-                                placeholder="آدرس ایمیل" type="email" autocomplete="email" />
-                        </div>
-                        <app-custom-input controlName="contactPhone" label="شماره تماس"
-                            placeholder="شماره تماس شما" type="tel" autocomplete="tel" />
-                        <app-custom-text-erea controlName="contactMessage" label="پیام شما"
-                            placeholder="درباره چه چیزی می‌خواهید با ما صحبت کنید؟" [rows]="4" />
-
-                        <button
-                            type="button"
-                            mat-flat-button
-                            class="contact-submit"
-                        >
-                            <span class="contact-submit-content">
-                                <span>ارسال پیام</span>
-
-                                <i class="material-symbols-outlined">
-                                    arrow_back
-                                </i>
-                            </span>
-                        </button>
-
-                    </form>
-
-                </div>
-            </div>
-
-        </div>
-    </div>
-</div>
+<section class="container" id="contact">
+  <h2>ارتباط با ما</h2>
+  <p>برای دریافت پاسخ، ایمیل یا شماره تماس خود را وارد کنید. اطلاعات محرمانه نفرستید.</p>
+  <form [formGroup]="contact" (ngSubmit)="submit()" [attr.aria-busy]="sending()">
+    <app-custom-input controlName="contactName" placeholder="نام کامل شما" label="نام و نام خانوادگی" autocomplete="name" />
+    <app-custom-input controlName="contactEmail" placeholder="name@example.com" label="ایمیل" type="email" autocomplete="email" />
+    <app-custom-input controlName="contactPhone" placeholder="۰۹۱۲۱۲۳۴۵۶۷" label="شماره تماس" type="tel" autocomplete="tel" />
+    <app-custom-text-erea controlName="contactMessage" placeholder="دربارهٔ چه موضوعی می‌خواهید با ما صحبت کنید؟" label="پیام شما (حداکثر ۲۰۰۰ نویسه)" [rows]="4" />
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+    @if (sent()) { <p role="status">پیام شما ثبت شد.</p> }
+    <app-loading-button type="submit" [loading]="sending()" label="ارسال پیام" loadingLabel="در حال ارسال…" />
+  </form>
+</section>
