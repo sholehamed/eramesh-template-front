@@ -1,165 +1,31 @@
-<footer
-    class="pt-150"
-    [class.component-dark-theme]="themeService.isDarkTheme()"
-    [class.component-rtl-enabled]="themeService.isRTLEnabledTheme()"
->
-    <div class="container">
-
-        <div class="row">
-
-            <!-- Brand -->
-            <div class="col-lg-4 col-sm-6">
-                <div class="single-footer-widget brand-widget">
-
-                    <a
-    routerLink="/"
-    class="logo d-inline-block"
->
-    @if (product.config().logoLight || product.config().logoDark) {
-                    <img class="logo-light" [src]="product.config().logoLight || product.config().logoDark" [alt]="product.config().displayName">
-                    <img class="logo-dark" [src]="product.config().logoDark || product.config().logoLight" [alt]="product.config().displayName">
-                } @else {
-                    <span class="fw-semibold">{{ product.config().displayName }}</span>
-                }
-</a>
-
-                    <p>
-                        {{ product.config().displayName }} برای مدیریت فضای کاری و امکانات کسب‌وکار.
-                    </p>
-
-                    
-
-                </div>
-            </div>
-
-            <!-- Product -->
-            <div class="col-lg-4 col-sm-6">
-                <div class="single-footer-widget">
-
-                    <h3 class="fw-semibold">
-                        محصول
-                    </h3>
-
-                    <ul class="p-0 custom-links m-0 list-unstyled">
-
-                        <li>
-                            <a
-                                href="#features"
-                                class="d-inline-block"
-                            >
-                                امکانات
-                            </a>
-                        </li>
-
-                        <li>
-                            <a
-                                href="#pricing"
-                                class="d-inline-block"
-                            >
-                                پلن‌ها
-                            </a>
-                        </li>
-
-                        <li>
-                            <a
-                                href="#faq"
-                                class="d-inline-block"
-                            >
-                                سوالات متداول
-                            </a>
-                        </li>
-
-                        <li>
-                            <a
-                                routerLink="/start"
-                                class="d-inline-block"
-                            >
-                                شروع کار
-                            </a>
-                        </li>
-
-                    </ul>
-
-                </div>
-            </div>
-
-            <!-- Quick Links -->
-            <div class="col-lg-4 col-sm-6">
-                <div class="single-footer-widget">
-
-                    <h3 class="fw-semibold">
-                        دسترسی سریع
-                    </h3>
-
-                    <ul class="p-0 custom-links m-0 list-unstyled">
-
-                        <li>
-                            <a
-                                routerLink="/"
-                                class="d-inline-block"
-                            >
-                                خانه
-                            </a>
-                        </li>
-
-                        <li>
-                            <a
-                                href="#contact"
-                                class="d-inline-block"
-                            >
-                                ارتباط با ما
-                            </a>
-                        </li>
-
-                        <li>
-                            <a
-                                routerLink="/auth/login"
-                                class="d-inline-block"
-                            >
-                                ورود به {{ product.config().displayName }}
-                            </a>
-                        </li>
-
-                        <li>
-                            <a
-                                routerLink="/start"
-                                class="d-inline-block"
-                            >
-                                ثبت‌نام
-                            </a>
-                        </li>
-
-                    </ul>
-
-                </div>
-            </div>
-
-        </div>
+<footer [class.component-dark-theme]="themeService.isDarkTheme()">
+  <div class="container">
+    <div class="links">
+      <div class="brand">
+        <a routerLink="/">
+          @if (product.config().logoLight || product.config().logoDark) {
+            <img [src]="themeService.isDarkTheme() ? (product.config().logoDark || product.config().logoLight) : (product.config().logoLight || product.config().logoDark)" [alt]="product.config().displayName">
+          } @else {
+            {{ product.config().displayName }}
+          }
+        </a>
+        <p>برای روزهای شلوغ سالن، از هماهنگی اولین نوبت تا پایان کار تیم.</p>
+      </div>
+      <nav aria-label="معرفی محصول">
+        <h2>محصول</h2>
+        <a href="/#features">امکانات</a>
+        <a href="/#overview">برنامهٔ هفتگی</a>
+        <a href="/#audiences">کاربردها</a>
+        <a href="/#pricing">پلن‌ها</a>
+      </nav>
+      <nav aria-label="راهنما و حساب کاربری">
+        <h2>دسترسی سریع</h2>
+        <a routerLink="/auth/login">ورود به حساب</a>
+        <a routerLink="/start">ثبت‌نام</a>
+        <a href="/#faq">سؤالات متداول</a>
+        <a href="/#contact">ارتباط با ما</a>
+      </nav>
     </div>
-
-    <div class="copyright-area text-center">
-
-        <div class="container">
-
-            <div class="copyright-content">
-
-                <p>
-                    © {{ currentYear }}
-                    <span>{{ product.config().displayName }}</span>.
-                    تمامی حقوق محفوظ است.
-                </p>
-
-                <p class="made-with">
-                    طراحی و توسعه با
-                    <i class="material-symbols-outlined">
-                        favorite
-                    </i>
-                    برای کسب‌وکارهای زیبایی
-                </p>
-
-            </div>
-
-        </div>
-
-    </div>
+    <p class="copyright">© <bdi>{{ currentYear }}</bdi> تمامی حقوق برای {{ product.config().displayName }} محفوظ است.</p>
+  </div>
 </footer>
