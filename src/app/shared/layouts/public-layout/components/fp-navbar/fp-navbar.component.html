@@ -1,206 +1,32 @@
-<div
-    class="navbar-area transition"
-    [ngClass]="{ sticky: isSticky }"
-    [class.component-dark-theme]="themeService.isDarkTheme()"
-    [class.component-rtl-enabled]="themeService.isRTLEnabledTheme()"
->
-    <div class="container">
-
-        <nav
-            class="navbar navbar-expand-lg"
-            [class.active]="classApplied"
-        >
-
-            <!-- =====================================================
-                 Logo
-            ====================================================== -->
-
-            <a
-                class="navbar-brand"
-                routerLink="/"
-                (click)="closeMenu()"
-            >
-                @if (product.config().logoLight || product.config().logoDark) {
-                    <img class="logo-light" [src]="product.config().logoLight || product.config().logoDark" [alt]="product.config().displayName">
-                    <img class="logo-dark" [src]="product.config().logoDark || product.config().logoLight" [alt]="product.config().displayName">
-                } @else {
-                    <span class="fw-semibold">{{ product.config().displayName }}</span>
-                }
-            </a>
-
-
-            <!-- =====================================================
-                 Mobile Toggle
-            ====================================================== -->
-
-            <button
-                class="navbar-toggler"
-                type="button"
-                [class.active]="classApplied"
-                (click)="toggleClass()"
-                [attr.aria-expanded]="classApplied"
-                aria-label="باز کردن منو"
-            >
-                <span class="burger-menu">
-                    <span class="top-bar"></span>
-                    <span class="middle-bar"></span>
-                    <span class="bottom-bar"></span>
-                </span>
-            </button>
-
-
-            <!-- =====================================================
-                 Navigation
-            ====================================================== -->
-
-            <div
-                class="navbar-collapse"
-                [class.mobile-open]="classApplied"
-            >
-
-                <!-- =================================================
-                     Mobile Navigation
-                ================================================== -->
-
-                <div class="mobile-nav-grid">
-
-                    <a
-                        href="#features"
-                        class="mobile-nav-card"
-                        (click)="closeMenu()"
-                    >
-                        <span class="mobile-nav-icon">
-                            <i class="material-symbols-outlined">
-                                widgets
-                            </i>
-                        </span>
-
-                        <span class="mobile-nav-content">
-                            <strong>امکانات</strong>
-                            <small>ویژگی‌های {{ product.config().displayName }}</small>
-                        </span>
-
-                        <i class="material-symbols-outlined mobile-arrow">
-                            arrow_back
-                        </i>
-                    </a>
-
-
-                    <a
-                        href="#pricing"
-                        class="mobile-nav-card"
-                        (click)="closeMenu()"
-                    >
-                        <span class="mobile-nav-icon">
-                            <i class="material-symbols-outlined">
-                                payments
-                            </i>
-                        </span>
-
-                        <span class="mobile-nav-content">
-                            <strong>پلن‌ها</strong>
-                            <small>انتخاب اشتراک</small>
-                        </span>
-
-                        <i class="material-symbols-outlined mobile-arrow">
-                            arrow_back
-                        </i>
-                    </a>
-
-
-                    <a
-                        href="#faq"
-                        class="mobile-nav-card"
-                        (click)="closeMenu()"
-                    >
-                        <span class="mobile-nav-icon">
-                            <i class="material-symbols-outlined">
-                                help
-                            </i>
-                        </span>
-
-                        <span class="mobile-nav-content">
-                            <strong>سوالات متداول</strong>
-                            <small>پاسخ پرسش‌های شما</small>
-                        </span>
-
-                        <i class="material-symbols-outlined mobile-arrow">
-                            arrow_back
-                        </i>
-                    </a>
-
-
-                    <a
-                        href="#contact"
-                        class="mobile-nav-card"
-                        (click)="closeMenu()"
-                    >
-                        <span class="mobile-nav-icon">
-                            <i class="material-symbols-outlined">
-                                contact_page
-                            </i>
-                        </span>
-
-                        <span class="mobile-nav-content">
-                            <strong>ارتباط با ما</strong>
-                            <small>در تماس باشیم</small>
-                        </span>
-
-                        <i class="material-symbols-outlined mobile-arrow">
-                            arrow_back
-                        </i>
-                    </a>
-
-                </div>
-
-
-                <!-- =================================================
-                     Actions
-                ================================================== -->
-
-                <div class="mobile-menu-actions">
-
-                    <button
-                        type="button"
-                        class="theme-toggle"
-                        mat-icon-button
-                        [attr.aria-label]="
-                            themeService.isDarkTheme()
-                                ? 'فعال کردن حالت روشن'
-                                : 'فعال کردن حالت تاریک'
-                        "
-                        (click)="toggleTheme()"
-                    >
-                        <i class="material-symbols-outlined">
-                            {{
-                                themeService.isDarkTheme()
-                                    ? 'light_mode'
-                                    : 'dark_mode'
-                            }}
-                        </i>
-                    </button>
-
-
-                   
-
-
-                    <a
-                        routerLink="/start"
-                        mat-button
-                        class="register-button"
-                    >
-                        شروع کار
-
-                        <i class="material-symbols-outlined">
-                            arrow_back
-                        </i>
-                    </a>
-
-                </div>
-
-            </div>
-
-        </nav>
-
+<header [class.component-dark-theme]="themeService.isDarkTheme()">
+  <nav class="container" aria-label="منوی اصلی"
+    (keydown.escape)="closeMenu(); menuToggle.focus()">
+    <a class="brand" routerLink="/" (click)="closeMenu()">
+      @if (product.config().logoLight || product.config().logoDark) {
+        <img [src]="themeService.isDarkTheme() ? (product.config().logoDark || product.config().logoLight) : (product.config().logoLight || product.config().logoDark)"
+          [alt]="product.config().displayName">
+      } @else {
+        <span>{{ product.config().displayName }}</span>
+      }
+    </a>
+    <button #menuToggle type="button" class="menu-toggle" aria-controls="public-links"
+      [attr.aria-expanded]="classApplied" [attr.aria-label]="classApplied ? 'بستن منو' : 'باز کردن منو'" (click)="toggleClass()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="classApplied ? 'M6 6L18 18M6 18L18 6' : 'M3 6H21M3 12H21M3 18H21'"/></svg>
+    </button>
+    <div id="public-links" [class.open]="classApplied">
+      <a href="/#features" (click)="closeMenu()">امکانات</a>
+      <a href="/#overview" (click)="closeMenu()">معرفی محصول</a>
+      <a href="/#pricing" (click)="closeMenu()">پلن‌ها</a>
+      <a href="/#faq" (click)="closeMenu()">سؤالات متداول</a>
+      <a href="/#contact" (click)="closeMenu()">ارتباط با ما</a>
     </div>
-</div>
+    <button type="button" [attr.aria-label]="themeService.isDarkTheme() ? 'فعال کردن حالت روشن' : 'فعال کردن حالت تاریک'" (click)="toggleTheme()">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        @if (themeService.isDarkTheme()) {
+          <circle cx="12" cy="12" r="4"/><path d="M12 2V4M12 20V22M2 12H4M20 12H22M5 5L6 6M18 18L19 19M5 19L6 18M18 6L19 5"/>
+        } @else { <path d="M20 15A9 9 0 0 1 9 3A9 9 0 1 0 20 15Z"/> }
+      </svg>
+    </button>
+    <a class="start" routerLink="/start" (click)="closeMenu()">شروع کار</a>
+  </nav>
+</header>
