@@ -107,6 +107,7 @@ export function usageForSubscription(current: SubscriptionSnapshot, usage: Usage
 
 export function subscriptionLabel(current: SubscriptionSnapshot): string {
   if (current.status === 'Inactive' && current.reason === 'subscription_expired') return 'منقضی‌شده';
+  if (current.status === 'Active' && !current.hasCommercialEntitlement) return 'اشتراک پایه فعال';
   return ({
     Active: 'اشتراک معتبر (اعتبار تجاری تأییدشده)',
     Inactive: 'اشتراک غیرفعال یا خارج از دوره اعتبار',
@@ -147,7 +148,7 @@ export class WorkspaceSubscriptionService {
     return this.http.get<SubscriptionResponse>(environment.apiUrl + '/tenant/workspace/subscription/me').pipe(map(value => {
       if (!this.canRead() || this.context() !== expected) throw denied();
       if (!value || !statuses.includes(value.status) || typeof value.reason !== 'string' ||
-          value.hasCommercialEntitlement !== (value.status === 'Active') ||
+          typeof value.hasCommercialEntitlement !== 'boolean' ||
           !Array.isArray(value.moduleCodes) || value.moduleCodes.some(x => !code(x)) || !uniqueCodes(value.moduleCodes) ||
           !Array.isArray(value.capabilities) || value.capabilities.some(x => !validCapability(x)) ||
           !uniqueCodes(value.capabilities.map(x => x.code))) throw invalid();
@@ -159,8 +160,12 @@ export class WorkspaceSubscriptionService {
       if ((value.planTitle != null && (!code(value.planTitle) || !validPeriod)) ||
           (!noPeriod && !validPeriod) ||
           (value.reason === 'subscription_expired' && (value.status !== 'Inactive' || !validPeriod)) ||
-          (value.status === 'Active' && (!validPeriod || !value.moduleCodes.length)) ||
-          (value.status !== 'Active' && (value.moduleCodes.length || value.capabilities.length))) throw invalid();
+          (value.status === 'Active' && !validPeriod) ||
+          (value.status === 'Active' && value.hasCommercialEntitlement !== (value.moduleCodes.length > 0)) ||
+          (value.status === 'Active' && !value.hasCommercialEntitlement &&
+            (value.reason !== 'verified_base_subscription' || value.capabilities.length !== 0)) ||
+          (value.status === 'Active' && value.hasCommercialEntitlement && value.reason === 'verified_base_subscription') ||
+          (value.status !== 'Active' && (value.hasCommercialEntitlement || value.moduleCodes.length || value.capabilities.length))) throw invalid();
       // Numeric allowances in /me are JSON long values; never use them
       // for display or arithmetic. /usage returns exact decimal strings.
       return { status: value.status, reason: value.reason, subscriptionId: value.subscriptionId,

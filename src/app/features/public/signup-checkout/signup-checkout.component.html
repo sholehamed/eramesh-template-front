@@ -497,7 +497,10 @@
                         <strong>فضای کاری با موفقیت ایجاد شد.</strong>
                         <p>{{ result.slug }}.{{ product.config().workspaceBaseDomain }}</p>
                         <p>نام کاربری: {{ result.accountUsername }}</p>
-                        <p>اشتراک هنوز فعال نشده است.</p>
+                        <p>اشتراک هنوز فعال نشده است. برای ایجاد سفارش و وارد کردن کد پرداخت، وارد پنل شوید و بخش مدیریت اشتراک را باز کنید.</p>
+                        @if (loginUrl; as url) {
+                          <a mat-flat-button [href]="url">ورود به پنل و پرداخت</a>
+                        }
                       </div>
                     </div>
                   }

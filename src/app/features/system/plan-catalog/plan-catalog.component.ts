@@ -72,7 +72,7 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
           <h6>ماژول‌های مستقیم</h6>
           <p>{{ detail.draft.content.moduleCodes?.join('، ') || 'بدون ماژول مستقیم' }}</p>
           <h6>ماژول‌های مؤثر</h6>
-          <p>{{ detail.preview.effectiveModuleCodes.join('، ') || 'بدون ماژول مؤثر' }}</p>
+          <p>{{ detail.preview.effectiveModuleCodes.join('، ') || 'پلن پایه؛ بدون امکانات تجاری' }}</p>
           <h6>قیمت‌ها</h6>
           <ul>@for (price of detail.draft.content.prices ?? []; track $index) {
             <li>{{ cycle(price.billingCycle) }}: {{ money(price.amount, price.currency) }}

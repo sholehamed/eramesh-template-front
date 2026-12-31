@@ -57,6 +57,13 @@ export interface SignupCheckoutResponse {
     accountUsername: string;
     planStatus: 'pending_activation';
 }
+// Only a server-confirmed slug and a configured DNS hostname may form the
+// workspace login URL. Never construct a link from an arbitrary redirect.
+export function workspaceLoginUrl(slug: string, baseDomain: string): string | null {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length < 3 || slug.length > 40 ||
+        baseDomain.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(baseDomain)) return null;
+    return 'https://' + slug + '.' + baseDomain + '/auth/login';
+}
 @Injectable({ providedIn: 'root' })
 export class SignupCheckoutService {
     private readonly http = inject(HttpClient);
