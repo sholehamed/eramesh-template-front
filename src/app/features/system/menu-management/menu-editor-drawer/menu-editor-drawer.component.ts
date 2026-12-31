@@ -1,4 +1,6 @@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
+import { LoadingButtonComponent } from '../../../../shared/components/loading-button.component';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -20,7 +22,7 @@ export type MenuDrawerMode = 'create-root' | 'create-child' | 'edit' | null;
   selector: 'app-menu-editor-drawer',
   standalone: true,
   imports: [
-    CommonModule,
+    CommonModule, LoadingButtonComponent,
     ReactiveFormsModule,
     MatButtonModule,
     MatFormFieldModule,
@@ -38,12 +40,15 @@ export type MenuDrawerMode = 'create-root' | 'create-child' | 'edit' | null;
 export class MenuEditorDrawerComponent implements OnChanges,OnInit {
   ngOnInit(): void {
 this.searchPermission();
-    this.setupUrlMutualExclusion();
+
   }
   private readonly fb = inject(FormBuilder);
   private _permissionService=inject(PermissionsService)
   @Input({ required: true }) mode: MenuDrawerMode = null;
   @Input() busy = false;
+  @Input() saveError = '';
+  readonly permissionError = signal(false);
+  private lookup?: Subscription;
   private readonly destroyRef = inject(DestroyRef);
   @Input() category: MenuCategoryDto | null = null;
   @Input() menu: MenuDto | null = null;
@@ -51,14 +56,16 @@ this.searchPermission();
   @Output() cancelled = new EventEmitter<void>();
   permissions=signal<any|null>([])
 searchPermission(text?:string){
-this._permissionService.getLookup(text).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next:x=>{this.permissions.set(x)}
+    this.lookup?.unsubscribe();
+    this.permissionError.set(false);
+    this.lookup = this._permissionService.getLookup(text).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: x => this.permissions.set(x ?? []), error: () => this.permissionError.set(true)
     })
   }
   form = this.fb.group({
     categoryId: this.fb.nonNullable.control('', [Validators.required]),
     parentId: this.fb.control<string | null>(null),
-    title: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(200)]),
+    title: this.fb.nonNullable.control('', [Validators.required, Validators.pattern(/\S/), Validators.maxLength(200)]),
     icon: this.fb.control<string | null>(null, [Validators.maxLength(50)]),
     order: this.fb.nonNullable.control(1, [Validators.required, Validators.min(0), Validators.max(32767), Validators.pattern(/^\d+$/)]),
     route: this.fb.control<string | null>(null),
@@ -98,21 +105,9 @@ this._permissionService.getLookup(text).pipe(takeUntilDestroyed(this.destroyRef)
     });
   }
 
-  private setupUrlMutualExclusion(): void {
-    const routeCtrl = this.form.controls.route;
-    const externalUrlCtrl = this.form.controls.externalUrl;
-
-    routeCtrl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(route => {
-      if (route && externalUrlCtrl.value) {
-        externalUrlCtrl.setValue(null, { emitEvent: false });
-      }
-    });
-
-    externalUrlCtrl.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(url => {
-      if (url && routeCtrl.value) {
-        routeCtrl.setValue(null, { emitEvent: false });
-      }
-    });
+  get conflictingLinks(): boolean {
+    const { route, externalUrl } = this.form.controls;
+    return !!route.value?.trim() && !!externalUrl.value?.trim();
   }
 
   get titleText(): string {
@@ -126,12 +121,13 @@ this._permissionService.getLookup(text).pipe(takeUntilDestroyed(this.destroyRef)
 
   submit(): void {
     if (this.busy) return;
-    if (this.form.invalid) {
+    if (this.form.invalid || this.conflictingLinks) {
       this.form.markAllAsTouched();
       return;
     }
     const rawValue = this.form.getRawValue();
-    this.saved.emit({ ...rawValue, order: Number(rawValue.order) } as MenuCreateCommand);
+    this.saved.emit({ ...rawValue, title: rawValue.title.trim(), route: rawValue.route?.trim() || null,
+      externalUrl: rawValue.externalUrl?.trim() || null, order: Number(rawValue.order) } as MenuCreateCommand);
   }
 
   close(): void {
