@@ -1,3 +1,4 @@
+import { JalaliDateTimeComponent } from '../../../shared/components/jalali-date-time.component';
 import { LoadingButtonComponent } from '../../../shared/components/loading-button.component';
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
@@ -11,8 +12,8 @@ import { CustomInputComponent, CustomSelectComponent, ConfirmDialogComponent } f
 import { GridColumn, GridComponent, PagedList } from '../../../shared/components/grid-components';
 import { CouponInput, CouponRow, PaymentCodeRow, PlanCatalogBillingService, validCoupon, validPayment } from './plan-catalog-billing.service';
 
-const now = () => new Date().toISOString();
-const tomorrow = () => new Date(Date.now() + 86400000).toISOString();
+const now = () => new Date(Math.floor(Date.now() / 60000) * 60000).toISOString();
+const tomorrow = () => new Date(Date.parse(now()) + 86400000).toISOString();
 const titleControl = () => new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(120)] });
 const startControl = () => new FormControl(now(), { nonNullable: true, validators: Validators.required });
 const endControl = () => new FormControl(tomorrow(), { nonNullable: true, validators: Validators.required });
@@ -21,7 +22,7 @@ type BillingAction = 'issueCoupon' | 'issuePayment' | `disableCoupon:${string}` 
 
 @Component({
   selector: 'app-plan-catalog-billing',
-  imports: [LoadingButtonComponent, SkeletonComponent, ReactiveFormsModule, MatButtonModule, MatCardModule, CustomInputComponent, CustomSelectComponent, GridComponent],
+  imports: [JalaliDateTimeComponent, LoadingButtonComponent, SkeletonComponent, ReactiveFormsModule, MatButtonModule, MatCardModule, CustomInputComponent, CustomSelectComponent, GridComponent],
   template: `
     @if (loading()) {
       <p role="status">در حال دریافت اطلاعات کدها…</p>
@@ -47,8 +48,8 @@ type BillingAction = 'issueCoupon' | 'issuePayment' | `disableCoupon:${string}` 
             <div class="col-md-4"><app-custom-input controlName="title" label="عنوان" /></div>
             <div class="col-md-4"><app-custom-select controlName="kind" label="نوع تخفیف" [options]="kinds" /></div>
             <div class="col-md-4"><app-custom-input controlName="value" type="number" label="مقدار (درصد یا ریال)" /></div>
-            <div class="col-md-6"><app-custom-input controlName="startsAtUtc" label="شروع اعتبار (UTC)" /></div>
-            <div class="col-md-6"><app-custom-input controlName="endsAtUtc" label="پایان اعتبار (UTC)" /></div>
+            <div class="col-md-6"><app-jalali-date-time formControlName="startsAtUtc" label="شروع اعتبار" /></div>
+            <div class="col-md-6"><app-jalali-date-time formControlName="endsAtUtc" label="پایان اعتبار" /></div>
             <div class="col-md-4"><app-custom-input controlName="maxUses" type="number" label="سقف کل مصرف" /></div>
             <div class="col-md-4"><app-custom-input controlName="maxUsesPerTenant" type="number" label="سقف مصرف هر مستأجر" /></div>
             @if (planOptions().length) {
@@ -56,8 +57,11 @@ type BillingAction = 'issueCoupon' | 'issuePayment' | `disableCoupon:${string}` 
                 [options]="planOptions()" [showNeutralOption]="true" neutralOptionLabel="همه پلن‌ها" /></div>
             }
           </div>
-          <p>زمان UTC به قالب نمونه پیش‌فرض وارد شود. تخفیف درصدی تا ۱۰۰٪ و مبلغ ثابت به ریال است.</p>
-          @if (!couponValid()) { <p>عنوان، مقدار، تاریخ‌های معتبر و سقف‌های مصرف را تکمیل کنید.</p> }
+          <p>تخفیف درصدی تا ۱۰۰٪ و مبلغ ثابت به ریال است.</p>
+          <p>تاریخ شمسی و ساعت ۲۴ ساعته به وقت دستگاه (<bdi>{{ zone }}</bdi>)</p>
+          @if (windowError(couponForm.getRawValue()); as message) {
+            <p role="alert">{{ message }}</p>
+          } @else if (!couponValid()) { <p>عنوان، مقدار، تاریخ‌های معتبر و سقف‌های مصرف را تکمیل کنید.</p> }
           <div class="form-actions">
             <app-loading-button type="submit" label="صدور کد تخفیف" loadingLabel="در حال صدور…"
               [loading]="action() === 'issueCoupon'" [disabled]="busy() || loading() || !couponValid()" />
@@ -81,11 +85,14 @@ type BillingAction = 'issueCoupon' | 'issuePayment' | `disableCoupon:${string}` 
           <div class="row">
             <div class="col-md-6"><app-custom-input controlName="title" label="عنوان" /></div>
             <div class="col-md-6"><app-custom-input controlName="amount" type="number" label="مبلغ ثابت (ریال)" /></div>
-            <div class="col-md-6"><app-custom-input controlName="startsAtUtc" label="شروع اعتبار (UTC)" /></div>
-            <div class="col-md-6"><app-custom-input controlName="endsAtUtc" label="پایان اعتبار (UTC)" /></div>
+            <div class="col-md-6"><app-jalali-date-time formControlName="startsAtUtc" label="شروع اعتبار" /></div>
+            <div class="col-md-6"><app-jalali-date-time formControlName="endsAtUtc" label="پایان اعتبار" /></div>
           </div>
           <p>کد پرداخت یک‌بار مصرف است و تنها برای سفارش با مبلغ نهایی برابر با ارزش کد معتبر است.</p>
-          @if (!paymentValid()) { <p>عنوان، مبلغ صحیح مثبت و تاریخ‌های معتبر لازم است.</p> }
+          <p>تاریخ شمسی و ساعت ۲۴ ساعته به وقت دستگاه (<bdi>{{ zone }}</bdi>)</p>
+          @if (windowError(paymentForm.getRawValue()); as message) {
+            <p role="alert">{{ message }}</p>
+          } @else if (!paymentValid()) { <p>عنوان، مبلغ صحیح مثبت و تاریخ‌های معتبر لازم است.</p> }
           <div class="form-actions">
             <app-loading-button type="submit" label="صدور کد پرداخت" loadingLabel="در حال صدور…"
               [loading]="action() === 'issuePayment'" [disabled]="busy() || loading() || !paymentValid()" />
@@ -105,6 +112,13 @@ type BillingAction = 'issueCoupon' | 'issuePayment' | `disableCoupon:${string}` 
   `,
 })
 export class PlanCatalogBillingComponent {
+  readonly zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  windowError(value: { startsAtUtc: string; endsAtUtc: string }): string {
+    const start = Date.parse(value.startsAtUtc), end = Date.parse(value.endsAtUtc);
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return 'تاریخ و ساعت شروع و پایان را انتخاب کنید.';
+    if (end <= start) return 'پایان اعتبار باید بعد از شروع باشد.';
+    return end <= Date.now() ? 'پایان اعتبار باید در آینده باشد.' : '';
+  }
   private readonly service = inject(PlanCatalogBillingService);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
