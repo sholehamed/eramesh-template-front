@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { ContactAvailabilityService } from '../../../../services/contact-availability.service';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ProductConfigurationService } from '../../../../services/product-configuration.service';
 import { CustomizerSettingsService } from '../../../../services/customizer-settings.service';
@@ -10,7 +11,8 @@ import { CustomizerSettingsService } from '../../../../services/customizer-setti
     styleUrl: './fp-footer.component.scss'
 })
 export class FpFooterComponent {
-currentYear = new Date().getFullYear();
+    readonly contact = inject(ContactAvailabilityService);
+    currentYear = new Date().getFullYear();
     constructor(
         public themeService: CustomizerSettingsService,
         public product: ProductConfigurationService
