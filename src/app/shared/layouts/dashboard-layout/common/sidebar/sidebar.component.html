@@ -13,7 +13,9 @@
     <div class="logo bg-white">
         <a [routerLink]="scope === 'tenant' ? '/dashboard' : '/system/dashboard'" class="d-flex align-items-center position-relative">
             @if (logoSrc; as logo) {
-                <img width="60px" height="60px" [src]="logo" class="position-relative" [alt]="product.config().displayName">
+                <img width="36" height="36" [src]="logo" (error)="product.rejectLogo(logo)" class="position-relative object-fit-contain" alt="">
+            } @else {
+                <img width="36" height="36" src="/brand/mark.svg" alt="">
             }
             <span class="fw-bold text-black lh-1 transition position-relative">
                 {{ (scope === 'tenant' ? workspace.summary()?.tenant?.name : _tenantContext.current?.name) || product.config().displayName }}

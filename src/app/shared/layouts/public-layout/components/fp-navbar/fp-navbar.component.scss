@@ -4,7 +4,7 @@ header {
 }
 nav, #public-links { display: flex; align-items: center; gap: 6px; }
 nav { min-height: 74px; }
-.brand { min-width: 0; font-weight: 700; font-size: 19px; margin-inline-end: auto; }
+.brand { gap: 8px; min-width: 0; font-weight: 700; font-size: 19px; margin-inline-end: auto; }
 .brand span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .brand img { max-width: min(135px, 100%); height: 38px; object-fit: contain; }
 #public-links { margin-inline-end: auto; }

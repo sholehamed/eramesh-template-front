@@ -33,6 +33,33 @@ export class ProductConfigurationService {
   readonly config = this.current.asReadonly();
   readonly status = this.state.asReadonly();
 
+  private readonly brokenLogos = signal<readonly string[]>([]);
+
+  logoFor(dark: boolean): string | null {
+    const { logoLight, logoDark } = this.config();
+    const choices = dark ? [logoDark, logoLight] : [logoLight, logoDark];
+    return choices.find(path => path && !this.brokenLogos().includes(path)) ?? null;
+  }
+
+  rejectLogo(path: string): void {
+    if (path === this.config().logoLight || path === this.config().logoDark) {
+      this.brokenLogos.update(paths => paths.includes(path) ? paths : [...paths, path]);
+    }
+  }
+
+  private applyIcon(path: string | null): void {
+    const link = this.document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    if (!link) return;
+    link.removeAttribute('type');
+    link.href = '/brand/mark.svg';
+    if (!path) return;
+    const image = this.document.createElement('img');
+    image.onload = () => {
+      if (this.config().favicon === path) link.href = path;
+    };
+    image.src = path;
+  }
+
   async load(): Promise<void> {
     try {
       const value = await firstValueFrom(this.http.get<ProductConfiguration>(
@@ -46,18 +73,14 @@ export class ProductConfigurationService {
       }
       this.current.set(value);
       this.title.setTitle(value.displayName);
-      if (value.favicon) {
-        const link = this.document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-        if (link) {
-          link.removeAttribute('type');
-          link.href = value.favicon;
-        }
-      }
+      this.brokenLogos.set([]);
+      this.applyIcon(value.favicon);
       this.state.set('ready');
     } catch {
       // Only presentation falls back. No default authorization, tenant scope,
       // API host, credentials or feature entitlements are manufactured.
       this.current.set(genericBrand);
+      this.applyIcon(null);
       this.title.setTitle(genericBrand.displayName);
       this.state.set('unavailable');
       console.warn('Public product configuration unavailable; using generic presentation.');

@@ -2,10 +2,10 @@
   <nav class="container" aria-label="منوی اصلی"
     (keydown.escape)="closeMenu(); menuToggle.focus()">
     <a class="brand" routerLink="/" (click)="closeMenu()">
-      @if (product.config().logoLight || product.config().logoDark) {
-        <img [src]="themeService.isDarkTheme() ? (product.config().logoDark || product.config().logoLight) : (product.config().logoLight || product.config().logoDark)"
-          [alt]="product.config().displayName">
-      } @else {
+      @if (product.logoFor(themeService.isDarkTheme()); as logo) {
+            <img [src]="logo" (error)="product.rejectLogo(logo)" [alt]="product.config().displayName">
+          } @else {
+            <img src="/brand/mark.svg" width="36" height="36" alt="">
         <span>{{ product.config().displayName }}</span>
       }
     </a>

@@ -491,3 +491,11 @@ CONTACT.03 · OPEN. POST /api/public/contact, JSON contactName/contactPhone/cont
 CONTACT.05 • System contact inbox. Deploy backend after CONTACT.02 migration, then UI. Apply reviewed Feature Registry changes and grant CONTACT-INBOX.READ explicitly for existing SuperAdmins. Keep public submissions disabled pending real-domain tests and privacy review. Separate summary/detail, 25 records per page, no implicit grants. Negative scope and cursor tests added. CI, browser and live permission acceptance pending.
 
 GET /api/system/ContactInbox/messages with optional beforeUtc and beforeId, GET /api/system/ContactInbox/messages/{id}. UI /system/contact-inbox. Roll back UI before API and preserve stored messages.
+
+## F07.05 — Opt-in publication for new profile avatars and public branding
+
+Default off. Deploy compatible readers and workers everywhere first. Configure backend runtime secrets only under FileStorage__ObjectStorage__ (Endpoint, Bucket, Region, AccessKey, SecretKey). Verify private conditional PUT and verified GET with a disposable bucket before enabling FileStorage__ObjectStorage__PublishAvatars__Enabled=true on web and workers. Upload a tenant profile image, inspect Hangfire AvatarPublicationJob and verify all three variants through authorized reads after restart. Check cross-tenant denial. No new endpoint, migration or permission. Public product artwork uses same-origin static paths independently.
+
+Queueing is best effort after database commit. Failed enqueue or exhausted retries can leave relational variants. No backfill, generic upload conversion or database purge. Turning publication off stops new work only. Keep the bucket, keys, provider-aware readers and backups for published rows. Leave orphan cleanup off pending separate acceptance. Live provider and browser validation pending.
+
+The public navbar, footer and panel sidebar fall back to /brand/mark.svg and the displayed name. Configure same-origin logoLight, logoDark and favicon via the existing public product response. No storage credentials or signed URLs in public branding.

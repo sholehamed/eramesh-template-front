@@ -3,9 +3,10 @@
     <div class="links">
       <div class="brand">
         <a routerLink="/">
-          @if (product.config().logoLight || product.config().logoDark) {
-            <img [src]="themeService.isDarkTheme() ? (product.config().logoDark || product.config().logoLight) : (product.config().logoLight || product.config().logoDark)" [alt]="product.config().displayName">
+          @if (product.logoFor(themeService.isDarkTheme()); as logo) {
+            <img [src]="logo" (error)="product.rejectLogo(logo)" [alt]="product.config().displayName">
           } @else {
+            <img src="/brand/mark.svg" width="36" height="36" alt="">
             {{ product.config().displayName }}
           }
         </a>
