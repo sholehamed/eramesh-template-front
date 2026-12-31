@@ -477,3 +477,7 @@ Companion backend: [#118](https://github.com/sholehamed/eramesh-template-back/pu
 ## CONTACT.01 — Public inquiries (OPEN)
 
 Internal preparation. ContactSubmission and the inactive Angular contact form require name (100), message (2000), and email (254) or phone (32). Validate both when provided. No new endpoint, table, role, or live form. Next deliver dual-provider persistence via Migrator, rate-limited platform-only intake, no message contents in telemetry, centrally registered and seeded system-only inbox with negative tenant tests, and linked Angular integration. Keep the form inactive until the server and acceptance tests are ready. Backend first, then frontend. CI pending.
+
+## CONTACT.03 — Gated contact submission (OPEN)
+
+CONTACT.03 · OPEN. POST /api/public/contact, JSON contactName/contactPhone/contactEmail/contactMessage, 204 only on persistence. Backend first after Migrator, then frontend. Keep Contact:Enabled off (default) and the component unmounted until system inbox, trusted proxy checks, telemetry/privacy review and browser acceptance. Per-process limit 3 per client IP per 10 minutes, 16 KiB body. No automatic retries. Local SDK absent. Tests added for CI.
