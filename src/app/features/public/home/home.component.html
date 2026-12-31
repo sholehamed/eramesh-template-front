@@ -9,4 +9,16 @@
 
 <app-fp-faq />
 
+@if (contact.available()) {
+  <div id="contact" style="scroll-margin-top: 100px">
+    @defer (on viewport) {
+      <app-fp-contact />
+    } @placeholder {
+      <p role="status">در حال بارگذاری فرم تماس…</p>
+    } @error {
+      <p role="alert">بارگذاری فرم تماس ناموفق بود. صفحه را دوباره بارگذاری کنید.</p>
+    }
+  </div>
+}
+
 <app-fp-cta />
