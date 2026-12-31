@@ -481,3 +481,9 @@ Internal preparation. ContactSubmission and the inactive Angular contact form re
 ## CONTACT.03 — Gated contact submission (OPEN)
 
 CONTACT.03 · OPEN. POST /api/public/contact, JSON contactName/contactPhone/contactEmail/contactMessage, 204 only on persistence. Backend first after Migrator, then frontend. Keep Contact:Enabled off (default) and the component unmounted until system inbox, trusted proxy checks, telemetry/privacy review and browser acceptance. Per-process limit 3 per client IP per 10 minutes, 16 KiB body. No automatic retries. Local SDK absent. Tests added for CI.
+
+## CONTACT.05 — System inbox (OPEN)
+
+CONTACT.05 • System contact inbox. Deploy backend after CONTACT.02 migration, then UI. Apply reviewed Feature Registry changes and grant CONTACT-INBOX.READ explicitly for existing SuperAdmins. Keep public submissions disabled pending real-domain tests and privacy review. Separate summary/detail, 25 records per page, no implicit grants. Negative scope and cursor tests added. CI, browser and live permission acceptance pending.
+
+GET /api/system/ContactInbox/messages with optional beforeUtc and beforeId, GET /api/system/ContactInbox/messages/{id}. UI /system/contact-inbox. Roll back UI before API and preserve stored messages.
