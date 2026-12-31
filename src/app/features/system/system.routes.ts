@@ -101,6 +101,12 @@ export default [
           rootUiKey: 'system.plan-catalog', deniedList: '/system/plan-catalog' },
       },
       {
+        path: 'contact-inbox',
+        canActivate: [systemUiAccessGuard],
+        loadComponent: () => import('./contact-inbox/contact-inbox.component').then(x => x.ContactInboxComponent),
+        data: { breadcrumb: 'پیام‌های تماس', uiKeys: ['system.contact-inbox'] },
+      },
+      {
         path: 'control-tower',
         canActivate: [systemUiAccessGuard],
         loadComponent: () => import('./control-tower/control-tower.component').then(x => x.ControlTowerComponent),
