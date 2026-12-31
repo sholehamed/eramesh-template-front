@@ -1,102 +1,22 @@
-<div
-    class="banner-area"
-    [class.component-dark-theme]="themeService.isDarkTheme()"
-    [class.component-rtl-enabled]="themeService.isRTLEnabledTheme()"
->
-    <div class="container position-relative z-1">
-
-        <!-- Hero Content -->
-        <div class="banner-content text-center ml-auto mr-auto">
-
-            <div class="eyebrow">
-                <span class="eyebrow-dot"></span>
-                مدیریت هوشمند کسب‌وکار زیبایی
-            </div>
-
-            <h1>
-                همه‌چیز برای مدیریت
-                <span>حرفه‌ای‌تر</span>
-                کسب‌وکار زیبایی شما
-            </h1>
-
-            <p>
-                Shinera به شما کمک می‌کند مشتری‌ها، خدمات، نوبت‌ها، تیم و
-                عملکرد سالن را در یک فضای ساده و یکپارچه مدیریت کنید.
-            </p>
-
-            <div class="banner-actions">
-
-                <a
-                    routerLink="/start"
-                    mat-button
-                    class="primary-button"
-                >
-                    <i class="material-symbols-outlined">
-                        arrow_back
-                    </i>
-                    شروع ثبت‌نام
-                </a>
-
-                <a
-                    href="#features"
-                    mat-button
-                    class="secondary-button"
-                >
-                    مشاهده امکانات
-                </a>
-
-            </div>
-
-            <div class="hero-note">
-                <i class="material-symbols-outlined">
-                    check_circle
-                </i>
-
-                بدون نیاز به نصب · شروع سریع · مدیریت ساده
-            </div>
-
-        </div>
-
-        <!-- Dashboard Preview -->
-        <div class="banner-image text-center">
-
-            <div class="dashboard-glow"></div>
-
-            <img
-                src="images/front-pages/dashboard.png"
-                alt="Shinera Dashboard"
-            >
-
-        </div>
-
-        <!-- Background Shapes -->
-        <div class="shape1">
-            <img
-                src="images/front-pages/shape3.png"
-                alt=""
-            >
-        </div>
-
-        <div class="shape2">
-            <img
-                src="images/front-pages/shape2.png"
-                alt=""
-            >
-        </div>
-
-        <div class="shape3">
-            <img
-                src="images/front-pages/shape4.png"
-                alt=""
-            >
-        </div>
-
-        <div class="shape4">
-            <img
-                src="images/front-pages/shape5.png"
-                alt=""
-            >
-        </div>
-
+<section class="intro" aria-labelledby="intro-title" dir="rtl">
+  <div class="container intro-grid">
+    <div class="pitch">
+      <strong>شاینرا برای سالن‌ها و متخصصان زیبایی</strong>
+      <h1 id="intro-title">نوبت‌های امروز،<br>مشتری‌ها و تیم سالن<br><span>در یک نگاه</span></h1>
+      <p>برنامهٔ روزتان را از اولین نوبت تا آخرین مشتری ببینید و زمان هر خدمت را با اعضای تیم هماهنگ کنید.</p>
+      <nav aria-label="شروع کار با شاینرا">
+        <a routerLink="/start" class="start">شروع ثبت‌نام <span aria-hidden="true">←</span></a>
+        <a href="#pricing">مقایسه پلن‌ها</a>
+      </nav>
     </div>
-</div>
+    <aside aria-label="نمونه برنامه روزانه">
+      <header><h2>برنامهٔ امروز</h2><span>نمونه نمایشی</span></header>
+      <ol>
+        <li><time datetime="09:00">۰۹:۰۰</time><div>کوتاهی مو<small>مریم · ۴۵ دقیقه</small></div><span>انجام شد</span></li>
+        <li class="current"><time datetime="10:00">۱۰:۰۰</time><div>رنگ مو<small>نگار · ۹۰ دقیقه</small></div><span>در حال انجام</span></li>
+        <li><time datetime="11:30">۱۱:۳۰</time><div>براشینگ<small>سارا · ۳۰ دقیقه</small></div><span>نوبت بعدی</span></li>
+      </ol>
+      <a href="#features">آشنایی با امکانات <span aria-hidden="true">←</span></a>
+    </aside>
+  </div>
+</section>
