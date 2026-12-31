@@ -1,15 +1,22 @@
+@let reorderEnabled = canReorder();
 <app-page-header />
-@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (error() && !drawerMode()) {
+  <div class="notice action-toolbar"><span role="alert">{{ error() }}</span>
+    <button mat-stroked-button [disabled]="loading() || busy() || treeLoading()" (click)="loadCategories()">تلاش دوباره</button>
+  </div>
+}
 @if (loading() || treeLoading()) { <p role="status">در حال دریافت اطلاعات منو...</p> }
-<mat-sidenav-container class="menu-shell bg-white">
-  <mat-sidenav mode="side" opened class="category-panel">
+<mat-sidenav-container class="menu-shell">
+  <mat-sidenav-content>
+  <div class="workspace">
+  <aside class="category-panel">
     <div class="panel-header">
       <div>
         <h2>دسته‌بندی منوها</h2>
         <span>مدیریت گروه‌های اصلی ناوبری</span>
       </div>
 
-      <button mat-icon-button color="primary" [disabled]="!allows('create') || busy()" matTooltip="افزودن دسته‌بندی" (click)="openCategoryDialog()">
+      <button mat-icon-button color="primary" [disabled]="!allows('create') || busy()" aria-label="افزودن دسته‌بندی" matTooltip="افزودن دسته‌بندی" (click)="openCategoryDialog()">
         <mat-icon>add</mat-icon>
       </button>
     </div>
@@ -21,15 +28,17 @@
         class="category-item"
         *ngFor="let category of categories()"
         [class.active]="selectedCategory()?.id === category.id"
-        (click)="selectCategory(category)"
+
       >
-        <span class="category-title">{{ category.title }}</span>
+        <button class="pick" type="button" [disabled]="busy() || loading()" [attr.aria-pressed]="selectedCategory()?.id === category.id" (click)="selectCategory(category)">
+          <mat-icon>folder</mat-icon><span>{{ category.title }}</span>
+        </button>
         
         <div class="category-actions">
-          <button mat-icon-button [disabled]="!allows('update') || busy() || loading() || !validVersion(category.rowVersion)" (click)="openCategoryDialog(category); $event.stopPropagation()">
+          <button mat-icon-button [disabled]="!allows('update') || busy() || loading() || !validVersion(category.rowVersion)" [attr.aria-label]="'ویرایش ' + category.title" (click)="openCategoryDialog(category)">
             <mat-icon class="edit-cat-btn">edit</mat-icon>
           </button>
-          <button mat-icon-button color="warn" [disabled]="!canDeleteCategory(category)" matTooltip="حذف دسته‌بندی خالی" (click)="deleteCategory(category); $event.stopPropagation()">
+          <button mat-icon-button color="warn" [disabled]="!canDeleteCategory(category)" matTooltip="حذف دسته‌بندی خالی" [attr.aria-label]="'حذف ' + category.title" (click)="deleteCategory(category)">
             <mat-icon>delete</mat-icon>
           </button>
           <mat-icon class="state-icon" [class.inactive]="!category.isActive">
@@ -38,14 +47,13 @@
         </div>
       </div>
     </div>
-  </mat-sidenav>
-
-  <mat-sidenav-content>
+  </aside>
+  <section class="tree-panel">
     <mat-toolbar class="page-toolbar">
       <div class="toolbar-title">
-        <h1>مدیریت منو</h1>
+        <h1>{{ selectedCategory()?.title || 'ساختار منو' }}</h1>
         <span *ngIf="selectedCategory()">
-          دسته فعلی: {{ selectedCategory()?.title }}
+          {{ menuCount().toLocaleString('fa-IR') }} منو و زیرمنو
         </span>
       </div>
       <span class="toolbar-spacer"></span>
@@ -60,10 +68,31 @@
       </button>
     </mat-toolbar>
 
+    @if (treeValid() && menuCount()) {
+      <div class="tools">
+        <div class="search">
+          <mat-icon>search</mat-icon>
+          <input type="search" aria-label="جستجو در دستهٔ فعلی" placeholder="جستجوی عنوان یا مسیر" #term
+            [value]="search()" [disabled]="busy()" (input)="showMatches(term.value)" />
+          @if (search()) {
+            <button mat-icon-button aria-label="پاک کردن جستجو" (click)="showMatches(''); term.focus()"><mat-icon>close</mat-icon></button>
+          }
+        </div>
+        <button mat-icon-button matTooltip="باز کردن همه" aria-label="باز کردن همه" (click)="treeControl.expandAll()"><mat-icon>unfold_more</mat-icon></button>
+        <button mat-icon-button matTooltip="بستن همه" aria-label="بستن همه" (click)="treeControl.collapseAll()"><mat-icon>unfold_less</mat-icon></button>
+      </div>
+      @if (!dataSource.data.length) {
+        <p role="status">منویی با این عنوان یا مسیر پیدا نشد.</p>
+      } @else if (allows('reorder') && !busy()) {
+        <small class="hint">{{ reorderEnabled ? 'برای تغییر ترتیب، منوهای هم‌سطح را از دستگیره جابه‌جا کنید.' : 'برای جابه‌جایی، جستجو را پاک و همهٔ شاخه‌ها را باز کنید.' }}</small>
+      }
+    } @else if (!loading() && !treeLoading() && !error()) {
+      <p role="status">{{ selectedCategory() ? 'این دسته هنوز منویی ندارد.' : 'هنوز دسته‌بندی‌ای ثبت نشده است.' }}</p>
+    }
     <section class="tree-surface">
       <div
         cdkDropList
-        [cdkDropListDisabled]="!canReorder()"
+        [cdkDropListDisabled]="!reorderEnabled"
         class="menu-tree-drop-list"
         (cdkDropListDropped)="dropMenu($event)"
       >
@@ -74,11 +103,10 @@
         >
           <mat-tree-node
             *matTreeNodeDef="let node"
-            matTreeNodePadding
             cdkDrag
-            [cdkDragDisabled]="!canReorder()"
+            [cdkDragDisabled]="!reorderEnabled"
             class="menu-node"
-            [style.padding-right.px]="node.level * 24"
+            [style.--level]="node.level"
           >
             <ng-container
               [ngTemplateOutlet]="nodeContent"
@@ -88,13 +116,12 @@
 
           <mat-tree-node
             *matTreeNodeDef="let node; when: hasChild"
-            matTreeNodePadding
             cdkDrag
-            [cdkDragDisabled]="!canReorder()"
+            [cdkDragDisabled]="!reorderEnabled"
             class="menu-node"
-            [style.padding-right.px]="node.level * 24"
+            [style.--level]="node.level"
           >
-            <button mat-icon-button matTreeNodeToggle>
+            <button mat-icon-button matTreeNodeToggle [attr.aria-label]="node.title" [attr.aria-expanded]="treeControl.isExpanded(node)">
               <mat-icon>
                 {{ treeControl.isExpanded(node) ? 'expand_more' : 'chevron_left' }}
               </mat-icon>
@@ -108,6 +135,8 @@
         </mat-tree>
       </div>
     </section>
+  </section>
+  </div>
   </mat-sidenav-content>
 
   <mat-sidenav
@@ -119,7 +148,7 @@
     (closedStart)="closeDrawer()"
   >
     @if (drawerMode()) {
-    <app-menu-editor-drawer
+    <app-menu-editor-drawer [saveError]="error()"
       [mode]="drawerMode()"
       [category]="selectedCategory()"
       [menu]="selectedMenu()"
@@ -132,7 +161,7 @@
 </mat-sidenav-container>
 
 <ng-template #nodeContent let-node="node">
-  <mat-icon cdkDragHandle class="drag-handle">drag_indicator</mat-icon>
+  <mat-icon cdkDragHandle class="drag-handle" [class.unavailable]="!reorderEnabled">drag_indicator</mat-icon>
 
   <mat-icon class="node-icon">
     {{ node.icon || 'menu' }}
@@ -147,32 +176,19 @@
     </div>
   </div>
 
-  <span class="node-spacer"></span>
-
-  <mat-icon
-    class="visibility-icon"
-    [matTooltip]="node.original.isHidden ? 'مخفی' : 'نمایان'"
-  >
-    {{ node.original.isHidden ? 'visibility_off' : 'visibility' }}
-  </mat-icon>
-
-  <mat-icon
-    class="activity-icon"
-    [class.inactive]="!node.original.isActive"
-    [matTooltip]="node.original.isActive ? 'فعال' : 'غیرفعال'"
-  >
-    {{ node.original.isActive ? 'toggle_on' : 'toggle_off' }}
-  </mat-icon>
-
-  <button mat-icon-button [disabled]="!allows('create') || busy() || treeLoading()" matTooltip="افزودن زیرمنو" (click)="createChildMenu(node)">
+  <div class="node-actions">
+    @if (node.original.isHidden) { <span class="badge-state">مخفی</span> }
+    <span class="badge-state" [class.enabled]="node.original.isActive">{{ node.original.isActive ? 'فعال' : 'غیرفعال' }}</span>
+  <button mat-icon-button [disabled]="!allows('create') || busy() || treeLoading()" matTooltip="افزودن زیرمنو" [attr.aria-label]="'افزودن زیرمنو ' + node.title" (click)="createChildMenu(node)">
     <mat-icon>subdirectory_arrow_left</mat-icon>
   </button>
 
-  <button mat-icon-button [disabled]="!allows('update') || busy() || treeLoading() || !validVersion(node.original.rowVersion)" matTooltip="ویرایش" (click)="editMenu(node)">
+  <button mat-icon-button [disabled]="!allows('update') || busy() || treeLoading() || !validVersion(node.original.rowVersion)" matTooltip="ویرایش" [attr.aria-label]="'ویرایش ' + node.title" (click)="editMenu(node)">
     <mat-icon>edit</mat-icon>
   </button>
 
-  <button mat-icon-button color="warn" [disabled]="!allows('delete') || busy() || treeLoading() || node.expandable || !validVersion(node.original.rowVersion)" matTooltip="حذف" (click)="deleteMenu(node)">
+  <button mat-icon-button color="warn" [disabled]="!allows('delete') || busy() || treeLoading() || node.expandable || !validVersion(node.original.rowVersion)" matTooltip="حذف" [attr.aria-label]="'حذف ' + node.title" (click)="deleteMenu(node)">
     <mat-icon>delete</mat-icon>
   </button>
+  </div>
 </ng-template>
