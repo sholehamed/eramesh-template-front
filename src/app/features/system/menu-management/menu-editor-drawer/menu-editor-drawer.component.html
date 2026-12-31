@@ -1,4 +1,4 @@
-<div class="drawer-shell bg-white">
+<div class="drawer-shell">
   <div class="drawer-header">
     <div class="header-title">
       <mat-icon>edit</mat-icon>
@@ -8,7 +8,7 @@
       </div>
     </div>
 
-    <button mat-icon-button [disabled]="busy" (click)="close()">
+    <button mat-icon-button aria-label="بستن ویرایشگر" [disabled]="busy" (click)="close()">
       <mat-icon>close</mat-icon>
     </button>
   </div>
@@ -16,27 +16,31 @@
   <mat-divider></mat-divider>
 
   <form class="drawer-form" [formGroup]="form" (ngSubmit)="submit()">
-    <div class="form-grid">
-        <app-custom-input controlName="title" [validationErrors]="[{type:'required',message:'عنوان الزامی است'}]" label="عنوان"/>
+    @if (saveError) { <p role="alert">{{ saveError }}</p> }
+    <div class="form-grid" [attr.inert]="busy ? '' : null">
+        <app-custom-input class="full-width" controlName="title" [validationErrors]="[{type:'required',message:'عنوان الزامی است'},{type:'pattern',message:'عنوان معتبر وارد کنید'},{type:'maxlength',message:'حداکثر ۲۰۰ نویسه وارد کنید'}]" label="عنوان"/>
         <app-custom-input controlName="icon" placeholder="مثلاً home, settings, dashboard" label="آیکون"/>
-        <app-custom-input [validationErrors]="[{type:'min',message:'ترتیب باید بزرگتر از صفر باشد'}]" type="number" controlName="order"  label="ترتیب"/>
-        <app-custom-select [validationErrors]="[{type:'required',message:'مجوز  الزامی میباشد'}]" [searchable]="true" (searchChanged)="searchPermission($event)" placeholder="منبع" [autoSelectFirst]="false"  [options]="permissions()" controlName="permissionId" label="مجوز"></app-custom-select>
-        <app-custom-input  controlName="route" placeholder="/admin/users"  label="مسیر"/>
-        <app-custom-input  controlName="externalUrl" class="full-width" placeholder="/admin/users" placeholder="https://example.com"  label="لینک خارجی"/>
+        <app-custom-input [validationErrors]="[{type:'min',message:'ترتیب نمی‌تواند منفی باشد'}]" type="number" controlName="order"  label="ترتیب"/>
+        <app-custom-select [validationErrors]="[{type:'required',message:'مجوز  الزامی میباشد'}]" [searchable]="true" (searchChanged)="searchPermission($event)" class="full-width" [showNeutralOption]="true" neutralOptionLabel="بدون مجوز اختصاصی" placeholder="جستجوی مجوز" [autoSelectFirst]="false"  [options]="permissions()" controlName="permissionId" label="مجوز"></app-custom-select>
+        @if (permissionError()) {
+          <button type="button" class="full-width" mat-stroked-button (click)="searchPermission()">تلاش دوباره برای دریافت مجوزها</button>
+        }
+        <small class="full-width">برای مقصد، فقط یکی از مسیر داخلی یا لینک خارجی را وارد کنید.</small>
+        <app-custom-input class="full-width" controlName="route" placeholder="/admin/users"  label="مسیر"/>
+        <app-custom-input  controlName="externalUrl" class="full-width" placeholder="https://example.com"  label="لینک خارجی"/>
     </div>
 
-    <div class="toggles">
+    @if (conflictingLinks) { <p role="alert">یکی از دو آدرس را پاک کنید.</p> }
+    <div class="toggles" [attr.inert]="busy ? '' : null">
         <app-custom-toggle controlName="isActive" label="فعال"/>
         <app-custom-toggle controlName="isHidden" label="مخفی"/>
     </div>
 
     <mat-divider></mat-divider>
 
-    <div class="drawer-footer">
-      <button mat-button type="button" (click)="close()">انصراف</button>
-      <button mat-flat-button color="primary" type="submit" [disabled]="busy || form.invalid">
-        ذخیره
-      </button>
+    <div class="drawer-footer form-actions">
+      <button mat-stroked-button type="button" [disabled]="busy" (click)="close()">انصراف</button>
+      <app-loading-button type="submit" label="ذخیره" loadingLabel="در حال ذخیره…" [loading]="busy" [disabled]="conflictingLinks" />
     </div>
   </form>
 </div>
