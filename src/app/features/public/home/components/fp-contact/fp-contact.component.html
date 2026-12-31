@@ -2,10 +2,10 @@
   <h2>ارتباط با ما</h2>
   <p>برای دریافت پاسخ، ایمیل یا شماره تماس خود را وارد کنید. اطلاعات محرمانه نفرستید.</p>
   <form [formGroup]="contact" (ngSubmit)="submit()" [attr.aria-busy]="sending()">
-    <app-custom-input controlName="contactName" label="نام و نام خانوادگی" autocomplete="name" />
-    <app-custom-input controlName="contactEmail" label="ایمیل" type="email" autocomplete="email" />
-    <app-custom-input controlName="contactPhone" label="شماره تماس" type="tel" autocomplete="tel" />
-    <app-custom-text-erea controlName="contactMessage" label="پیام شما (حداکثر ۲۰۰۰ نویسه)" [rows]="4" />
+    <app-custom-input controlName="contactName" placeholder="نام کامل شما" label="نام و نام خانوادگی" autocomplete="name" />
+    <app-custom-input controlName="contactEmail" placeholder="name@example.com" label="ایمیل" type="email" autocomplete="email" />
+    <app-custom-input controlName="contactPhone" placeholder="۰۹۱۲۱۲۳۴۵۶۷" label="شماره تماس" type="tel" autocomplete="tel" />
+    <app-custom-text-erea controlName="contactMessage" placeholder="دربارهٔ چه موضوعی می‌خواهید با ما صحبت کنید؟" label="پیام شما (حداکثر ۲۰۰۰ نویسه)" [rows]="4" />
     @if (error()) { <p role="alert">{{ error() }}</p> }
     @if (sent()) { <p role="status">پیام شما ثبت شد.</p> }
     <app-loading-button type="submit" [loading]="sending()" label="ارسال پیام" loadingLabel="در حال ارسال…" />
