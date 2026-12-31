@@ -1,0 +1,30 @@
+<app-page-header />
+<div class="tools">
+  <app-loading-button label="تازه‌سازی" [loading]="busy() === 'list'" [disabled]="!!busy()" (action)="load()" />
+  @if (page()) {
+    <app-loading-button label="قبلی" variant="outlined" [loading]="false" [disabled]="!!busy() || history().length === 1" (action)="load('previous')" />
+    <span>صفحهٔ {{ history().length.toLocaleString('fa-IR') }}</span>
+    <app-loading-button label="بعدی" variant="outlined" [loading]="false" [disabled]="!!busy() || !page()?.next" (action)="load('next')" />
+  }
+</div>
+@if (error()) { <p role="alert">{{ error() }}</p> }
+@if (selected(); as message) {
+  <article #detailPanel tabindex="-1" aria-label="جزئیات پیام">
+    <h3>{{ message.senderName }}</h3>
+    <p>{{ date(message.receivedUtc) }}</p>
+    @if (message.email) { <p>ایمیل <bdi dir="ltr">{{ message.email }}</bdi></p> }
+    @if (message.phone) { <p>تلفن <bdi dir="ltr">{{ message.phone }}</bdi></p> }
+    <p class="message" dir="auto">{{ message.message }}</p>
+    <app-loading-button label="بستن پیام" variant="text" [loading]="false" (action)="selected.set(null)" />
+  </article>
+}
+@if (page(); as result) {
+  @if (result.items.length) {
+    <app-grid title="پیام‌های تماس" [columns]="columns" [data]="rows()" selectionKey="id"
+      [autoLoad]="false" [enableSearch]="false" [enablePagination]="false" [enableAddButton]="false" [enableActions]="true">
+      <ng-template #actionTemplate let-row>
+        <app-loading-button variant="text" label="مشاهده" [loading]="busy() === row.id" [disabled]="!!busy()" (action)="open(row.id)" />
+      </ng-template>
+    </app-grid>
+  } @else { <p role="status">پیامی برای نمایش وجود ندارد.</p> }
+}
