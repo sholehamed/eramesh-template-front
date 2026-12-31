@@ -2,6 +2,10 @@
 
 Status: implementation inventory and required delivery gate, not release certification. Applies identically to both template repos. See [roadmap](TEMPLATE-ROADMAP.md) and [delivery acceptance](DEPLOYMENT-AND-ACCEPTANCE.md).
 
+## CONTACT.06 — Landing availability (OPEN)
+
+CONTACT.06 · Depends on sholehamed/eramesh-template-back#142 and sholehamed/eramesh-template-front#162. Merge inbox first, then availability API, then landing. GET /api/public/contact/available returns only an uncached boolean. Public form remains off unless Contact:Enabled is explicitly configured on a platform HTTPS deployment. Verify Migrator, registry, SuperAdmin permission, proxy and privacy before activating. Browser acceptance and CI pending.
+
 ## Rules for every increment
 
 1. Inspect both main revisions and the actual server route, request/response, error states, feature flag, effective permission and seed/registry, as applicable. Inspect the matching Angular service, route and shared controls, not another product's repo.
