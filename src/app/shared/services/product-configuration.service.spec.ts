@@ -21,6 +21,9 @@ describe('ProductConfigurationService', () => {
     await load;
     expect(service.status()).toBe('ready');
     expect(service.config().key).toBe('sample');
+    expect(service.logoFor(true)).toBe('/brand/light.svg');
+    service.rejectLogo('/brand/light.svg');
+    expect(service.logoFor(false)).toBeNull();
     expect(TestBed.inject(Title).getTitle()).toBe('Sample');
   });
 
