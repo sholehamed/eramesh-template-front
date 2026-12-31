@@ -69,6 +69,17 @@ export class MenuManagementPage implements OnInit {
   readonly error = signal('');
   readonly treeLoading = signal(false);
   readonly treeValid = signal(false);
+  readonly search = signal('');
+  private fullTree: MenuDto[] = [];
+  readonly menuCount = signal(0);
+
+  showMatches(value: string) {
+    this.search.set(value);
+    this.treeControl.collapseAll();
+    this.dataSource.data = filterMenus(this.fullTree, value);
+    this.treeControl.expandAll();
+  }
+
   private menuRequest?: Subscription;
   allows(action: 'create' | 'update' | 'delete' | 'reorder'): boolean {
     return this.uiAccess.allows('system.menu-management.action.' + action);
@@ -78,7 +89,7 @@ export class MenuManagementPage implements OnInit {
     return this.allows('delete') && !this.busy() && !this.loading() && category.hasMenus === false && validMenuVersion(category.rowVersion);
   }
   canReorder(): boolean {
-    return this.allows('reorder') && !this.busy() && !this.treeLoading() && this.treeValid() &&
+    return !this.search().trim() && !this.loading() && this.allows('reorder') && !this.busy() && !this.treeLoading() && this.treeValid() &&
       (this.treeControl.dataNodes ?? []).every(n => validMenuVersion(n.original.rowVersion) && (!n.expandable || this.treeControl.isExpanded(n)));
   }
 
@@ -121,6 +132,8 @@ export class MenuManagementPage implements OnInit {
   }
 
   loadCategories(clearError = true) {
+    if (this.loading() || this.busy()) return;
+    this.treeValid.set(false);
     this.menuRequest?.unsubscribe();
     this.loading.set(true);
     if (clearError) this.error.set('');
@@ -129,15 +142,18 @@ export class MenuManagementPage implements OnInit {
         const ordered = [...categories].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
         this.categories.set(ordered);
         const selected = ordered.find(x => x.id === this.selectedCategory()?.id) ?? ordered[0];
-        if (selected) this.selectCategory(selected);
+        if (selected) this.selectCategory(selected, true);
         else { this.selectedCategory.set(null); this.dataSource.data = []; this.closeDrawer(); }
       },
       error: () => { this.categories.set([]); this.selectedCategory.set(null); this.dataSource.data = []; this.error.set('دریافت دسته‌بندی‌ها ناموفق بود.'); },
     });
   }
 
-  selectCategory(category: MenuCategoryDto) {
-    if (this.busy()) return;
+  selectCategory(category: MenuCategoryDto, refresh = false) {
+    if (this.busy() || (!refresh && this.loading())) return;
+    if (!refresh && this.selectedCategory()?.id === category.id && this.treeValid()) return;
+    if (!refresh) this.error.set('');
+    if (this.selectedCategory()?.id !== category.id) this.search.set('');
     this.closeDrawer();
     this.selectedCategory.set(category);
     this.loadMenus(category.id);
@@ -148,14 +164,17 @@ export class MenuManagementPage implements OnInit {
     this.menuRequest?.unsubscribe();
     this.treeValid.set(false);
     this.treeLoading.set(true);
+    this.fullTree = [];
+    this.menuCount.set(0);
     this.dataSource.data = [];
     this.menuRequest = this.api.getMenusByCategory(categoryId).pipe(
       takeUntilDestroyed(this.destroyRef), finalize(() => this.treeLoading.set(false)),
     ).subscribe({
       next: menus => {
         try {
-          this.dataSource.data = buildMenuTree(menus, categoryId);
-          this.treeControl.expandAll();
+          this.fullTree = buildMenuTree(menus, categoryId);
+          this.menuCount.set(menus.length);
+          this.showMatches(this.search());
           this.treeValid.set(true);
         } catch { this.error.set('ساختار منو معتبر نیست؛ امکان ویرایش وجود ندارد.'); }
       },
@@ -166,25 +185,30 @@ export class MenuManagementPage implements OnInit {
   createRootMenu() {
     if (!this.allows('create') || !this.selectedCategory() || this.busy() || this.treeLoading() || !this.treeValid()) return;
     this.selectedMenu.set(null);
+    this.error.set('');
     this.drawerMode.set('create-root');
   }
 
   createChildMenu(node: MenuFlatNode) {
     if (!this.allows('create') || this.busy() || this.treeLoading()) return;
     this.selectedMenu.set(node.original);
+    this.error.set('');
     this.drawerMode.set('create-child');
   }
 
   editMenu(node: MenuFlatNode) {
     if (!this.allows('update') || this.busy() || this.treeLoading() || !validMenuVersion(node.original.rowVersion)) return;
     this.selectedMenu.set(node.original);
+    this.error.set('');
     this.drawerMode.set('edit');
   }
 
   openCategoryDialog(category?: MenuCategoryDto) {
     if (!this.allows(category ? 'update' : 'create') || this.busy() || this.loading() || (category && !validMenuVersion(category.rowVersion))) return;
-    this.dialog.open(MenuCategoryDialogComponent, { width: '400px', data: category ?? null })
-      .afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(saved => {
+    const dialog = this.dialog.open(MenuCategoryDialogComponent, { width: '400px', data: category ?? null });
+    const needsReload = dialog.componentInstance.needsReload;
+    dialog.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(saved => {
+        if (saved !== true && !needsReload()) return;
         if (saved === true) this.feedback.show('success', 'دسته‌بندی ذخیره شد.');
         this.loadCategories();
       });
@@ -193,7 +217,7 @@ export class MenuManagementPage implements OnInit {
   deleteCategory(category: MenuCategoryDto) {
     if (!this.canDeleteCategory(category)) return;
     this.dialog.open(ConfirmDialogComponent, { width: '400px', data: {
-      title: 'حذف دسته‌بندی', message: 'آیا از حذف این دسته‌بندی خالی مطمئن هستید؟', destructive: true, acceptLabel: 'حذف', cancelLabel: 'انصراف',
+      title: 'حذف دسته‌بندی', message: `دسته‌بندی خالی «${category.title}» حذف شود؟`, destructive: true, acceptLabel: 'حذف', cancelLabel: 'انصراف',
     } }).afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(confirmed => {
       if (confirmed !== true || !this.canDeleteCategory(category)) return;
       this.busy.set(true);
@@ -255,7 +279,7 @@ export class MenuManagementPage implements OnInit {
     this.busy.set(true);
     this.api.reorderMenus({ categoryId: category.id, items: siblings.map((x, index) => ({ id: x.id, parentId, order: index + 1, expectedVersion: x.rowVersion })) })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false))).subscribe({
-        next: () => this.loadMenus(category.id),
+        next: () => { this.feedback.show('success', 'ترتیب منوها ذخیره شد.'); this.loadMenus(category.id); },
         error: () => { this.feedback.show('error', 'مرتب‌سازی تأیید نشد.'); this.loadMenus(category.id); },
       });
   }
@@ -286,7 +310,7 @@ private findNodeById(nodes: MenuDto[], id: string): MenuDto | null {
     const category = this.selectedCategory();
     if (!category || node.expandable || !this.allows('delete') || this.busy() || !validMenuVersion(node.original.rowVersion)) return;
     this.dialog.open(ConfirmDialogComponent, { width: '400px', data: {
-      title: 'حذف منو', message: 'آیا از حذف این منو مطمئن هستید؟', destructive: true, acceptLabel: 'حذف', cancelLabel: 'انصراف',
+      title: 'حذف منو', message: `منوی «${node.title}» حذف شود؟`, destructive: true, acceptLabel: 'حذف', cancelLabel: 'انصراف',
     } }).afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(confirmed => {
       if (confirmed !== true || this.selectedCategory()?.id !== category.id || !this.allows('delete') || this.busy()) return;
       this.error.set('');
@@ -325,4 +349,22 @@ export function buildMenuTree(rows: MenuDto[], categoryId: string): MenuDto[] {
   const sort = (items: MenuDto[]) => items.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
   for (const node of nodes.values()) sort(node.children!);
   return sort(roots);
+}
+
+function normalizeSearch(value: string): string {
+  return value.trim().toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\s\u200c]+/g, ' ');
+}
+
+// A matching parent keeps its complete subtree, including its deletion guard.
+export function filterMenus(nodes: MenuDto[], value: string): MenuDto[] {
+  const query = normalizeSearch(value);
+  if (!query) return nodes;
+  const visit = (items: MenuDto[]): MenuDto[] => items.flatMap(item => {
+    if ([item.title, item.route, item.externalUrl].some(text => text && normalizeSearch(text).includes(query))) {
+      return [item];
+    }
+    const children = visit(item.children ?? []);
+    return children.length ? [{ ...item, children }] : [];
+  });
+  return visit(nodes);
 }
