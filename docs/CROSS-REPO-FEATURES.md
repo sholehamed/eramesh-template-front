@@ -473,3 +473,7 @@ B2b.12 [backend #117](https://github.com/sholehamed/eramesh-template-back/pull/1
 - Real-provider regression exercises actual handlers for missing/denied/invalid version/rate before body, valid upload returning Profile, scoped thumbnail and existing conflict/retention. Front HTTP tests cover raw file + CSRF/If-Match, client validation, stale session and wrong response, shared component delegation/cancellation. Actual HTTPS browser flow, slow network, production BFF acceptance and object storage S3 adapter/reconciliation remain OPEN. No deployment, no change to Hangfire activation. CI pending.
 
 Companion backend: [#118](https://github.com/sholehamed/eramesh-template-back/pull/118).
+
+## CONTACT.01 — Public inquiries (OPEN)
+
+Internal preparation. ContactSubmission and the inactive Angular contact form require name (100), message (2000), and email (254) or phone (32). Validate both when provided. No new endpoint, table, role, or live form. Next deliver dual-provider persistence via Migrator, rate-limited platform-only intake, no message contents in telemetry, centrally registered and seeded system-only inbox with negative tenant tests, and linked Angular integration. Keep the form inactive until the server and acceptance tests are ready. Backend first, then frontend. CI pending.
