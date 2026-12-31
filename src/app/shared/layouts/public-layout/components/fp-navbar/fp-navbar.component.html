@@ -16,9 +16,9 @@
     <div id="public-links" [class.open]="classApplied">
       <a href="/#features" (click)="closeMenu()">امکانات</a>
       <a href="/#overview" (click)="closeMenu()">معرفی محصول</a>
+      <a href="/#audiences" (click)="closeMenu()">کاربردها</a>
       <a href="/#pricing" (click)="closeMenu()">پلن‌ها</a>
       <a href="/#faq" (click)="closeMenu()">سؤالات متداول</a>
-      <a href="/#contact" (click)="closeMenu()">ارتباط با ما</a>
     </div>
     <button type="button" [attr.aria-label]="themeService.isDarkTheme() ? 'فعال کردن حالت روشن' : 'فعال کردن حالت تاریک'" (click)="toggleTheme()">
       <svg viewBox="0 0 24 24" aria-hidden="true">
