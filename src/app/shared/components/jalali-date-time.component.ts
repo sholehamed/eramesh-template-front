@@ -1,17 +1,25 @@
 import { Component, forwardRef, Input } from '@angular/core';
-import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import { MatDatepickerModule } from '@angular/material/datepicker';
+import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { MatDatepickerIntl, MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import moment from 'jalali-moment';
 import { provideJalaliDateAdapter } from '../util/JalaliDateAdapter';
 
+import { TimePickerComponent } from './time-picker.component';
+
 @Component({
   selector: 'app-jalali-date-time',
   standalone: true,
-  imports: [MatDatepickerModule, MatFormFieldModule, MatInputModule],
+  imports: [FormsModule, TimePickerComponent, MatDatepickerModule, MatFormFieldModule, MatInputModule],
   providers: [
     ...provideJalaliDateAdapter(),
+    { provide: MatDatepickerIntl, useFactory: () => Object.assign(new MatDatepickerIntl(), {
+      calendarLabel: 'تقویم شمسی', openCalendarLabel: 'باز کردن تقویم', closeCalendarLabel: 'بستن تقویم',
+      prevMonthLabel: 'ماه قبل', nextMonthLabel: 'ماه بعد', prevYearLabel: 'سال قبل', nextYearLabel: 'سال بعد',
+      prevMultiYearLabel: 'سال‌های قبل', nextMultiYearLabel: 'سال‌های بعد',
+      switchToMonthViewLabel: 'انتخاب تاریخ', switchToMultiYearViewLabel: 'انتخاب سال و ماه',
+    }) },
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => JalaliDateTimeComponent), multi: true },
   ],
   template: `
@@ -25,18 +33,11 @@ import { provideJalaliDateAdapter } from '../util/JalaliDateAdapter';
           <mat-datepicker-toggle matIconSuffix [for]="calendar" />
           <mat-datepicker #calendar (closed)="touch()" />
         </mat-form-field>
-        <div class="clock" dir="ltr">
-          <select #hoursInput [value]="hour" [attr.aria-label]="'ساعت ' + label"
-            (blur)="touch()" (change)="setTime(+hoursInput.value, minute)">
-            @for (n of hours; track n) { <option [value]="n" [selected]="n === hour">{{ digits[n] }}</option> }
-          </select>
-          <span aria-hidden="true">:</span>
-          <select #minutesInput [value]="minute" [attr.aria-label]="'دقیقه ' + label"
-            (blur)="touch()" (change)="setTime(hour, +minutesInput.value)">
-            @for (n of minutes; track n) { <option [value]="n" [selected]="n === minute">{{ digits[n] }}</option> }
-          </select>
-        </div>
+        <app-time-picker [label]="label" [disabled]="disabled" [ngModel]="localTime"
+          [ngModelOptions]="{ standalone: true }" (ngModelChange)="onTimeChange($event)"
+          (focusout)="touch()" />
       </div>
+      <small class="zone">زمان محلی دستگاه <bdi dir="ltr">{{ timeZone }}</bdi></small>
       @if (invalidTime) { <small role="alert">این ساعت در تاریخ انتخابی وجود ندارد.</small> }
     </fieldset>
   `,
@@ -47,20 +48,23 @@ import { provideJalaliDateAdapter } from '../util/JalaliDateAdapter';
     .fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch; }
     mat-form-field { width: 100%; min-width: 0; }
     input { cursor: pointer; color: var(--headingColor); text-align: center; }
-    .clock { display: flex; align-items: center; gap: 4px; color: var(--headingColor); }
-    select { flex: 1; min-width: 56px; min-height: 48px; height: 100%; padding: 4px; text-align: center;
-      background: var(--surfaceColor); color: var(--headingColor); border: 1px solid var(--borderColor);
-      border-radius: var(--radius-control); font: inherit; cursor: pointer; }
-    select:focus-visible, mat-form-field:focus-within { outline: 2px solid var(--primaryColor) !important; outline-offset: 2px; }
+    mat-form-field:focus-within { outline: 2px solid var(--primaryColor) !important; outline-offset: 2px; }
+    .zone { display: block; margin-block-start: 4px; color: var(--headingColor); font-size: 0.8rem; }
     small { color: var(--errorColor); }
     @container (max-width: 335px) { .fields { grid-template-columns: minmax(0, 1fr); } }
   `,
 })
 export class JalaliDateTimeComponent implements ControlValueAccessor {
   @Input() label = '';
-  readonly minutes = Array.from({ length: 60 }, (_, i) => i);
-  readonly hours = this.minutes.slice(0, 24);
-  readonly digits = this.minutes.map(n => n.toLocaleString('fa-IR', { minimumIntegerDigits: 2 }));
+  readonly timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  get localTime(): string {
+    return String(this.hour).padStart(2, '0') + ':' + String(this.minute).padStart(2, '0');
+  }
+
+  onTimeChange(time: string): void {
+    this.setTime(Number(time.slice(0, 2)), Number(time.slice(3)));
+  }
+
   day: moment.Moment | null = null;
   hour = 0;
   minute = 0;
