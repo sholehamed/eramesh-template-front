@@ -27,6 +27,17 @@ describe('Billing code action progress', () => {
     return { page, confirmation, result, counts: () => [dialogs, writes] };
   }
 
+  it('shows elapsed validity across midnight and skips invalid ranges', () => {
+    const { page } = setup();
+    const startsAtUtc = '2030-01-01T23:55:00Z';
+    const label = (endsAtUtc: string) => page.durationLabel({ startsAtUtc, endsAtUtc });
+    expect(label('2030-01-02T00:05:00Z')).toBe('۱۰ دقیقه');
+    expect(label('2030-01-02T23:55:00Z')).toBe('۲۴ ساعت');
+    expect(label('2030-01-02T01:00:00Z')).toBe('۱ ساعت و ۵ دقیقه');
+    expect(label(startsAtUtc)).toBe('');
+    expect(label('')).toBe('');
+  });
+
   it('releases the lock on cancellation without issuing a code', () => {
     const { page, confirmation, counts } = setup();
     page.issuePayment();
