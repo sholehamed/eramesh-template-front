@@ -12,3 +12,4 @@ export * from '../directives/noAutoFill';
 export * from './chips-group-autocomplete/chips-group-autocomplete.component';
 
 export * from './jalali-date-time.component';
+export * from './time-picker.component';
