@@ -23,7 +23,11 @@
         <a routerLink="/auth/login">ورود به حساب</a>
         <a routerLink="/start">ثبت‌نام</a>
         <a href="/#faq">سؤالات متداول</a>
-        <a routerLink="/">صفحهٔ اصلی</a>
+        @if (contact.available()) {
+          <a href="/#contact">ارتباط با ما</a>
+        } @else {
+          <a routerLink="/">صفحهٔ اصلی</a>
+        }
       </nav>
     </div>
     <p class="copyright">© <bdi>{{ currentYear }}</bdi> تمامی حقوق برای {{ product.config().displayName }} محفوظ است.</p>
