@@ -6,7 +6,7 @@ import { BffBrowserSessionService } from '../../../shared/services/bff-browser-s
 import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
 import { BillingCycle, PublicPlanCatalogService } from '../../public/public-plan-catalog.service';
 
-export interface OrderOffer { versionId: string; title: string; cycle: BillingCycle; amount: number; }
+export interface OrderOffer { versionId: string; planKey?: string; title: string; cycle: BillingCycle; amount: number; }
 export interface PlanOrder {
   id: string; tenantId: string; planVersionId: string;
   status: 'Pending' | 'Settled' | 'Cancelled' | 'Refunded';
@@ -23,6 +23,7 @@ export interface SubscriptionSnapshot {
   status: SubscriptionStatus; reason: string; subscriptionId: string | null; planVersionId: string | null;
   planTitle: string | null; startsAtUtc: string | null; endsAtUtc: string | null; hasCommercialEntitlement: boolean;
   moduleCodes: string[]; features: SubscriptionFeature[]; quotaCodes: string[];
+  requestedPlanKey?: string | null; requestedBillingCycle?: BillingCycle | null;
 }
 export interface SubscriptionFeature { code: string; enabled: boolean | null; modes: string[]; }
 interface SubscriptionResponse extends Omit<SubscriptionSnapshot, 'features' | 'quotaCodes' | 'planTitle'> {
@@ -105,6 +106,12 @@ export function usageForSubscription(current: SubscriptionSnapshot, usage: Usage
   return usage.items.length === codes.size && usage.items.every(x => codes.has(x.code.toLowerCase())) ? usage : null;
 }
 
+/** Match by stable plan code and exact cycle; never substitute a different offer. */
+export function requestedOffer(current: SubscriptionSnapshot | null, offers: OrderOffer[]): OrderOffer | null {
+  if (current?.status !== 'NotSubscribed' || !current.requestedPlanKey || !current.requestedBillingCycle) return null;
+  return offers.find(x => x.planKey === current.requestedPlanKey && x.cycle === current.requestedBillingCycle) ?? null;
+}
+
 export function subscriptionLabel(current: SubscriptionSnapshot): string {
   if (current.status === 'Inactive' && current.reason === 'subscription_expired') return 'منقضی‌شده';
   if (current.status === 'Active' && !current.hasCommercialEntitlement) return 'اشتراک پایه فعال';
@@ -168,7 +175,12 @@ export class WorkspaceSubscriptionService {
           (value.status !== 'Active' && (value.hasCommercialEntitlement || value.moduleCodes.length || value.capabilities.length))) throw invalid();
       // Numeric allowances in /me are JSON long values; never use them
       // for display or arithmetic. /usage returns exact decimal strings.
+      const validIntent = value.status === 'NotSubscribed' && typeof value.requestedPlanKey === 'string' &&
+        value.requestedPlanKey.length <= 20 && /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/.test(value.requestedPlanKey) &&
+        (value.requestedBillingCycle === 'monthly' || value.requestedBillingCycle === 'yearly');
       return { status: value.status, reason: value.reason, subscriptionId: value.subscriptionId,
+        requestedPlanKey: validIntent ? value.requestedPlanKey : null,
+        requestedBillingCycle: validIntent ? value.requestedBillingCycle : null,
         planVersionId: value.planVersionId, planTitle: value.planTitle ?? null,
         startsAtUtc: value.startsAtUtc, endsAtUtc: value.endsAtUtc,
         hasCommercialEntitlement: value.hasCommercialEntitlement, moduleCodes: value.moduleCodes,
@@ -198,7 +210,7 @@ export class WorkspaceSubscriptionService {
         if (!guid(plan.versionId)) continue;
         for (const cycle of ['monthly', 'yearly'] as const) {
           const amount = cycle === 'monthly' ? plan.monthlyPrice : plan.yearlyPrice;
-          if (money(amount) && amount > 0) offers.push({ versionId: plan.versionId, title: plan.title, cycle, amount });
+          if (money(amount) && amount > 0) offers.push({ versionId: plan.versionId, planKey: plan.key, title: plan.title, cycle, amount });
         }
       }
       return offers;
