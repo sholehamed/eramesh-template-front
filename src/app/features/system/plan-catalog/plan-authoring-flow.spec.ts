@@ -111,6 +111,81 @@ describe('Plan authoring handoff', () => {
     }
   });
 
+  it('keeps unsaved data during wizard navigation and never saves on intermediate form submission', () => {
+    const save = vi.fn(() => new Subject<CatalogOperation>());
+    setup({ edit: () => of({ draft, modules: [] }), save });
+    const page = TestBed.createComponent(PlanEditComponent).componentInstance;
+    expect(page.step()).toBe('identity');
+    page.form.controls.displayTitle.setValue('New title');
+    page.form.markAsDirty();
+    page.onWizardSubmit();
+    expect(page.step()).toBe('prices');
+    page.form.controls.monthly.setValue(12000);
+    page.form.controls.monthlyActive.setValue(false);
+    page.selectStep('display');
+    page.addDisplay();
+    page.changeDisplay(0, { title: 'Second', sortOrder: 20 });
+    page.addDisplay();
+    page.changeDisplay(1, { title: 'First', sortOrder: 10 });
+    page.onWizardSubmit();
+    expect(page.step()).toBe('preview');
+    expect(page.previewItems().map(item => item.title)).toEqual(['First', 'Second']);
+    expect(page.displayItems().map(item => item.title)).toEqual(['Second', 'First']);
+    expect(page.offerStatus(page.offerCycles[0])).toBe('عرضه غیرفعال');
+    expect(save).not.toHaveBeenCalled();
+    page.moveStep(-1);
+    expect(page.form.controls.displayTitle.value).toBe('New title');
+    expect(page.form.controls.monthly.value).toBe(12000);
+    expect(page.form.dirty).toBe(true);
+    page.moveStep(1);
+    page.onWizardSubmit();
+    expect(save).toHaveBeenCalledTimes(1);
+    page.moveStep(-1);
+    expect(page.step()).toBe('preview');
+  });
+
+  it('renders the wizard with one selected section and keeps existing form controls mounted', () => {
+    setup({ edit: () => of({ draft, modules: [] }) });
+    const fixture = TestBed.createComponent(PlanEditComponent);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const nav = Array.from(host.querySelectorAll<HTMLButtonElement>('.step-link'));
+    const title = host.querySelector<HTMLInputElement>('#displayTitle')!;
+    expect(nav.length).toBe(5);
+    expect(nav[0].getAttribute('aria-current')).toBe('step');
+    expect(title.closest('mat-card')?.hasAttribute('hidden')).toBe(false);
+    nav[1].click(); fixture.detectChanges();
+    expect(title.closest('mat-card')?.hasAttribute('hidden')).toBe(true);
+    expect(host.querySelector('#monthly')?.closest('mat-card')?.hasAttribute('hidden')).toBe(false);
+    nav[4].click(); fixture.detectChanges();
+    expect(host.querySelector('.preview-layout')?.closest('mat-card')?.hasAttribute('hidden')).toBe(false);
+    nav[0].click(); fixture.detectChanges();
+    expect(host.querySelector('#displayTitle')).toBe(title);
+    expect(title.closest('mat-card')?.hasAttribute('hidden')).toBe(false);
+  });
+
+  it('returns to the invalid step rather than silently blocking a save from preview', () => {
+    const save = vi.fn();
+    setup({ edit: () => of({ draft, modules: [] }), save });
+    const page = TestBed.createComponent(PlanEditComponent).componentInstance;
+    page.form.markAsDirty();
+    page.form.controls.monthly.setValue(0);
+    page.selectStep('preview');
+    page.onWizardSubmit();
+    expect(page.step()).toBe('prices');
+    page.form.controls.monthly.setValue(10000);
+    page.form.controls.displayTitle.setValue(' ');
+    page.selectStep('preview');
+    page.onWizardSubmit();
+    expect(page.step()).toBe('identity');
+    page.form.controls.displayTitle.setValue('Base');
+    page.addDisplay();
+    page.selectStep('preview');
+    page.onWizardSubmit();
+    expect(page.step()).toBe('display');
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it('hydrates existing offer metadata, rejects reversed or incomplete dates, and explicitly clears a bound', () => {
     const start = '2030-01-01T10:00:00.000Z', end = '2030-02-01T10:00:00.000Z';
     const existing: DraftDetails = { ...draft, content: { ...draft.content,

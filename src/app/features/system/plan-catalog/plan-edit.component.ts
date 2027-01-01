@@ -26,6 +26,14 @@ const offerCycles = [
 ] as const;
 type OfferCycle = typeof offerCycles[number];
 type OfferDate = OfferCycle['start'] | OfferCycle['end'];
+const editorSteps = [
+  { id: 'identity', title: 'مشخصات' },
+  { id: 'prices', title: 'قیمت و عرضه' },
+  { id: 'features', title: 'امکانات و سهمیه‌ها' },
+  { id: 'display', title: 'محتوای نمایشی' },
+  { id: 'preview', title: 'پیش‌نمایش' },
+] as const;
+type EditorStep = typeof editorSteps[number]['id'];
 
 @Component({
   selector: 'app-plan-edit',
@@ -35,9 +43,20 @@ type OfferDate = OfferCycle['start'] | OfferCycle['end'];
     @if (loading()) { <p role="status">در حال دریافت پیش‌نویس...</p> }
     @if (error()) { <p role="alert">{{ error() }}</p> }
     @if (draft(); as current) {
-      <form [formGroup]="form" (ngSubmit)="submit()">
-        <mat-card class="mb-25 p-3">
-          <h5>۲. تکمیل پیش‌نویس — {{ current.planCode }} (نسخه {{ current.versionNumber }})</h5>
+      <form [formGroup]="form" (ngSubmit)="onWizardSubmit()">
+        <mat-card class="mb-3 p-3">
+          <h5>تکمیل پیش‌نویس — {{ current.planCode }} (نسخه {{ current.versionNumber }})</h5>
+          <p class="step-status" role="status">مرحله {{ formatNumber(stepIndex() + 1) }} از {{ formatNumber(steps.length) }} · {{ form.dirty ? 'تغییرات ذخیره نشده' : 'پیش‌نویس ذخیره شده' }}</p>
+          <nav class="step-nav" aria-label="مراحل تکمیل پلن">
+            @for (item of steps; track item.id) {
+              <button mat-stroked-button type="button" class="step-link"
+                [class.current]="step() === item.id" [attr.aria-current]="step() === item.id ? 'step' : null"
+                [disabled]="isSaving" (click)="selectStep(item.id)">{{ item.title }}</button>
+            }
+          </nav>
+        </mat-card>
+        <mat-card class="mb-25 p-3" [hidden]="step() !== 'identity'">
+          <h5>مشخصات نمایشی پلن</h5>
           <div class="row">
             <div class="col-md-6"><app-custom-input controlName="displayTitle" label="عنوان نمایشی"
               [validationErrors]="requiredErrors" /></div>
@@ -47,7 +66,7 @@ type OfferDate = OfferCycle['start'] | OfferCycle['end'];
           </div>
           <mat-checkbox formControlName="isRecommended">پلن پیشنهادی</mat-checkbox>
         </mat-card>
-        <mat-card class="mb-25 p-3">
+        <mat-card class="mb-25 p-3" [hidden]="step() !== 'prices'">
           <h5>قیمت‌ها (ریال)</h5>
           <p>مبلغ پایه باید عدد صحیح مثبت (ریال) باشد؛ برای خرید بدون پرداخت از کد تخفیف ۱۰۰٪ استفاده کنید.</p>
           <div class="row">
@@ -75,7 +94,7 @@ type OfferDate = OfferCycle['start'] | OfferCycle['end'];
           <p>خالی گذاشتن مبلغ، آن دوره را حذف می‌کند. تاریخ خالی یعنی بدون محدودیت زمانی. عرضه از لحظه شروع تا پیش از لحظه پایان فعال است.</p>
           <p>با انتشار نسخه جدید، نسخه قبلی دیگر در کاتالوگ عمومی نمایش داده نمی‌شود؛ اگر شروع عرضه در آینده باشد، ممکن است تا آن زمان پلن قابل خرید نباشد.</p>
         </mat-card>
-        <mat-card class="mb-25 p-3">
+        <mat-card class="mb-25 p-3" [hidden]="step() !== 'features'">
           <h5>ماژول‌های تجاری مستقیم (اختیاری)</h5>
           <p>پلن پایه بدون ماژول تجاری هم قابل انتشار و خرید است. امکانات تجاری فقط با انتخاب ماژول‌های معتبر فعال می‌شوند.</p>
           @for (module of modules(); track module.code) {
@@ -84,7 +103,7 @@ type OfferDate = OfferCycle['start'] | OfferCycle['end'];
           } @empty { <p>ماژول تجاری ثبت‌شده‌ای برای این محصول وجود ندارد.</p> }
           @if (current.parentPlanVersionId) { <p>ماژول‌های ارث‌رسیده از والد در این بخش تغییر نمی‌کنند.</p> }
         </mat-card>
-        <mat-card class="mb-25 p-3">
+        <mat-card class="mb-25 p-3" [hidden]="step() !== 'features'">
           <h5>قابلیت‌ها و محدودیت‌های مستقیم (اختیاری)</h5>
           @if (availableCapabilities().length) {
             <mat-form-field>
@@ -128,7 +147,7 @@ type OfferDate = OfferCycle['start'] | OfferCycle['end'];
             </div>
           } @empty { <p>موردی تعریف نشده است. ابتدا یک ماژول دارای قابلیت ثبت‌شده انتخاب کنید.</p> }
         </mat-card>
-        <mat-card class="mb-25 p-3">
+        <mat-card class="mb-25 p-3" [hidden]="step() !== 'display'">
           <h5>موارد نمایشی پلن</h5>
           <button mat-stroked-button type="button" [disabled]="isSaving || blocked() || displayItems().length >= 100"
             (click)="addDisplay()">افزودن مورد نمایشی</button>
@@ -174,28 +193,94 @@ type OfferDate = OfferCycle['start'] | OfferCycle['end'];
           }
           <p>مزیت توضیحی فقط متن معرفی است و هیچ دسترسی یا سهمیه‌ای ایجاد نمی‌کند.</p>
         </mat-card>
-        <app-loading-button type="submit" [loading]="isSaving" label="ذخیره و بررسی انتشار"
-          loadingLabel="در حال ذخیره…" [disabled]="blocked() || form.invalid || !form.dirty || !!offerWindowError(offerCycles[0]) || !!offerWindowError(offerCycles[1])" />
-        @if (!form.dirty && !blocked()) {
-          <button mat-stroked-button type="button" [disabled]="isSaving" (click)="reviewSaved()">بررسی انتشار</button>
-        }
-        <button mat-button type="button" [disabled]="isSaving" (click)="back()">بازگشت</button>
+        <mat-card class="mb-3 p-3" [hidden]="step() !== 'preview'">
+          <h5>پیش‌نمایش محتوای کارت پلن</h5>
+          <p>این خلاصهٔ پیش‌نویس است، نه پیشنهاد قابل خرید. قیمت‌ها و امکانات مؤثر پس از ذخیره توسط سرور بررسی می‌شوند.</p>
+          <div class="preview-layout">
+            <section class="preview-card" aria-label="محتوای نمایشی">
+              @if (form.controls.badgeText.value || form.controls.isRecommended.value) {
+                <span class="preview-badge">{{ form.controls.badgeText.value || 'پیشنهادی' }}</span>
+              }
+              <h5>{{ form.controls.displayTitle.value || 'بدون عنوان' }}</h5>
+              @if (form.controls.displaySubtitle.value) { <p>{{ form.controls.displaySubtitle.value }}</p> }
+              @for (cycle of offerCycles; track cycle.amount) {
+                @if (form.controls[cycle.amount].value !== null) {
+                  <div class="preview-price">
+                    <strong>{{ formatNumber(form.controls[cycle.amount].value!) }}</strong>
+                    <span>ریال / {{ cycle.amount === 'monthly' ? 'ماه' : 'سال' }}</span>
+                    <span class="step-status">{{ offerStatus(cycle) }}</span>
+                  </div>
+                }
+              }
+              @if (form.controls.monthly.value === null && form.controls.yearly.value === null) {
+                <p>هنوز قیمتی تعیین نشده است.</p>
+              }
+              @if (previewItems().length) {
+                <h6>امکانات قابل نمایش</h6>
+                <ul>
+                  @for (item of previewItems(); track $index) {
+                    <li>{{ item.title }}</li>
+                  }
+                </ul>
+              }
+            </section>
+            <section aria-label="خلاصه تنظیمات">
+              <h6>تنظیمات مستقیم</h6>
+              <p>ماژول‌ها: {{ formatNumber(selectedModules().length) }}</p>
+              <p>قابلیت‌ها و محدودیت‌ها: {{ formatNumber(capabilities().length) }}</p>
+              <p>موارد معرفی: {{ formatNumber(displayItems().length) }}</p>
+              @if (current.parentPlanVersionId) { <p>امکانات ارث‌رسیده در بررسی نهایی سرور مشخص می‌شوند.</p> }
+              @if (form.invalid) { <p role="status">مشخصات یا قیمت‌ها نیاز به اصلاح دارند.</p> }
+            </section>
+          </div>
+        </mat-card>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <button mat-button type="button" [disabled]="isSaving" (click)="back()">بازگشت به پلن‌ها</button>
+          @if (stepIndex() > 0) {
+            <button mat-stroked-button type="button" [disabled]="isSaving" (click)="moveStep(-1)">مرحله قبل</button>
+          }
+          @if (step() !== 'preview') {
+            <button mat-flat-button type="button" [disabled]="isSaving" (click)="moveStep(1)">مرحله بعد</button>
+          } @else {
+            <app-loading-button type="submit" [loading]="isSaving" label="ذخیره و بررسی انتشار"
+              loadingLabel="در حال ذخیره…" [disabled]="blocked() || !form.dirty" />
+            @if (!form.dirty && !blocked()) {
+              <button mat-stroked-button type="button" [disabled]="isSaving" (click)="reviewSaved()">بررسی انتشار</button>
+            }
+          }
+        </div>
       </form>
     } @else if (!loading()) {
       <button mat-button (click)="back()">بازگشت به پلن‌ها</button>
     }
+  `,
+  styles: `
+    :host [hidden] { display: none !important; }
+    .step-nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .step-link.current { color: var(--headingColor); border-color: var(--primaryColor); background: var(--surfaceColor); font-weight: 600; }
+    .step-status { color: var(--mutedColor); }
+    .preview-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1.25rem; }
+    .preview-card { padding: 1.25rem; border: 1px solid var(--borderColor); border-radius: 12px; background: var(--surfaceColor); overflow-wrap: anywhere; }
+    .preview-badge { display: inline-block; font-weight: 600; color: var(--headingColor); margin-block-end: .75rem; }
+    .preview-price { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; margin-block: .75rem; }
+    .preview-price strong { color: var(--headingColor); font-size: 1.4rem; }
   `,
 })
 export class PlanEditComponent extends BaseFormComponent {
   override backUrl = ['/system/plan-catalog'];
   private readonly service = inject(PlanCatalogService);
   private readonly destroyRef = inject(DestroyRef);
+  readonly steps = editorSteps;
+  readonly step = signal<EditorStep>('identity');
+  readonly stepIndex = computed(() => this.steps.findIndex(item => item.id === this.step()));
   readonly draft = signal<DraftDetails | null>(null);
   readonly modules = signal<CommercialModule[]>([]);
   readonly selectedModules = signal<string[]>([]);
   readonly definitions = signal<CommercialCapability[]>([]);
   readonly capabilities = signal<CapabilityEditorRow[]>([]);
   readonly displayItems = signal<DisplayItem[]>([]);
+  readonly previewItems = computed(() => this.displayItems().filter(item => item.title.trim())
+    .sort((a, b) => a.sortOrder - b.sortOrder));
   readonly capabilityCodes = computed(() => this.capabilities().map(c => c.code));
   readonly availableCapabilities = computed(() => this.definitions().filter(d =>
     this.selectedModules().includes(d.moduleCode) && !this.capabilityCodes().includes(d.code)));
@@ -265,6 +350,32 @@ export class PlanEditComponent extends BaseFormComponent {
       },
       error: () => { this.loading.set(false); this.error.set('دریافت پیش‌نویس ناموفق بود.'); },
     });
+  }
+
+  selectStep(step: EditorStep) {
+    if (!this.isSaving) this.step.set(step);
+  }
+
+  moveStep(offset: -1 | 1) {
+    const next = this.steps[this.stepIndex() + offset];
+    if (next) this.selectStep(next.id);
+  }
+
+  onWizardSubmit() {
+    if (this.step() === 'preview' && this.form.dirty) this.submit();
+    else if (this.step() !== 'preview') this.moveStep(1);
+  }
+
+  formatNumber(value: number) { return new Intl.NumberFormat('fa-IR').format(value); }
+
+  offerStatus(cycle: OfferCycle): string {
+    if (!isValidPlanPrice(this.form.controls[cycle.amount].value)) return 'مبلغ نامعتبر';
+    if (this.offerWindowError(cycle)) return 'زمان عرضه نامعتبر';
+    if (!this.form.controls[cycle.active].value) return 'عرضه غیرفعال';
+    const now = Date.now(), start = this.form.controls[cycle.start].value, end = this.form.controls[cycle.end].value;
+    if (start && Date.parse(start) > now) return 'شروع در آینده';
+    if (end && Date.parse(end) <= now) return 'عرضه پایان یافته';
+    return 'عرضه فعال در پیش‌نویس';
   }
 
   clearDate(field: OfferDate) {
@@ -366,19 +477,23 @@ export class PlanEditComponent extends BaseFormComponent {
     const current = this.draft();
     if (!current || this.isSaving || this.blocked()) return;
     this.form.markAllAsTouched();
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.selectStep(this.form.controls.monthly.invalid || this.form.controls.yearly.invalid ? 'prices' : 'identity');
+      this.error.set('لطفاً مقادیر نامعتبر فرم را اصلاح کنید.');
+      return;
+    }
     const value = this.form.getRawValue();
     if (!value.displayTitle.trim() || !Number.isInteger(value.displayOrder)) {
-      this.error.set('عنوان و ترتیب نمایش معتبر نیست.'); return;
+      this.selectStep('identity'); this.error.set('عنوان و ترتیب نمایش معتبر نیست.'); return;
     }
     const prices: Price[] = [];
     for (const cycle of this.offerCycles) {
       const amount = value[cycle.amount];
       if (amount !== null) {
         const windowError = this.offerWindowError(cycle);
-        if (windowError) { this.error.set(windowError); return; }
+        if (windowError) { this.selectStep('prices'); this.error.set(windowError); return; }
         if (!isValidPlanPrice(amount)) {
-          this.error.set('مبلغ معتبر نیست.'); return;
+          this.selectStep('prices'); this.error.set('مبلغ معتبر نیست.'); return;
         }
         prices.push({ billingCycle: cycle.amount, currency: 'IRR', amount,
           isActive: value[cycle.active], saleStartsAtUtc: value[cycle.start],
@@ -386,7 +501,7 @@ export class PlanEditComponent extends BaseFormComponent {
       }
     }
     const capabilities = this.buildCapabilities();
-    if (!capabilities) { this.error.set('مقادیر قابلیت‌ها یا اتصال آن‌ها به ماژول انتخابی معتبر نیست.'); return; }
+    if (!capabilities) { this.selectStep('features'); this.error.set('مقادیر قابلیت‌ها یا اتصال آن‌ها به ماژول انتخابی معتبر نیست.'); return; }
     const displayItems = this.displayItems().map(item => ({ ...item,
       title: item.title.trim(), description: item.description?.trim() || null }));
     if (displayItems.some(item => !item.title || item.title.length > 200 ||
@@ -395,7 +510,7 @@ export class PlanEditComponent extends BaseFormComponent {
         (item.kind === 'Module' ? !item.code || !this.selectedModules().includes(item.code) :
          item.kind === 'Capability' ? !item.code || !capabilities.some(cap => cap.code === item.code) :
          item.kind !== 'Benefit' || item.code !== null))) {
-      this.error.set('عنوان، ترتیب یا ارتباط موارد نمایشی معتبر نیست.'); return;
+      this.selectStep('display'); this.error.set('عنوان، ترتیب یا ارتباط موارد نمایشی معتبر نیست.'); return;
     }
     this.isSaving = true; this.error.set(''); this.form.disable();
     this.service.save(current.id, {
