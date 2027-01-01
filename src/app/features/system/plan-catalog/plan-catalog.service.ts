@@ -73,7 +73,8 @@ export interface DraftPreview {
 /** Localized explanation of the server-owned publication checks. Unknown codes remain diagnosable. */
 export function publicationIssueLabel(issue: string): string {
   switch (issue) {
-    case 'no_current_valid_price': return 'حداقل یک قیمت معتبر و فعال برای دوره ماهانه یا سالانه تعریف کنید.';
+    case 'no_current_valid_price': return 'حداقل یک قیمت معتبر، فعال و منقضی‌نشده برای دوره ماهانه یا سالانه تعریف کنید.';
+    case 'invalid_prices': return 'مبالغ پایه باید عدد صحیح مثبت ریالی و حداکثر یک تریلیون ریال باشند.';
     case 'missing_title': return 'عنوان نمایشی پلن را وارد کنید.';
     case 'not_a_draft': return 'این نسخه دیگر پیش‌نویس نیست.';
     case 'plan_missing_or_inactive': return 'پلن موجود یا فعال نیست.';
