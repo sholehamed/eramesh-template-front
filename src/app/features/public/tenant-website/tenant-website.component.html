@@ -1,7 +1,11 @@
 @if (content(); as site) {
   <main class="published-website" dir="rtl">
-    <app-website-hero [title]="site.title" [description]="site.description" />
-    <a mat-stroked-button routerLink="/auth/login">ورود به پنل کسب‌وکار</a>
+    <header class="site-header">
+      <span class="site-name">{{ site.title }}</span>
+      <a mat-stroked-button routerLink="/auth/login">ورود به پنل</a>
+    </header>
+    <app-website-page [content]="site" />
+    <footer class="site-footer">{{ site.title }}</footer>
   </main>
 } @else {
 <main class="website-shell" dir="rtl">

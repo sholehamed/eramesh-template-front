@@ -31,7 +31,7 @@ describe('public website host boundary', () => {
 
   it('renders only the published content from a valid response', async () => {
     const result = firstValueFrom(TestBed.inject(PublicWebsiteService).read());
-    const content = { title: 'Public', description: 'Public text' };
+    const content = { title: 'Public', description: 'Public text', about: 'Public about', contactPhone: null, contactAddress: 'Public address' };
     TestBed.inject(HttpTestingController).expectOne('/api/public/website').flush({ state: 'published', content, draft: 'private' });
     expect(await result).toEqual({ state: 'published', content });
   });

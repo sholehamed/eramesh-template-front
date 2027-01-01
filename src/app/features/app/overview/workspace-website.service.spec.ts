@@ -27,7 +27,7 @@ describe('WorkspaceWebsiteService', () => {
   });
   afterEach(() => http.verify());
   it('saves a draft separately from publication with CSRF and version', () => {
-    const draft = { title: 'Public', description: 'Text' };
+    const draft = { title: 'Public', description: 'Text', about: 'About', contactPhone: '02112345678', contactAddress: null };
     service.change(editor, 'save', draft).subscribe();
     const request = http.expectOne(url);
     expect(request.request.method).toBe('PUT');

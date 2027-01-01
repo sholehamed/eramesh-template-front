@@ -6,11 +6,11 @@ import { MatCardModule } from '@angular/material/card';
 import { RouterLink } from '@angular/router';
 import { PublicWebsiteService, WebsiteResponse } from '../public-website.service';
 
-import { WebsiteHeroComponent } from '../../../shared/components/website-hero/website-hero.component';
+import { WebsitePageComponent } from '../../../shared/components/website-page/website-page.component';
 
 @Component({
   selector: 'app-tenant-website',
-  imports: [MatButtonModule, MatCardModule, RouterLink, WebsiteHeroComponent],
+  imports: [MatButtonModule, MatCardModule, RouterLink, WebsitePageComponent],
   templateUrl: './tenant-website.component.html',
   styleUrl: './tenant-website.component.scss',
 })
