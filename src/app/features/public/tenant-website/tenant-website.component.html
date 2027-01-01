@@ -1,3 +1,9 @@
+@if (content(); as site) {
+  <main class="published-website" dir="rtl">
+    <app-website-hero [title]="site.title" [description]="site.description" />
+    <a mat-stroked-button routerLink="/auth/login">ورود به پنل کسب‌وکار</a>
+  </main>
+} @else {
 <main class="website-shell" dir="rtl">
   <mat-card class="website-card" appearance="outlined">
     <mat-card-content>
@@ -31,3 +37,4 @@
     </mat-card-content>
   </mat-card>
 </main>
+}

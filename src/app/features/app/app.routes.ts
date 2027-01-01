@@ -138,6 +138,10 @@ export default [
         inject(Router).createUrlTree(['/dashboard'])], canDeactivate: [(component: { busy: () => boolean }) => !component.busy()],
         loadComponent: () => import('./subscription/workspace-subscription.component').then(x => x.WorkspaceSubscriptionComponent),
         data: { breadcrumb: 'اشتراک و سفارش‌ها' } },
+      { path: 'business/website', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.WEBSITE.MANAGE', 'ACTION', '/dashboard/business') ||
+        inject(Router).createUrlTree(['/dashboard/business'])], canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./overview/workspace-website.component').then(x => x.WorkspaceWebsiteComponent),
+        data: { breadcrumb: 'مدیریت وب‌سایت' } },
       { path: 'business/edit', canActivate: [() => inject(TenantWorkspaceService).allows('TENANT.BUSINESS.UPDATE', 'ACTION', '/dashboard/business') ||
         inject(Router).createUrlTree(['/dashboard/business'])], canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./overview/workspace-business-form.component').then(x => x.WorkspaceBusinessFormComponent),

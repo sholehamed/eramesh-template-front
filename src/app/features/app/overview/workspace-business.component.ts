@@ -25,6 +25,9 @@ import { TenantWorkspaceService } from '../../../shared/services/tenant-workspac
         } @else {
           <p role="status">اطلاعات کسب‌وکار ثبت نشده یا در دسترس نیست.</p>
         }
+        @if (workspace.allows('TENANT.WEBSITE.MANAGE', 'ACTION', '/dashboard/business')) {
+          <a mat-stroked-button routerLink="/dashboard/business/website">مدیریت وب‌سایت عمومی</a>
+        }
       </mat-card-content>
     </mat-card>
   `,

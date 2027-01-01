@@ -26,7 +26,14 @@ describe('public website host boundary', () => {
     expect(req.request.params.keys()).toEqual([]);
     expect(req.request.headers.has('X-Tenant-Id')).toBe(false);
     req.flush({ state: 'unpublished' });
-    expect(await result).toBe('unpublished');
+    expect(await result).toEqual({ state: 'unpublished' });
+  });
+
+  it('renders only the published content from a valid response', async () => {
+    const result = firstValueFrom(TestBed.inject(PublicWebsiteService).read());
+    const content = { title: 'Public', description: 'Public text' };
+    TestBed.inject(HttpTestingController).expectOne('/api/public/website').flush({ state: 'published', content, draft: 'private' });
+    expect(await result).toEqual({ state: 'published', content });
   });
 
   it('distinguishes confirmed unknown sites from older APIs and network failures', async () => {
@@ -40,7 +47,7 @@ describe('public website host boundary', () => {
     ] as const) {
       const result = firstValueFrom(service.read());
       http.expectOne('/api/public/website').flush(response, { status, statusText: 'Response' });
-      expect(await result).toBe(expected);
+      expect(await result).toEqual({ state: expected });
     }
   });
 });
