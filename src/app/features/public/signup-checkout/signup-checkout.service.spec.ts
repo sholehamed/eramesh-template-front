@@ -33,7 +33,12 @@ describe('SignupCheckoutService', () => {
     });
 
     it('constructs the login URL using only a valid workspace slug and configured hostname', () => {
-        expect(workspaceLoginUrl('demo-salon', 'example.test')).toBe('https://demo-salon.example.test/auth/login');
+        expect(workspaceLoginUrl('demo-salon', 'example.test')).toBe(
+            'https://demo-salon.example.test/bff/auth/login?login_context=tenant&returnUrl=%2Fdashboard%2Fsubscription');
+        const url = new URL(workspaceLoginUrl('demo-salon', 'example.test')!);
+        expect(url.searchParams.get('returnUrl')).toBe('/dashboard/subscription');
+        expect(url.searchParams.get('login_context')).toBe('tenant');
+        expect(workspaceLoginUrl('demo', ['a'.repeat(63), 'b'.repeat(63), 'c'.repeat(63), 'd'.repeat(60)].join('.'))).toBeNull();
         expect(workspaceLoginUrl('bad@slug', 'example.test')).toBeNull();
         expect(workspaceLoginUrl('demo', 'example.test@evil.test')).toBeNull();
         expect(workspaceLoginUrl('demo', 'https://example.test')).toBeNull();
