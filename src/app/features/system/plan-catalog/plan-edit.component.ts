@@ -1,6 +1,6 @@
 import { LoadingButtonComponent } from '../../../shared/components/loading-button.component';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -13,6 +13,11 @@ import { BaseFormComponent } from '../../../shared/components/base-form.componen
 import { CustomInputComponent } from '../../../shared/components/input-string.component';
 import { PageHeaderComponent } from '../../../shared/components/grid-components';
 import { CapabilityValue, CommercialCapability, CommercialModule, DisplayItem, DraftDetails, PlanCatalogService, Price } from './plan-catalog.service';
+
+import { isValidPlanPrice, MAX_PLAN_PRICE } from '../../../shared/util/plan-price';
+
+const wholePrice: ValidatorFn = control => control.value === null || Number.isSafeInteger(control.value)
+  ? null : { wholePrice: true };
 
 interface CapabilityEditorRow extends CapabilityValue { modesText: string; }
 
@@ -44,7 +49,7 @@ interface CapabilityEditorRow extends CapabilityValue { modesText: string; }
             <div class="col-md-6"><app-custom-input controlName="yearly" type="number" label="سالانه (اختیاری)"
               [validationErrors]="priceErrors" /></div>
           </div>
-          <p>خالی گذاشتن مبلغ، آن دوره را حذف می‌کند. وضعیت و زمان‌بندی قیمت موجود بدون تغییر می‌ماند.</p>
+          <p>خالی گذاشتن مبلغ، آن دوره را حذف می‌کند. وضعیت و زمان‌بندی قیمت موجود بدون تغییر می‌ماند. مبلغ پایه باید عدد صحیح مثبت (ریال) باشد؛ برای خرید بدون پرداخت از کد تخفیف ۱۰۰٪ استفاده کنید.</p>
         </mat-card>
         <mat-card class="mb-25 p-3">
           <h5>ماژول‌های تجاری مستقیم (اختیاری)</h5>
@@ -175,16 +180,17 @@ export class PlanEditComponent extends BaseFormComponent {
   readonly error = signal('');
   readonly requiredErrors = [{ type: 'required', message: 'وارد کردن این مقدار الزامی است' },
     { type: 'maxlength', message: 'طول مقدار بیش از حد مجاز است' }];
-  readonly priceErrors = [{ type: 'min', message: 'مبلغ نمی‌تواند منفی باشد' },
-    { type: 'max', message: 'مبلغ بیشتر از حد مجاز است' }];
+  readonly priceErrors = [{ type: 'min', message: 'مبلغ باید بیشتر از صفر باشد' },
+    { type: 'max', message: 'مبلغ بیشتر از حد مجاز است' },
+    { type: 'wholePrice', message: 'مبلغ باید عدد صحیح ریالی باشد' }];
   override form = new FormGroup({
     displayTitle: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(200)] }),
     displaySubtitle: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1000)] }),
     badgeText: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(80)] }),
     displayOrder: new FormControl(0, { nonNullable: true, validators: [Validators.required, Validators.min(0), Validators.max(10000)] }),
     isRecommended: new FormControl(false, { nonNullable: true }),
-    monthly: new FormControl<number | null>(null, [Validators.min(0), Validators.max(1000000000000)]),
-    yearly: new FormControl<number | null>(null, [Validators.min(0), Validators.max(1000000000000)]),
+    monthly: new FormControl<number | null>(null, [Validators.min(1), Validators.max(MAX_PLAN_PRICE), wholePrice]),
+    yearly: new FormControl<number | null>(null, [Validators.min(1), Validators.max(MAX_PLAN_PRICE), wholePrice]),
   });
 
   constructor() {
@@ -315,7 +321,7 @@ export class PlanEditComponent extends BaseFormComponent {
     const prices: Price[] = [];
     for (const [billingCycle, amount] of [['monthly', value.monthly], ['yearly', value.yearly]] as const) {
       if (amount !== null) {
-        if (!Number.isFinite(amount) || amount < 0 || amount > 1000000000000) {
+        if (!isValidPlanPrice(amount)) {
           this.error.set('مبلغ معتبر نیست.'); return;
         }
         prices.push({ billingCycle, currency: 'IRR', amount });

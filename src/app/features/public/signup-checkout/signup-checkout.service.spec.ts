@@ -24,7 +24,11 @@ describe('SignupCheckoutService', () => {
                 prices: [{ billingCycle: 'monthly', currency: 'IRR', amount: 1200 },
                          { billingCycle: 'yearly', currency: 'USD', amount: 1 }] },
             { code: 'foreign', title: 'Foreign', features: [],
-                prices: [{ billingCycle: 'monthly', currency: 'USD', amount: 1 }] }
+                prices: [{ billingCycle: 'monthly', currency: 'USD', amount: 1 }] },
+            ...[0, -1, 1.5, 1_000_000_000_001].map(amount => ({
+                code: 'invalid-' + amount, title: 'Invalid', features: [],
+                prices: [{ billingCycle: 'monthly', currency: 'IRR', amount }]
+            }))
         ]);
     });
 

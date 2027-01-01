@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
+import { isValidPlanPrice } from '../../shared/util/plan-price';
 import { environment } from '../../../environments/environment';
 
 export type BillingCycle = 'monthly' | 'yearly';
@@ -37,7 +38,7 @@ export class PublicPlanCatalogService {
             cards.map(card => {
                 const price = (cycle: BillingCycle): number | null => {
                     const value = card.prices.find(x => x.billingCycle === cycle && x.currency === 'IRR')?.amount;
-                    return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
+                    return isValidPlanPrice(value) ? value : null;
                 };
                 return { key: card.code, versionId: card.versionId, title: card.title, subtitle: card.subtitle ?? '',
                     badge: card.badge, recommended: card.isRecommended === true, monthlyPrice: price('monthly'), yearlyPrice: price('yearly'),

@@ -92,6 +92,22 @@ describe('Plan authoring handoff', () => {
     expect(page.hasPendingChanges).toBe(false);
   });
 
+  it('allows empty cycles but prevents saving zero, fractional and oversized prices', () => {
+    const save = vi.fn();
+    setup({ edit: () => of({ draft, modules: [] }), save });
+    const page = TestBed.createComponent(PlanEditComponent).componentInstance;
+    for (const amount of [-1, 0, 1.5, 1_000_000_000_001]) {
+      page.form.controls.monthly.setValue(amount);
+      expect(page.form.controls.monthly.invalid).toBe(true);
+      page.submit();
+    }
+    expect(save).not.toHaveBeenCalled();
+    for (const amount of [null, 1, 1_000_000_000_000]) {
+      page.form.controls.monthly.setValue(amount);
+      expect(page.form.controls.monthly.valid).toBe(true);
+    }
+  });
+
   it('loads the requested existing draft once, without any automatic publish', () => {
     const review = vi.fn(() => of({ draft, preview: { versionId: id, versionNumber: 1,
       fingerprint: draft.fingerprint, canPublish: false, issues: ['no_current_valid_price'], effectiveModuleCodes: [] },
