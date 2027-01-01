@@ -27,50 +27,7 @@
             <div class="pricing-row">
                 @for (plan of plans(); track plan.key) {
                     <div class="plan-column">
-                        <div class="single-pricing-box" [class.pro-card]="plan.recommended || !!plan.badge">
-                            @if (plan.badge) {
-                                <div class="pro-badge">{{ plan.badge }}</div>
-                            } @else if (plan.recommended) {
-                                <div class="pro-badge">پیشنهادی</div>
-                            }
-                            
-                            <h3>{{ plan.title }}</h3>
-                            @if (plan.subtitle) { <p class="plan-description">{{ plan.subtitle }}</p> }
-                            @if (plan.monthlyPrice !== null) {
-                                <div class="price">
-                                    <strong>{{ formatMoney(plan.monthlyPrice) }}</strong>
-                                    <span>ریال / ماه</span>
-                                </div>
-                                <a mat-button routerLink="/start" [queryParams]="{ plan: plan.key, billingCycle: 'monthly' }">
-                                    انتخاب ماهانه
-                                    <span aria-hidden="true">←</span>
-                                </a>
-                            }
-                            @if (plan.yearlyPrice !== null) {
-                                <div class="price">
-                                    <strong>{{ formatMoney(plan.yearlyPrice) }}</strong>
-                                    <span>ریال / سال</span>
-                                </div>
-                                @if (plan.monthlyPrice !== null && plan.monthlyPrice * 12 > plan.yearlyPrice) {
-                                    <p class="saving">{{ formatMoney(plan.monthlyPrice * 12 - plan.yearlyPrice) }} ریال کمتر از ۱۲ پرداخت ماهانه</p>
-                                }
-                                <a mat-button routerLink="/start" [queryParams]="{ plan: plan.key, billingCycle: 'yearly' }">
-                                    انتخاب سالانه
-                                    <span aria-hidden="true">←</span>
-                                </a>
-                            }
-                            @if (plan.monthlyPrice === null && plan.yearlyPrice === null) {
-                                <p>در حال حاضر دوره‌ای برای ثبت‌نام موجود نیست.</p>
-                            }
-                            @if (plan.features.length) {
-                                <div class="features-title">امکانات پلن</div>
-                                <ul class="features-list">
-                                    @for (feature of plan.features; track $index) {
-                                        <li><span aria-hidden="true">✓</span>{{ feature }}</li>
-                                    }
-                                </ul>
-                            }
-                        </div>
+                        <app-plan-card [plan]="plan" [checkoutEnabled]="true" />
                     </div>
                 }
             </div>

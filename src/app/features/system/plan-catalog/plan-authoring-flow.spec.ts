@@ -157,11 +157,37 @@ describe('Plan authoring handoff', () => {
     nav[1].click(); fixture.detectChanges();
     expect(title.closest('mat-card')?.hasAttribute('hidden')).toBe(true);
     expect(host.querySelector('#monthly')?.closest('mat-card')?.hasAttribute('hidden')).toBe(false);
+    fixture.componentInstance.form.controls.monthly.setValue(10000);
     nav[4].click(); fixture.detectChanges();
+    const card = host.querySelector('app-plan-card')!;
+    expect(card.querySelector('h3')?.textContent).toBe('Base');
+    expect(card.querySelector('button:disabled')).not.toBeNull();
+    expect(card.querySelector('a')).toBeNull();
     expect(host.querySelector('.preview-layout')?.closest('mat-card')?.hasAttribute('hidden')).toBe(false);
     nav[0].click(); fixture.detectChanges();
     expect(host.querySelector('#displayTitle')).toBe(title);
     expect(title.closest('mat-card')?.hasAttribute('hidden')).toBe(false);
+  });
+
+  it('projects only valid currently offered draft prices, with inclusive start and exclusive end', () => {
+    const save = vi.fn();
+    setup({ edit: () => of({ draft, modules: [] }), save });
+    const page = TestBed.createComponent(PlanEditComponent).componentInstance;
+    const start = '2030-01-01T10:00:00.000Z', end = '2030-02-01T10:00:00.000Z';
+    page.form.patchValue({ displayTitle: '  Example  ', monthly: 10000, yearly: 100000,
+      monthlyStart: start, monthlyEnd: end, yearlyActive: false });
+    expect(page.previewCard(Date.parse(start) - 1).monthlyPrice).toBeNull();
+    expect(page.previewCard(Date.parse(start)).monthlyPrice).toBe(10000);
+    expect(page.previewCard(Date.parse(end)).monthlyPrice).toBeNull();
+    expect(page.previewCard(Date.parse(start)).yearlyPrice).toBeNull();
+    page.form.controls.yearlyActive.setValue(true);
+    expect(page.previewCard(Date.parse(start)).yearlyPrice).toBe(100000);
+    page.form.controls.yearly.setValue(1.5);
+    expect(page.previewCard(Date.parse(start)).yearlyPrice).toBeNull();
+    page.form.controls.monthlyEnd.setValue(start);
+    expect(page.previewCard(Date.parse(start)).monthlyPrice).toBeNull();
+    expect(page.previewCard().title).toBe('Example');
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('returns to the invalid step rather than silently blocking a save from preview', () => {

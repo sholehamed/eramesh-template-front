@@ -1,0 +1,26 @@
+/* Shared by the published catalog and the non-interactive draft preview. */
+:host { display: block; min-width: 0; height: 100%; }
+.saving, li span { color: var(--primaryColor); font-weight: 600; }
+h3, strong, .features-title { color: var(--headingColor); }
+h3 { font-size: 21px; margin: 0; }
+.single-pricing-box {
+  height: 100%; border: 1px solid var(--borderColor); border-radius: 20px;
+  padding: clamp(18px, 2vw, 28px); background: var(--cardBgColor); overflow-wrap: anywhere;
+}
+.pro-card { border-color: var(--primaryColor); }
+.pro-badge { display: inline-block; padding: 4px 12px; margin-bottom: 12px; border-radius: 50px;
+  background: var(--primaryColor); color: var(--on-primary); font-size: 13px; }
+.plan-description, .saving { margin: 8px 0; line-height: 1.8; }
+.price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 20px; }
+.price strong { font-size: 23px; }
+.price span, .saving { font-size: 13px; }
+.offer-action[mat-button] {
+  display: flex; width: 100%; margin-top: 10px; min-height: 46px; border-radius: var(--radius-control);
+  background: var(--primaryColor); color: var(--on-primary); font: inherit;
+  &:hover { text-decoration: underline; text-underline-offset: 4px; }
+  &:disabled { background: var(--surfaceColor); color: var(--mutedColor); border: 1px solid var(--borderColor); }
+  &:focus-visible { outline: 3px solid var(--primaryColor); outline-offset: 3px; }
+}
+.features-title { border-top: 1px solid var(--borderColor); padding-top: 18px; margin-top: 22px; font-weight: 600; }
+.features-list { list-style: none; padding: 0; margin: 8px 0 0; }
+li { display: flex; gap: 8px; padding-block: 5px; line-height: 1.8; }
