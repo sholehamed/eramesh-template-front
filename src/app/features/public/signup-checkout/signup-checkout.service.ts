@@ -8,6 +8,7 @@ import { environment } from '../../../../environments/environment';
 export interface SignupCheckoutPayload {
     planKey: string;
     billingCycle: BillingCycle;
+    /** Legacy request field; always null in the current signup UI. */
     promoCode: string | null;
 
     tenant: {
@@ -58,11 +59,12 @@ export interface SignupCheckoutResponse {
     planStatus: 'pending_activation';
 }
 // Only a server-confirmed slug and a configured DNS hostname may form the
-// workspace login URL. Never construct a link from an arbitrary redirect.
+// workspace checkout login URL. Return path is fixed; no arbitrary redirect.
 export function workspaceLoginUrl(slug: string, baseDomain: string): string | null {
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || slug.length < 3 || slug.length > 40 ||
-        baseDomain.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(baseDomain)) return null;
-    return 'https://' + slug + '.' + baseDomain + '/auth/login';
+        slug.length + 1 + baseDomain.length > 253 || !/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(baseDomain)) return null;
+    return 'https://' + slug + '.' + baseDomain + environment.bffUrl +
+        '/auth/login?login_context=tenant&returnUrl=%2Fdashboard%2Fsubscription';
 }
 @Injectable({ providedIn: 'root' })
 export class SignupCheckoutService {

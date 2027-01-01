@@ -83,8 +83,7 @@ export class SignupCheckoutComponent {
     readonly form = this.fb.nonNullable.group({
         subscription: this.fb.nonNullable.group({
             planKey: ['', Validators.required],
-            billingCycle: ['monthly' as BillingCycle, Validators.required],
-            promoCode: ['', Validators.maxLength(40)]
+            billingCycle: ['monthly' as BillingCycle, Validators.required]
         }),
 
         owner: this.fb.nonNullable.group(
@@ -354,7 +353,7 @@ export class SignupCheckoutComponent {
         return {
             planKey: raw.subscription.planKey,
             billingCycle: raw.subscription.billingCycle,
-            promoCode: raw.subscription.promoCode || null,
+            promoCode: null, // Compatibility field; codes are entered only in authenticated checkout.
 
             tenant: {
                 name: raw.business.displayName,

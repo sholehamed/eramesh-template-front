@@ -119,13 +119,7 @@
                   }
                 </div>
 
-                <div class="inline-field">
-                  <mat-form-field appearance="outline">
-                    <mat-label>کد تخفیف</mat-label>
-                    <input matInput formControlName="promoCode" placeholder="مثلاً SHINERA1405" />
-                    <span matSuffix class="material-symbols-outlined">sell</span>
-                  </mat-form-field>
-                </div>
+                <p>کد تخفیف و کد پرداخت را پس از ایجاد فضای کاری، در بخش اشتراک وارد کنید.</p>
               </section>
             }
 
@@ -497,9 +491,9 @@
                         <strong>فضای کاری با موفقیت ایجاد شد.</strong>
                         <p>{{ result.slug }}.{{ product.config().workspaceBaseDomain }}</p>
                         <p>نام کاربری: {{ result.accountUsername }}</p>
-                        <p>اشتراک هنوز فعال نشده است. برای ایجاد سفارش و وارد کردن کد پرداخت، وارد پنل شوید و بخش مدیریت اشتراک را باز کنید.</p>
+                        <p>اشتراک هنوز فعال نشده است. با ورود امن، مستقیماً به بخش مدیریت اشتراک می‌روید. در صورت داشتن کد تخفیف، آن را پیش از ایجاد سفارش وارد کنید؛ سپس با کد پرداخت، سفارش را تسویه کنید.</p>
                         @if (loginUrl; as url) {
-                          <a mat-flat-button [href]="url">ورود به پنل و پرداخت</a>
+                          <a mat-flat-button [href]="url">ورود امن و ادامه خرید</a>
                         }
                       </div>
                     </div>
