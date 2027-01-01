@@ -31,6 +31,7 @@ Inspect actual exports in src/app/shared/components/form-components.ts and grid-
 | Confirmation | ConfirmDialogComponent/shared dialog pattern |
 | CAPTCHA | existing share-captcha/CaptchaComponent; do not invent security flow |
 | Dashboard | CountWidgetComponent and existing layout/widgets; verify export/props |
+| Catalog pricing card / draft preview | PlanCardComponent (app-plan-card), shared token-based presentation; checkoutEnabled defaults to false and is enabled explicitly on the public landing only |
 | Layout | PanelLayoutComponent, header/sidebar/footer/customizer; PublicLayoutComponent for public scope |
 | Theme and direction | CustomizerSettingsService Signals; SCSS token/variable utilities |
 | Persian/Jalali calendar | JalaliDateAdapter and existing date libraries; shared date/time component to be completed if needed |

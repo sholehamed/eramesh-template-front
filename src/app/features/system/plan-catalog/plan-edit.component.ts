@@ -1,3 +1,4 @@
+import { PlanCardComponent, PlanCardModel } from '../../../shared/components/plan-card/plan-card.component';
 import { LoadingButtonComponent } from '../../../shared/components/loading-button.component';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
@@ -37,7 +38,7 @@ type EditorStep = typeof editorSteps[number]['id'];
 
 @Component({
   selector: 'app-plan-edit',
-  imports: [LoadingButtonComponent, ReactiveFormsModule, FormsModule, MatCardModule, MatButtonModule, MatCheckboxModule, MatInputModule, MatFormFieldModule, MatSelectModule, CustomInputComponent, CustomToggleComponent, JalaliDateTimeComponent, PageHeaderComponent],
+  imports: [PlanCardComponent, LoadingButtonComponent, ReactiveFormsModule, FormsModule, MatCardModule, MatButtonModule, MatCheckboxModule, MatInputModule, MatFormFieldModule, MatSelectModule, CustomInputComponent, CustomToggleComponent, JalaliDateTimeComponent, PageHeaderComponent],
   template: `
     <app-page-header />
     @if (loading()) { <p role="status">در حال دریافت پیش‌نویس...</p> }
@@ -195,36 +196,22 @@ type EditorStep = typeof editorSteps[number]['id'];
         </mat-card>
         <mat-card class="mb-3 p-3" [hidden]="step() !== 'preview'">
           <h5>پیش‌نمایش محتوای کارت پلن</h5>
-          <p>این خلاصهٔ پیش‌نویس است، نه پیشنهاد قابل خرید. قیمت‌ها و امکانات مؤثر پس از ذخیره توسط سرور بررسی می‌شوند.</p>
+          <p>همان کارت لندینگ با اطلاعات واردشده؛ دکمه‌های خرید غیرفعال‌اند. قیمت‌های قابل عرضه بر اساس زمان فعلی دستگاه نمایش داده می‌شوند. امکانات مؤثر، ارث‌بری و انتشار را سرور بررسی می‌کند.</p>
           <div class="preview-layout">
-            <section class="preview-card" aria-label="محتوای نمایشی">
-              @if (form.controls.badgeText.value || form.controls.isRecommended.value) {
-                <span class="preview-badge">{{ form.controls.badgeText.value || 'پیشنهادی' }}</span>
-              }
-              <h5>{{ form.controls.displayTitle.value || 'بدون عنوان' }}</h5>
-              @if (form.controls.displaySubtitle.value) { <p>{{ form.controls.displaySubtitle.value }}</p> }
+            @if (step() === 'preview') {
+              <app-plan-card class="preview-plan" [plan]="previewCard()" />
+            }
+            <section aria-label="خلاصه تنظیمات">
+              <h6>وضعیت قیمت‌های پیش‌نویس</h6>
               @for (cycle of offerCycles; track cycle.amount) {
                 @if (form.controls[cycle.amount].value !== null) {
-                  <div class="preview-price">
-                    <strong>{{ formatNumber(form.controls[cycle.amount].value!) }}</strong>
-                    <span>ریال / {{ cycle.amount === 'monthly' ? 'ماه' : 'سال' }}</span>
-                    <span class="step-status">{{ offerStatus(cycle) }}</span>
-                  </div>
+                  <p>{{ cycle.amount === 'monthly' ? 'ماهانه' : 'سالانه' }}:
+                    {{ formatNumber(form.controls[cycle.amount].value!) }} ریال · {{ offerStatus(cycle) }}</p>
                 }
               }
               @if (form.controls.monthly.value === null && form.controls.yearly.value === null) {
                 <p>هنوز قیمتی تعیین نشده است.</p>
               }
-              @if (previewItems().length) {
-                <h6>امکانات قابل نمایش</h6>
-                <ul>
-                  @for (item of previewItems(); track $index) {
-                    <li>{{ item.title }}</li>
-                  }
-                </ul>
-              }
-            </section>
-            <section aria-label="خلاصه تنظیمات">
               <h6>تنظیمات مستقیم</h6>
               <p>ماژول‌ها: {{ formatNumber(selectedModules().length) }}</p>
               <p>قابلیت‌ها و محدودیت‌ها: {{ formatNumber(capabilities().length) }}</p>
@@ -260,10 +247,7 @@ type EditorStep = typeof editorSteps[number]['id'];
     .step-link.current { color: var(--headingColor); border-color: var(--primaryColor); background: var(--surfaceColor); font-weight: 600; }
     .step-status { color: var(--mutedColor); }
     .preview-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1.25rem; }
-    .preview-card { padding: 1.25rem; border: 1px solid var(--borderColor); border-radius: 12px; background: var(--surfaceColor); overflow-wrap: anywhere; }
-    .preview-badge { display: inline-block; font-weight: 600; color: var(--headingColor); margin-block-end: .75rem; }
-    .preview-price { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; margin-block: .75rem; }
-    .preview-price strong { color: var(--headingColor); font-size: 1.4rem; }
+    .preview-plan { width: 100%; max-width: 440px; justify-self: center; }
   `,
 })
 export class PlanEditComponent extends BaseFormComponent {
@@ -368,14 +352,37 @@ export class PlanEditComponent extends BaseFormComponent {
 
   formatNumber(value: number) { return new Intl.NumberFormat('fa-IR').format(value); }
 
+  private offerState(cycle: OfferCycle, now: number) {
+    if (!isValidPlanPrice(this.form.controls[cycle.amount].value)) return 'invalidPrice';
+    if (this.offerWindowError(cycle)) return 'invalidWindow';
+    if (!this.form.controls[cycle.active].value) return 'inactive';
+    const start = this.form.controls[cycle.start].value, end = this.form.controls[cycle.end].value;
+    if (start && Date.parse(start) > now) return 'scheduled';
+    if (end && Date.parse(end) <= now) return 'expired';
+    return 'active';
+  }
+
   offerStatus(cycle: OfferCycle): string {
-    if (!isValidPlanPrice(this.form.controls[cycle.amount].value)) return 'مبلغ نامعتبر';
-    if (this.offerWindowError(cycle)) return 'زمان عرضه نامعتبر';
-    if (!this.form.controls[cycle.active].value) return 'عرضه غیرفعال';
-    const now = Date.now(), start = this.form.controls[cycle.start].value, end = this.form.controls[cycle.end].value;
-    if (start && Date.parse(start) > now) return 'شروع در آینده';
-    if (end && Date.parse(end) <= now) return 'عرضه پایان یافته';
-    return 'عرضه فعال در پیش‌نویس';
+    return {
+      invalidPrice: 'مبلغ نامعتبر', invalidWindow: 'زمان عرضه نامعتبر',
+      inactive: 'عرضه غیرفعال', scheduled: 'شروع در آینده', expired: 'عرضه پایان یافته',
+      active: 'عرضه فعال در پیش‌نویس',
+    }[this.offerState(cycle, Date.now())];
+  }
+
+  previewCard(now = Date.now()): PlanCardModel {
+    const value = this.form.getRawValue();
+    const price = (cycle: OfferCycle) => this.offerState(cycle, now) === 'active' ? value[cycle.amount] : null;
+    return {
+      key: this.draft()?.planCode ?? '',
+      title: value.displayTitle.trim() || 'بدون عنوان',
+      subtitle: value.displaySubtitle.trim(),
+      badge: value.badgeText.trim() || null,
+      recommended: value.isRecommended,
+      monthlyPrice: price(this.offerCycles[0]),
+      yearlyPrice: price(this.offerCycles[1]),
+      features: this.previewItems().map(item => item.title.trim()),
+    };
   }
 
   clearDate(field: OfferDate) {
