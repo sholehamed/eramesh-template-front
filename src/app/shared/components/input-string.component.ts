@@ -48,17 +48,32 @@ const UNSET = Symbol('unset');
 
     <mat-form-field subscriptSizing="dynamic">
 
-      <input matInput
-             [type]="inputType"
-             [placeholder]="placeholder"
-             [attr.aria-label]="label ? null : (placeholder || controlName)"
-             [id]="controlName"
-             [formControlName]="controlName"
-             [attr.aria-invalid]="!!errorMessage"
-             [attr.aria-describedby]="describedBy"
-             [attr.aria-busy]="pending"
-             [attr.autocomplete]="autocomplete ?? null"
-             (blur)="onBlur()">
+      @if (type === 'number') {
+        <!-- A static type selects Angular's NumberValueAccessor instead of the string accessor. -->
+        <input matInput
+               type="number"
+               [placeholder]="placeholder"
+               [attr.aria-label]="label ? null : (placeholder || controlName)"
+               [id]="controlName"
+               [formControlName]="controlName"
+               [attr.aria-invalid]="!!errorMessage"
+               [attr.aria-describedby]="describedBy"
+               [attr.aria-busy]="pending"
+               [attr.autocomplete]="autocomplete ?? null"
+               (blur)="onBlur()">
+      } @else {
+        <input matInput
+               [type]="inputType"
+               [placeholder]="placeholder"
+               [attr.aria-label]="label ? null : (placeholder || controlName)"
+               [id]="controlName"
+               [formControlName]="controlName"
+               [attr.aria-invalid]="!!errorMessage"
+               [attr.aria-describedby]="describedBy"
+               [attr.aria-busy]="pending"
+               [attr.autocomplete]="autocomplete ?? null"
+               (blur)="onBlur()">
+      }
 
       @if (pending) {
         <mat-progress-spinner matSuffix
