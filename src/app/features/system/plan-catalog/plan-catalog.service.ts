@@ -43,7 +43,7 @@ export function validAttestation(input: ManualAttestation): boolean {
 }
 export interface Price {
   billingCycle: string; currency: string; amount: number;
-  isActive?: boolean; saleStartsAtUtc?: string | null; saleEndsAtUtc?: string | null;
+  isActive?: boolean; saleStartsAtUtc?: string | null; saleEndsAtUtc?: string | null; updateOfferMetadata?: boolean;
 }
 export interface CommercialCapability {
   code: string; title: string; moduleCode: string; kind: 'Feature' | 'CountLimit' | 'PeriodQuota' | 'AllowedModes';
@@ -74,6 +74,7 @@ export interface DraftPreview {
 export function publicationIssueLabel(issue: string): string {
   switch (issue) {
     case 'no_current_valid_price': return 'حداقل یک قیمت معتبر، فعال و منقضی‌نشده برای دوره ماهانه یا سالانه تعریف کنید.';
+    case 'invalid_offer_window': return 'زمان پایان عرضه باید بعد از شروع باشد و تاریخ و ساعت معتبر باشند.';
     case 'invalid_prices': return 'مبالغ پایه باید عدد صحیح مثبت ریالی و حداکثر یک تریلیون ریال باشند.';
     case 'missing_title': return 'عنوان نمایشی پلن را وارد کنید.';
     case 'not_a_draft': return 'این نسخه دیگر پیش‌نویس نیست.';

@@ -84,7 +84,8 @@ describe('Plan authoring handoff', () => {
     expect(navigate).not.toHaveBeenCalled();
     page.submit();
     expect(save).toHaveBeenCalledWith(id, expect.objectContaining({
-      prices: [{ billingCycle: 'monthly', currency: 'IRR', amount: 10000 }],
+      prices: [{ billingCycle: 'monthly', currency: 'IRR', amount: 10000, isActive: true,
+        saleStartsAtUtc: null, saleEndsAtUtc: null, updateOfferMetadata: true }],
     }), draft.fingerprint);
     expect(navigate).not.toHaveBeenCalled();
     result.next({ ok: true, id, code: 'draft_saved' });
@@ -106,6 +107,31 @@ describe('Plan authoring handoff', () => {
       page.form.controls.monthly.setValue(amount);
       expect(page.form.controls.monthly.valid).toBe(true);
     }
+  });
+
+  it('hydrates existing offer metadata, rejects reversed or incomplete dates, and explicitly clears a bound', () => {
+    const start = '2030-01-01T10:00:00.000Z', end = '2030-02-01T10:00:00.000Z';
+    const existing: DraftDetails = { ...draft, content: { ...draft.content,
+      prices: [{ billingCycle: 'yearly', currency: 'IRR', amount: 12000, isActive: false,
+        saleStartsAtUtc: start, saleEndsAtUtc: end }] } };
+    const save = vi.fn(() => new Subject<CatalogOperation>());
+    setup({ edit: () => of({ draft: existing, modules: [] }), save });
+    const page = TestBed.createComponent(PlanEditComponent).componentInstance;
+    expect(page.form.controls.yearlyActive.value).toBe(false);
+    expect(page.form.controls.yearlyStart.value).toBe(start);
+    expect(page.form.controls.yearlyEnd.value).toBe(end);
+    page.form.controls.yearlyEnd.setValue(start);
+    page.submit();
+    page.form.controls.yearlyEnd.setValue('');
+    page.submit();
+    expect(save).not.toHaveBeenCalled();
+    page.clearDate('yearlyEnd');
+    expect(page.form.dirty).toBe(true);
+    page.submit();
+    expect(save).toHaveBeenCalledWith(id, expect.objectContaining({ prices: [
+      { billingCycle: 'yearly', currency: 'IRR', amount: 12000, isActive: false,
+        saleStartsAtUtc: start, saleEndsAtUtc: null, updateOfferMetadata: true },
+    ] }), draft.fingerprint);
   });
 
   it('loads the requested existing draft once, without any automatic publish', () => {
