@@ -35,7 +35,7 @@ describe('restricted Tenant first login', () => {
         { provide: CustomizerSettingsService, useValue: {
           isDarkTheme: signal(false), isRTLEnabledTheme: signal(true),
         } },
-        { provide: ProductConfigurationService, useValue: { config: signal({ displayName: 'Fixture' }) } },
+        { provide: ProductConfigurationService, useValue: { config: signal({ displayName: 'Fixture' }), tenantLogo: () => null } },
       ],
     }).overrideComponent(SignInComponent, { set: { providers: [
       { provide: AuthService, useValue: {

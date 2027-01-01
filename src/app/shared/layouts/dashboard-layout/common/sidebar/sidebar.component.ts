@@ -51,7 +51,7 @@ export class SidebarComponent implements OnInit {
     readonly product = inject(ProductConfigurationService);
     _logoSrc: string | null = null;
     get logoSrc(): string | null {
-        return this._logoSrc ?? this.product.logoFor(
+        return (this.scope === 'tenant' ? this.product.tenantLogo() : null) ?? this.product.logoFor(
             this.themeService.isDarkTheme() || this.themeService.isSidebarDarkTheme());
     }
     ngOnInit(): void {

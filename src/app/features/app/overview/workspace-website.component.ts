@@ -1,3 +1,5 @@
+import { AvatarUploadComponent } from '../../../shared/components/avatar-upload/avatar-upload.component';
+import { ProductConfigurationService, TenantBrandState, TenantBrandSlot } from '../../../shared/services/product-configuration.service';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,12 +17,34 @@ import { WebsiteContent, validWebsiteContent } from '../../public/public-website
 
 @Component({
   selector: 'app-workspace-website',
-  imports: [PageHeaderComponent, ReactiveFormsModule, CustomInputComponent, CustomTextEreaComponent, MatButtonModule, MatCardModule, LoadingButtonComponent, WebsitePageComponent],
+  imports: [AvatarUploadComponent, PageHeaderComponent, ReactiveFormsModule, CustomInputComponent, CustomTextEreaComponent, MatButtonModule, MatCardModule, LoadingButtonComponent, WebsitePageComponent],
   template: `
     <app-page-header />
     @if (message()) { <p role="status">{{ message() }}</p> }
     @if (error()) { <p role="alert">{{ error() }}</p> }
     @if (editor(); as site) {
+      <mat-card class="mb-25 border-radius"><mat-card-content>
+        <h2>هویت بصری کسب‌وکار</h2>
+        <p>لوگو و آیکن مرورگر بلافاصله عمومی می‌شوند، حتی پیش از انتشار محتوا. PNG، JPG یا WebP تا ۲ مگابایت.</p>
+        @if (brandError()) { <p role="alert">{{ brandError() }}</p> }
+        @if (brand(); as assets) {
+          <div class="brand-assets">
+            <section>
+              <app-avatar-upload presentation="brand" label="لوگو" [selfPreview]="logoPreview" [selfVersion]="assets.logoVersion ?? undefined"
+                [externalBusy]="brandBusy()" [size]="120" (selfFile)="changeBrand('logo', $event)" />
+              <button mat-stroked-button type="button" [disabled]="brandBusy() || !assets.logoVersion" (click)="changeBrand('logo', null)">حذف لوگو</button>
+            </section>
+            <section>
+              <app-avatar-upload presentation="brand" label="آیکن مرورگر (favicon)" [selfPreview]="faviconPreview" [selfVersion]="assets.faviconVersion ?? undefined"
+                [externalBusy]="brandBusy()" [size]="80" (selfFile)="changeBrand('favicon', $event)" />
+              <button mat-stroked-button type="button" [disabled]="brandBusy() || !assets.faviconVersion" (click)="changeBrand('favicon', null)">حذف آیکن</button>
+            </section>
+          </div>
+        } @else {
+          <app-loading-button label="دریافت وضعیت برند" type="button" [loading]="brandBusy()" (action)="loadBrand()" />
+        }
+        @if (brandBusy()) { <p role="status">در حال پردازش تصویر…</p> }
+      </mat-card-content></mat-card>
       <mat-card class="mb-25 border-radius"><mat-card-content>
         <div class="website-status">
           <div>
@@ -67,6 +91,8 @@ import { WebsiteContent, validWebsiteContent } from '../../public/public-website
     @else { <button mat-button (click)="back()">بازگشت</button> }
   `,
   styles: `
+    .brand-assets { display: flex; flex-wrap: wrap; gap: 2rem; }
+    .brand-assets section { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
     .website-status { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
     .website-status h2 { margin-top: 0; }
     .editor-section { border-top: 1px solid var(--borderColor); margin-top: 1.25rem; padding-top: 1rem; }
@@ -78,6 +104,33 @@ export class WorkspaceWebsiteComponent extends BaseFormComponent implements OnIn
   override backUrl = ['/dashboard/business'];
   private readonly service = inject(WorkspaceWebsiteService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly product = inject(ProductConfigurationService);
+  readonly brand = signal<TenantBrandState | null>(null);
+  readonly brandBusy = signal(false);
+  readonly brandError = signal('');
+  readonly logoPreview = () => this.service.previewBrand('logo');
+  readonly faviconPreview = () => this.service.previewBrand('favicon');
+  loadBrand() {
+    if (this.brandBusy()) return;
+    this.brandBusy.set(true); this.brandError.set('');
+    this.service.readBrand().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.brandBusy.set(false))).subscribe({
+      next: value => this.brand.set(value),
+      error: () => this.brandError.set('دریافت وضعیت برند ممکن نیست.'),
+    });
+  }
+  changeBrand(slot: TenantBrandSlot, file: File | null) {
+    const assets = this.brand();
+    if (!assets || this.brandBusy()) return;
+    if (file && (file.size > 2 * 1024 * 1024 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type))) {
+      this.brandError.set('فرمت یا حجم تصویر معتبر نیست.'); return;
+    }
+    this.brandBusy.set(true); this.brandError.set('');
+    this.service.changeBrand(slot, slot === 'logo' ? assets.logoVersion : assets.faviconVersion, file)
+      .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.brandBusy.set(false))).subscribe({
+        next: value => { this.brand.set(value); this.product.applyTenantBrand(value); },
+        error: () => { this.brand.set(null); this.brandError.set('تغییر تصویر تأیید نشد؛ وضعیت را دوباره دریافت کنید.'); },
+      });
+  }
   readonly editor = signal<WebsiteEditor | null>(null);
   readonly busy = signal(false);
   readonly blocked = signal(false);
@@ -103,10 +156,10 @@ export class WorkspaceWebsiteComponent extends BaseFormComponent implements OnIn
   ngOnInit() {
     this.busy.set(true);
     this.service.read().pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.busy.set(false))).subscribe({
-      next: site => this.apply(site), error: () => this.error.set('دسترسی به مدیریت وب‌سایت تأیید نشد.'),
+      next: site => { this.apply(site); this.loadBrand(); }, error: () => this.error.set('دسترسی به مدیریت وب‌سایت تأیید نشد.'),
     });
   }
-  override canDeactivate() { return this.busy() ? false : super.canDeactivate(); }
+  override canDeactivate() { return (this.busy() || this.brandBusy()) ? false : super.canDeactivate(); }
   previewContent(): WebsiteContent {
     const raw = this.form.getRawValue();
     return { title: raw.title.trim(), description: raw.description.trim(),

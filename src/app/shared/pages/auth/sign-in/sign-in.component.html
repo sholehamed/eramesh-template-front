@@ -26,7 +26,9 @@
                     <!-- Logo -->
                     <div class="logo-wrapper">
 
-                        @if (product.config().logoLight || product.config().logoDark) {
+                        @if (workspaceEntry && product.tenantLogo(); as logo) {
+                            <img [src]="logo" (error)="product.rejectLogo(logo)" [alt]="product.config().displayName">
+                        } @else if (product.config().logoLight || product.config().logoDark) {
                             <img [src]="product.config().logoLight ?? product.config().logoDark ?? ''"
                                 class="light-logo" [alt]="product.config().displayName">
                             <img [src]="product.config().logoDark ?? product.config().logoLight ?? ''"
@@ -221,7 +223,9 @@
 
                         <div class="brand-mark-glow"></div>
 
-                        @if (product.config().logoDark || product.config().logoLight) {
+                        @if (workspaceEntry && product.tenantLogo(); as logo) {
+                            <img [src]="logo" (error)="product.rejectLogo(logo)" [alt]="product.config().displayName">
+                        } @else if (product.config().logoDark || product.config().logoLight) {
                             <img [src]="product.config().logoDark ?? product.config().logoLight ?? ''" [alt]="product.config().displayName">
                         } @else {
                             <span>{{ product.config().displayName }}</span>

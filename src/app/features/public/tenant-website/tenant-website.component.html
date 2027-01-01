@@ -1,7 +1,7 @@
 @if (content(); as site) {
   <main class="published-website" dir="rtl">
     <header class="site-header">
-      <span class="site-name">{{ site.title }}</span>
+      <span class="site-name">@if (product.tenantLogo(); as logo) { <img class="tenant-brand-logo" [src]="logo" (error)="product.rejectLogo(logo)" alt=""> } {{ site.title }}</span>
       <a mat-stroked-button routerLink="/auth/login">ورود به پنل</a>
     </header>
     <app-website-page [content]="site" />

@@ -40,6 +40,21 @@ describe('WorkspaceWebsiteService', () => {
     expect(publish.request.body).toEqual({ action: 'publish', expectedVersion: saved.version, content: null });
     publish.flush({ ...saved, published: draft, version: 'AwAAAAAAAAA=' });
   });
+  it('uploads raw brand files with a slot precondition and CSRF, then deletes by the returned version', () => {
+    const file = new File(['image'], 'logo.png', { type: 'image/png' });
+    service.changeBrand('logo', null, file).subscribe();
+    const upload = http.expectOne(url + '/brand/logo');
+    expect(upload.request.method).toBe('PUT');
+    expect(upload.request.body).toBe(file);
+    expect(upload.request.headers.get('If-Match')).toBe('"none"');
+    expect(csrf).toBe(1);
+    upload.flush({ logoVersion: tenantId, faviconVersion: null });
+    service.changeBrand('logo', tenantId, null).subscribe();
+    const remove = http.expectOne(url + '/brand/logo');
+    expect(remove.request.method).toBe('DELETE');
+    expect(remove.request.headers.get('If-Match')).toBe('"' + tenantId + '"');
+    remove.flush({ logoVersion: null, faviconVersion: null });
+  });
   it('rejects a foreign response and a revoked grant before issuing a write', () => {
     let code = 0;
     service.read().subscribe({ error: err => code = err.status });

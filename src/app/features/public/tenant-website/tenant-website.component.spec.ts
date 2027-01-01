@@ -1,3 +1,4 @@
+import { provideHttpClient } from "@angular/common/http";
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -8,7 +9,7 @@ describe('TenantWebsiteComponent', () => {
   it('renders the public hero as text, not executable markup', () => {
     TestBed.configureTestingModule({
       imports: [TenantWebsiteComponent],
-      providers: [provideRouter([]), { provide: PublicWebsiteService, useValue: {
+      providers: [provideHttpClient(), provideRouter([]), { provide: PublicWebsiteService, useValue: {
         read: () => of({ state: 'published', content: { title: '<script>example</script>', description: 'Public text', about: 'Public about', contactPhone: '02112345678' } }),
       } }],
     });
@@ -26,7 +27,7 @@ describe('TenantWebsiteComponent', () => {
     it('shows workspace login only for a known workspace: ' + state, () => {
       TestBed.configureTestingModule({
         imports: [TenantWebsiteComponent],
-        providers: [provideRouter([]), { provide: PublicWebsiteService, useValue: { read: () => of({ state }) } }],
+        providers: [provideHttpClient(), provideRouter([]), { provide: PublicWebsiteService, useValue: { read: () => of({ state }) } }],
       });
       const fixture = TestBed.createComponent(TenantWebsiteComponent);
       fixture.detectChanges();

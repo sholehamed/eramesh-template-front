@@ -96,3 +96,7 @@
   color: var(--mutedColor);
 }
 [role="alert"] { color: var(--errorColor); }
+
+.brand-image-container { border-radius: 12px; }
+.brand-image-container .avatar-image { object-fit: contain; background: var(--surfaceColor); padding: 8px; }
+.brand-image-container .avatar-picker { border-radius: inherit; }
