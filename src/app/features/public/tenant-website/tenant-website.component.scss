@@ -27,3 +27,17 @@ p {
   line-height: 1.9;
   margin-block: 0 1.5rem;
 }
+
+.published-website {
+  min-height: 100dvh;
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  padding: clamp(1rem, 5vw, 4rem);
+  background: var(--bodyBgColor);
+  > a { justify-self: center; }
+}
+
+.site-header, .site-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: var(--headingColor); padding-block: .5rem; }
+.site-name { font-weight: 700; overflow-wrap: anywhere; }
+.site-footer { justify-content: center; border-top: 1px solid var(--borderColor); color: var(--bodyColor); }
