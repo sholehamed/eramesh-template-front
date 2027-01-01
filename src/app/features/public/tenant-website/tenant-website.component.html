@@ -1,0 +1,33 @@
+<main class="website-shell" dir="rtl">
+  <mat-card class="website-card" appearance="outlined">
+    <mat-card-content>
+      <div role="status" aria-live="polite">
+        @switch (state()) {
+          @case ('loading') {
+            <h1>در حال بررسی وب‌سایت</h1>
+            <p>لطفاً کمی صبر کنید.</p>
+          }
+          @case ('unpublished') {
+            <h1>وب‌سایت به‌زودی آماده می‌شود</h1>
+            <p>این کسب‌وکار هنوز وب‌سایت عمومی خود را منتشر نکرده است.</p>
+          }
+          @case ('not_found') {
+            <h1>وب‌سایت پیدا نشد</h1>
+            <p>آدرس واردشده در دسترس نیست.</p>
+          }
+          @default {
+            <h1>وب‌سایت موقتاً در دسترس نیست</h1>
+            <p>لطفاً دوباره تلاش کنید.</p>
+          }
+        }
+      </div>
+      @if (state() === 'unpublished') {
+        <a mat-flat-button routerLink="/auth/login">ورود به پنل کسب‌وکار</a>
+      } @else if (state() === 'unavailable') {
+        <button mat-flat-button type="button" (click)="load()">تلاش مجدد</button>
+      } @else if (state() === 'platform') {
+        <button mat-flat-button type="button" (click)="reloadPage()">بارگذاری مجدد</button>
+      }
+    </mat-card-content>
+  </mat-card>
+</main>

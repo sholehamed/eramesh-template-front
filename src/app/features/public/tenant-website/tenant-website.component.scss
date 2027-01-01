@@ -1,0 +1,29 @@
+.website-shell {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1rem, 5vw, 3rem);
+  background: var(--bodyBgColor);
+  color: var(--headingColor);
+}
+
+.website-card {
+  width: min(100%, 32rem);
+  background: var(--cardBgColor);
+  border-color: var(--borderColor);
+  text-align: center;
+  padding: clamp(1rem, 4vw, 2rem);
+}
+
+h1 {
+  font-size: clamp(1.25rem, 4vw, 1.65rem);
+  color: var(--headingColor);
+  line-height: 1.6;
+  margin-block: 0 0.75rem;
+}
+
+p {
+  color: var(--bodyColor);
+  line-height: 1.9;
+  margin-block: 0 1.5rem;
+}
