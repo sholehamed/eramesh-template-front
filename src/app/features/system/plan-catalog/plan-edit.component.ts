@@ -10,7 +10,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { BaseFormComponent } from '../../../shared/components/base-form.component';
-import { CustomInputComponent } from '../../../shared/components/input-string.component';
+import { CustomInputComponent, CustomToggleComponent, JalaliDateTimeComponent } from '../../../shared/components/form-components';
 import { PageHeaderComponent } from '../../../shared/components/grid-components';
 import { CapabilityValue, CommercialCapability, CommercialModule, DisplayItem, DraftDetails, PlanCatalogService, Price } from './plan-catalog.service';
 
@@ -20,10 +20,16 @@ const wholePrice: ValidatorFn = control => control.value === null || Number.isSa
   ? null : { wholePrice: true };
 
 interface CapabilityEditorRow extends CapabilityValue { modesText: string; }
+const offerCycles = [
+  { amount: 'monthly', active: 'monthlyActive', start: 'monthlyStart', end: 'monthlyEnd', label: 'ماهانه (اختیاری)' },
+  { amount: 'yearly', active: 'yearlyActive', start: 'yearlyStart', end: 'yearlyEnd', label: 'سالانه (اختیاری)' },
+] as const;
+type OfferCycle = typeof offerCycles[number];
+type OfferDate = OfferCycle['start'] | OfferCycle['end'];
 
 @Component({
   selector: 'app-plan-edit',
-  imports: [LoadingButtonComponent, ReactiveFormsModule, FormsModule, MatCardModule, MatButtonModule, MatCheckboxModule, MatInputModule, MatFormFieldModule, MatSelectModule, CustomInputComponent, PageHeaderComponent],
+  imports: [LoadingButtonComponent, ReactiveFormsModule, FormsModule, MatCardModule, MatButtonModule, MatCheckboxModule, MatInputModule, MatFormFieldModule, MatSelectModule, CustomInputComponent, CustomToggleComponent, JalaliDateTimeComponent, PageHeaderComponent],
   template: `
     <app-page-header />
     @if (loading()) { <p role="status">در حال دریافت پیش‌نویس...</p> }
@@ -43,13 +49,31 @@ interface CapabilityEditorRow extends CapabilityValue { modesText: string; }
         </mat-card>
         <mat-card class="mb-25 p-3">
           <h5>قیمت‌ها (ریال)</h5>
+          <p>مبلغ پایه باید عدد صحیح مثبت (ریال) باشد؛ برای خرید بدون پرداخت از کد تخفیف ۱۰۰٪ استفاده کنید.</p>
           <div class="row">
-            <div class="col-md-6"><app-custom-input controlName="monthly" type="number" label="ماهانه (اختیاری)"
-              [validationErrors]="priceErrors" /></div>
-            <div class="col-md-6"><app-custom-input controlName="yearly" type="number" label="سالانه (اختیاری)"
-              [validationErrors]="priceErrors" /></div>
+            @for (cycle of offerCycles; track cycle.amount) {
+              <div class="col-lg-6 mb-3">
+                <div class="border rounded p-3 h-100">
+                  <app-custom-input [controlName]="cycle.amount" type="number" [label]="cycle.label"
+                    [validationErrors]="priceErrors" />
+                  @if (form.controls[cycle.amount].value !== null) {
+                    <app-custom-toggle [controlName]="cycle.active" label="عرضه فعال است" />
+                    <app-jalali-date-time [formControlName]="cycle.start" label="شروع عرضه (اختیاری)" />
+                    @if (form.controls[cycle.start].value !== null) {
+                      <button mat-button type="button" [disabled]="isSaving || blocked()" (click)="clearDate(cycle.start)">حذف محدودیت شروع</button>
+                    }
+                    <app-jalali-date-time [formControlName]="cycle.end" label="پایان عرضه (اختیاری)" />
+                    @if (form.controls[cycle.end].value !== null) {
+                      <button mat-button type="button" [disabled]="isSaving || blocked()" (click)="clearDate(cycle.end)">حذف محدودیت پایان</button>
+                    }
+                    @if (offerWindowError(cycle); as message) { <p role="alert">{{ message }}</p> }
+                  }
+                </div>
+              </div>
+            }
           </div>
-          <p>خالی گذاشتن مبلغ، آن دوره را حذف می‌کند. وضعیت و زمان‌بندی قیمت موجود بدون تغییر می‌ماند. مبلغ پایه باید عدد صحیح مثبت (ریال) باشد؛ برای خرید بدون پرداخت از کد تخفیف ۱۰۰٪ استفاده کنید.</p>
+          <p>خالی گذاشتن مبلغ، آن دوره را حذف می‌کند. تاریخ خالی یعنی بدون محدودیت زمانی. عرضه از لحظه شروع تا پیش از لحظه پایان فعال است.</p>
+          <p>با انتشار نسخه جدید، نسخه قبلی دیگر در کاتالوگ عمومی نمایش داده نمی‌شود؛ اگر شروع عرضه در آینده باشد، ممکن است تا آن زمان پلن قابل خرید نباشد.</p>
         </mat-card>
         <mat-card class="mb-25 p-3">
           <h5>ماژول‌های تجاری مستقیم (اختیاری)</h5>
@@ -151,7 +175,7 @@ interface CapabilityEditorRow extends CapabilityValue { modesText: string; }
           <p>مزیت توضیحی فقط متن معرفی است و هیچ دسترسی یا سهمیه‌ای ایجاد نمی‌کند.</p>
         </mat-card>
         <app-loading-button type="submit" [loading]="isSaving" label="ذخیره و بررسی انتشار"
-          loadingLabel="در حال ذخیره…" [disabled]="blocked() || form.invalid || !form.dirty" />
+          loadingLabel="در حال ذخیره…" [disabled]="blocked() || form.invalid || !form.dirty || !!offerWindowError(offerCycles[0]) || !!offerWindowError(offerCycles[1])" />
         @if (!form.dirty && !blocked()) {
           <button mat-stroked-button type="button" [disabled]="isSaving" (click)="reviewSaved()">بررسی انتشار</button>
         }
@@ -183,6 +207,7 @@ export class PlanEditComponent extends BaseFormComponent {
   readonly priceErrors = [{ type: 'min', message: 'مبلغ باید بیشتر از صفر باشد' },
     { type: 'max', message: 'مبلغ بیشتر از حد مجاز است' },
     { type: 'wholePrice', message: 'مبلغ باید عدد صحیح ریالی باشد' }];
+  readonly offerCycles = offerCycles;
   override form = new FormGroup({
     displayTitle: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(200)] }),
     displaySubtitle: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1000)] }),
@@ -191,6 +216,12 @@ export class PlanEditComponent extends BaseFormComponent {
     isRecommended: new FormControl(false, { nonNullable: true }),
     monthly: new FormControl<number | null>(null, [Validators.min(1), Validators.max(MAX_PLAN_PRICE), wholePrice]),
     yearly: new FormControl<number | null>(null, [Validators.min(1), Validators.max(MAX_PLAN_PRICE), wholePrice]),
+    monthlyActive: new FormControl(true, { nonNullable: true }),
+    yearlyActive: new FormControl(true, { nonNullable: true }),
+    monthlyStart: new FormControl<string | null>(null),
+    monthlyEnd: new FormControl<string | null>(null),
+    yearlyStart: new FormControl<string | null>(null),
+    yearlyEnd: new FormControl<string | null>(null),
   });
 
   constructor() {
@@ -224,10 +255,32 @@ export class PlanEditComponent extends BaseFormComponent {
           monthly: content.prices.find(p => p.billingCycle === 'monthly')?.amount ?? null,
           yearly: content.prices.find(p => p.billingCycle === 'yearly')?.amount ?? null,
         });
+        for (const cycle of this.offerCycles) {
+          const price = content.prices.find(p => p.billingCycle === cycle.amount);
+          this.form.controls[cycle.active].setValue(price?.isActive ?? true);
+          this.form.controls[cycle.start].setValue(price?.saleStartsAtUtc ?? null);
+          this.form.controls[cycle.end].setValue(price?.saleEndsAtUtc ?? null);
+        }
         this.form.markAsPristine(); this.draft.set(d);
       },
       error: () => { this.loading.set(false); this.error.set('دریافت پیش‌نویس ناموفق بود.'); },
     });
+  }
+
+  clearDate(field: OfferDate) {
+    if (this.isSaving || this.blocked()) return;
+    this.form.controls[field].setValue(null);
+    this.form.controls[field].markAsDirty();
+  }
+
+  offerWindowError(cycle: OfferCycle): string {
+    if (this.form.controls[cycle.amount].value === null) return '';
+    const start = this.form.controls[cycle.start].value, end = this.form.controls[cycle.end].value;
+    if ([start, end].some(value => value !== null &&
+        (!value.endsWith('Z') || !Number.isFinite(Date.parse(value))))) return 'تاریخ و ساعت معتبر انتخاب کنید یا محدودیت را حذف کنید.';
+    if (start !== null && end !== null && Date.parse(start) >= Date.parse(end))
+      return 'زمان پایان عرضه باید بعد از شروع باشد.';
+    return '';
   }
 
   toggleModule(code: string, checked: boolean) {
@@ -319,12 +372,17 @@ export class PlanEditComponent extends BaseFormComponent {
       this.error.set('عنوان و ترتیب نمایش معتبر نیست.'); return;
     }
     const prices: Price[] = [];
-    for (const [billingCycle, amount] of [['monthly', value.monthly], ['yearly', value.yearly]] as const) {
+    for (const cycle of this.offerCycles) {
+      const amount = value[cycle.amount];
       if (amount !== null) {
+        const windowError = this.offerWindowError(cycle);
+        if (windowError) { this.error.set(windowError); return; }
         if (!isValidPlanPrice(amount)) {
           this.error.set('مبلغ معتبر نیست.'); return;
         }
-        prices.push({ billingCycle, currency: 'IRR', amount });
+        prices.push({ billingCycle: cycle.amount, currency: 'IRR', amount,
+          isActive: value[cycle.active], saleStartsAtUtc: value[cycle.start],
+          saleEndsAtUtc: value[cycle.end], updateOfferMetadata: true });
       }
     }
     const capabilities = this.buildCapabilities();

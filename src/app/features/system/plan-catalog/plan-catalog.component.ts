@@ -12,7 +12,7 @@ import { CustomInputComponent, CustomCheckboxComponent } from '../../../shared/c
 import { Observable } from 'rxjs';
 import { PlanCatalogBillingComponent } from './plan-catalog-billing.component';
 import { GridColumn, GridComponent, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
-import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, DraftPreview, PendingOrder, PlanCatalogService, PlanRow, publicationIssueLabel } from './plan-catalog.service';
+import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, DraftPreview, PendingOrder, PlanCatalogService, PlanRow, Price, publicationIssueLabel } from './plan-catalog.service';
 
 @Component({
   selector: 'app-plan-catalog',
@@ -60,7 +60,7 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
           <h6>قیمت‌ها</h6>
           <ul>@for (price of detail.draft.content.prices ?? []; track $index) {
             <li>{{ cycle(price.billingCycle) }}: {{ money(price.amount, price.currency) }}
-              — {{ price.isActive === true ? 'فعال' : price.isActive === false ? 'غیرفعال' : 'وضعیت نامشخص' }}
+              — {{ offerState(price) }}
               @if (price.saleStartsAtUtc) { | شروع: {{ localDate(price.saleStartsAtUtc) }} }
               @if (price.saleEndsAtUtc) { | پایان: {{ localDate(price.saleEndsAtUtc) }} }
             </li>
@@ -300,6 +300,13 @@ export class PlanCatalogComponent {
       });
   }
   localDate(value: string) { return new Date(value).toLocaleString('fa-IR'); }
+  offerState(price: Price): string {
+    if (price.isActive !== true) return price.isActive === false ? 'غیرفعال' : 'وضعیت نامشخص';
+    if (price.saleEndsAtUtc && Date.parse(price.saleEndsAtUtc) <= Date.now()) return 'منقضی';
+    if (price.saleStartsAtUtc && Date.parse(price.saleStartsAtUtc) > Date.now()) return 'در انتظار شروع';
+    return 'فعال';
+  }
+
   cycle(value: string) { return value === 'monthly' ? 'ماهانه' : value === 'yearly' ? 'سالانه' : value; }
   money(value: number, currency: string) {
     return new Intl.NumberFormat('fa-IR').format(value) + ' ' + (currency === 'IRR' ? 'ریال' : currency);
