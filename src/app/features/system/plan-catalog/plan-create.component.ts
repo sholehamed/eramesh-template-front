@@ -18,6 +18,7 @@ import { PlanCatalogService } from './plan-catalog.service';
   template: `
     <app-page-header />
     <mat-card class="mb-25 p-3">
+      <h5>۱. مشخصات پلن</h5>
       @if (loading()) { <p role="status">در حال دریافت اطلاعات...</p> }
       @if (error()) { <p role="alert">{{ error() }}</p> }
       @if (ready()) {
@@ -37,9 +38,9 @@ import { PlanCatalogService } from './plan-catalog.service';
                 [showNeutralOption]="true" neutralOptionLabel="بدون والد" /></div>
             }
           </div>
-          <p>پلن جدید به صورت پیش‌نویس ذخیره می‌شود و تا انتشار، قابل خرید نیست.</p>
+          <p>پلن تا انتشار قابل خرید نیست. پس از ذخیره، در صورت داشتن دسترسی ویرایش، به مرحله قیمت‌گذاری و امکانات می‌روید.</p>
           <app-loading-button type="submit" [loading]="isSaving" [disabled]="form.invalid || blocked()"
-            label="ذخیره پیش‌نویس" loadingLabel="در حال ذخیره…" />
+            [label]="canEdit() ? 'ذخیره و ادامه' : 'ذخیره پیش‌نویس'" loadingLabel="در حال ذخیره…" />
           <button mat-button type="button" [disabled]="isSaving" (click)="back()">بازگشت</button>
         </form>
       } @else if (!loading()) {
@@ -55,6 +56,7 @@ export class PlanCreateComponent extends BaseFormComponent {
   private readonly destroyRef = inject(DestroyRef);
   readonly loading = signal(true);
   readonly ready = signal(false);
+  readonly canEdit = signal(false);
   readonly blocked = signal(false);
   readonly error = signal('');
   readonly parents = signal<{ id: string; name: string }[]>([]);
@@ -76,6 +78,7 @@ export class PlanCreateComponent extends BaseFormComponent {
       next: result => {
         this.loading.set(false);
         if (!result.canCreate) { this.error.set('دسترسی ایجاد پلن وجود ندارد.'); return; }
+        this.canEdit.set(result.canEdit);
         this.parents.set(result.plans.filter(p => p.isActive && p.latestPublishedVersionId)
           .map(p => ({ id: p.latestPublishedVersionId!, name: p.name })));
         this.ready.set(true);
@@ -102,7 +105,13 @@ export class PlanCreateComponent extends BaseFormComponent {
     this.service.create({ ...value, name: value.name.trim(), displayTitle: value.displayTitle.trim(),
       description: value.description.trim() || null, displaySubtitle: value.displaySubtitle.trim() || null })
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: () => { this.isSaving = false; this.form.markAsPristine(); this.feedback.show('success', 'پیش‌نویس پلن ذخیره شد.'); this.back(); },
+        next: result => {
+          this.isSaving = false; this.blocked.set(true); this.form.markAsPristine();
+          this.feedback.show('success', 'پیش‌نویس پلن ذخیره شد.');
+          if (this.canEdit() && result.id) {
+            void this.router.navigate(['/system/plan-catalog', result.id, 'edit']);
+          } else this.back();
+        },
         error: () => {
           this.isSaving = false; this.blocked.set(true);
           this.error.set('ذخیره تأیید نشد. برای جلوگیری از ایجاد تکراری، به فهرست برگردید و وضعیت را بررسی کنید.');

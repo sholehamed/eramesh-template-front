@@ -2,7 +2,7 @@ import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.
 import { LoadingButtonComponent } from '../../../shared/components/loading-button.component';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
@@ -12,7 +12,7 @@ import { CustomInputComponent, CustomCheckboxComponent } from '../../../shared/c
 import { Observable } from 'rxjs';
 import { PlanCatalogBillingComponent } from './plan-catalog-billing.component';
 import { GridColumn, GridComponent, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
-import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, DraftPreview, PendingOrder, PlanCatalogService, PlanRow } from './plan-catalog.service';
+import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, DraftPreview, PendingOrder, PlanCatalogService, PlanRow, publicationIssueLabel } from './plan-catalog.service';
 
 @Component({
   selector: 'app-plan-catalog',
@@ -37,27 +37,11 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
     } @else if (error()) {
       <p role="alert">{{ error() }}</p>
     } @else {
-      <app-grid title="پلن‌ها" [columns]="planColumns" [data]="plans()"
-        [autoLoad]="false" [enableSearch]="false" [enablePagination]="false"
-        [enableAddButton]="false" [enableActions]="true">
-        <ng-template #actionTemplate let-row>
-          @if (row.draftVersionId) {
-            <app-loading-button label="مشاهده پیش‌نویس" variant="text" [loading]="reviewId() === row.draftVersionId" (action)="review(row.draftVersionId)" loadingLabel="در حال بررسی…"
-              [disabled]="reviewing() || mutating()" />
-            @if (canEdit()) {
-              <button mat-button [disabled]="mutating() || reviewing()" [routerLink]="['/system/plan-catalog', row.draftVersionId, 'edit']">ویرایش</button>
-            }
-          } @else if (canRevise() && row.isActive && (row.latestVersionStatus === 'Published' || row.latestVersionStatus === 'Retired')) {
-            <app-loading-button label="نسخه جدید" variant="text" [loading]="mutation() === 'revise:' + row.id" (action)="revise(row)" loadingLabel="در حال ایجاد…"
-              [disabled]="reviewing() || mutating()" />
-          }
-        </ng-template>
-      </app-grid>
-      @if (plans()?.totalCount === 300) { <p>حداکثر ۳۰۰ پلن توسط سرویس برگردانده می‌شود.</p> }
+      @if (reviewing()) { <app-skeleton kind="rows" /> }
       @if (selected(); as detail) {
         <mat-card class="mb-3 p-3">
           <div class="d-flex justify-content-between align-items-center">
-            <h5>{{ detail.draft.content.displayTitle }} — نسخه {{ detail.draft.versionNumber }}</h5>
+            <h5>۳. بررسی انتشار — {{ detail.draft.content.displayTitle }} (نسخه {{ detail.draft.versionNumber }})</h5>
             <button mat-button [disabled]="mutating()" (click)="selected.set(null)">بستن</button>
           </div>
           <p>{{ detail.draft.content.displaySubtitle }}</p>
@@ -67,7 +51,7 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
           @if (detail.draft.parentPlanVersionId) { <p>نسخه والد: {{ detail.draft.parentPlanVersionId }}</p> }
           <p>وضعیت بررسی سرور: {{ detail.preview.canPublish ? 'آماده انتشار' : 'دارای موارد نیازمند اصلاح' }}</p>
           @if (detail.preview.issues.length) {
-            <ul>@for (issue of detail.preview.issues; track $index) { <li>{{ issue }}</li> }</ul>
+            <ul>@for (issue of detail.preview.issues; track $index) { <li>{{ issueLabel(issue) }}</li> }</ul>
           }
           <h6>ماژول‌های مستقیم</h6>
           <p>{{ detail.draft.content.moduleCodes?.join('، ') || 'بدون ماژول مستقیم' }}</p>
@@ -89,12 +73,35 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
           <ul>@for (item of detail.draft.content.displayItems ?? []; track $index) {
             <li>{{ item.title }} — {{ item.description }} ({{ item.kind }} {{ item.code || '' }}، ترتیب {{ item.sortOrder }}{{ item.isHighlighted ? '، برجسته' : '' }})</li>
           } @empty { <li>مورد نمایشی تعریف نشده است.</li> }</ul>
-          @if (detail.canPublish && detail.preview.canPublish === true) {
-            <app-loading-button label="انتشار نسخه بررسی‌شده" [loading]="mutation() === 'publish'" (action)="publish()" loadingLabel="در حال انتشار…"
-              [disabled]="reviewing() || mutating()" />
-          }
+          <div class="d-flex flex-wrap gap-2">
+            @if (canEdit()) {
+              <button mat-stroked-button type="button" [disabled]="reviewing() || mutating()"
+                [routerLink]="['/system/plan-catalog', detail.draft.id, 'edit']">اصلاح پیش‌نویس</button>
+            }
+            @if (detail.canPublish && detail.preview.canPublish === true) {
+              <app-loading-button label="انتشار نسخه بررسی‌شده" [loading]="mutation() === 'publish'" (action)="publish()" loadingLabel="در حال انتشار…"
+                [disabled]="reviewing() || mutating()" />
+            }
+          </div>
         </mat-card>
       }
+      <app-grid title="پلن‌ها" [columns]="planColumns" [data]="plans()"
+        [autoLoad]="false" [enableSearch]="false" [enablePagination]="false"
+        [enableAddButton]="false" [enableActions]="true">
+        <ng-template #actionTemplate let-row>
+          @if (row.draftVersionId) {
+            <app-loading-button label="مشاهده پیش‌نویس" variant="text" [loading]="reviewId() === row.draftVersionId" (action)="review(row.draftVersionId)" loadingLabel="در حال بررسی…"
+              [disabled]="reviewing() || mutating()" />
+            @if (canEdit()) {
+              <button mat-button [disabled]="mutating() || reviewing()" [routerLink]="['/system/plan-catalog', row.draftVersionId, 'edit']">ویرایش</button>
+            }
+          } @else if (canRevise() && row.isActive && (row.latestVersionStatus === 'Published' || row.latestVersionStatus === 'Retired')) {
+            <app-loading-button label="نسخه جدید" variant="text" [loading]="mutation() === 'revise:' + row.id" (action)="revise(row)" loadingLabel="در حال ایجاد…"
+              [disabled]="reviewing() || mutating()" />
+          }
+        </ng-template>
+      </app-grid>
+      @if (plans()?.totalCount === 300) { <p>حداکثر ۳۰۰ پلن توسط سرویس برگردانده می‌شود.</p> }
       <mat-card class="mb-3 p-3">
         <h5>ماژول‌های تجاری قابل عرضه</h5>
         <ul>@for (module of modules(); track module.code) {
@@ -138,11 +145,13 @@ export class PlanCatalogComponent {
   private readonly service = inject(PlanCatalogService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = inject(MatDialog);
+  private requestedReview = inject(ActivatedRoute).snapshot.queryParamMap.get('review');
   readonly canRevise = signal(false);
   readonly canAttest = signal(false);
   private readonly pendingOrders = signal<PendingOrder[]>([]);
   readonly selectedOrder = signal<PendingOrder | null>(null);
   readonly payable = canAttestOrder;
+  readonly issueLabel = publicationIssueLabel;
   readonly attestationForm = new FormGroup({
     receiptReference: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(6), Validators.maxLength(160)] }),
     paymentVerified: new FormControl(false, { nonNullable: true, validators: Validators.requiredTrue }),
@@ -226,6 +235,13 @@ export class PlanCatalogComponent {
           quotedLabel: new Date(order.quotedAtUtc).toLocaleString('fa-IR'),
         }))));
         this.loading.set(false);
+        // Consume once after a successful catalog read, never auto-publish.
+        const requested = this.requestedReview;
+        this.requestedReview = null;
+        if (requested) {
+          if (result.plans.some(plan => plan.draftVersionId === requested)) this.review(requested);
+          else this.notice.set('پیش‌نویس درخواستی دیگر در فهرست موجود نیست.');
+        }
       },
       error: () => { this.error.set('دریافت اطلاعات ناموفق بود. دسترسی و اتصال را بررسی کنید.'); this.loading.set(false); },
     });

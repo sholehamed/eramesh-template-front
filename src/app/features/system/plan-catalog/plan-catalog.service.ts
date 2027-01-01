@@ -70,6 +70,28 @@ export interface DraftPreview {
   issues: string[]; effectiveModuleCodes: string[];
 }
 
+/** Localized explanation of the server-owned publication checks. Unknown codes remain diagnosable. */
+export function publicationIssueLabel(issue: string): string {
+  switch (issue) {
+    case 'no_current_valid_price': return 'حداقل یک قیمت معتبر و فعال برای دوره ماهانه یا سالانه تعریف کنید.';
+    case 'missing_title': return 'عنوان نمایشی پلن را وارد کنید.';
+    case 'not_a_draft': return 'این نسخه دیگر پیش‌نویس نیست.';
+    case 'plan_missing_or_inactive': return 'پلن موجود یا فعال نیست.';
+    case 'plan_parent_version_mismatch':
+    case 'invalid_parent_publication':
+    case 'parent_version_wrong_plan':
+    case 'parent_cycle_or_excessive_depth': return 'نسخه والد یا زنجیره ارث‌بری پلن معتبر نیست.';
+    case 'unregistered_or_noncommercial_module': return 'یکی از ماژول‌ها ثبت نشده، غیرفعال یا غیرتجاری است.';
+    case 'unknown_capability_definition': return 'یکی از قابلیت‌ها در کاتالوگ محصول ثبت نشده است.';
+    case 'invalid_capability_owner': return 'ارتباط قابلیت با ماژول معتبر نیست.';
+    case 'invalid_capability_value': return 'مقدار یکی از قابلیت‌ها یا محدودیت‌ها معتبر نیست.';
+    case 'display_unowned_module': return 'یکی از موارد نمایشی به ماژولی خارج از پلن اشاره می‌کند.';
+    case 'display_unowned_capability': return 'یکی از موارد نمایشی به قابلیتی خارج از پلن اشاره می‌کند.';
+    case 'invalid_code_owned_resource_contract': return 'تعریف امکانات محصول در سرور معتبر نیست؛ با پشتیبانی تماس بگیرید.';
+    default: return 'مورد نیازمند بررسی: ' + issue;
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class PlanCatalogService {
   private readonly http = inject(HttpClient);
