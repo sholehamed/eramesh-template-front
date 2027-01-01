@@ -41,3 +41,6 @@ p {
 .site-header, .site-footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: var(--headingColor); padding-block: .5rem; }
 .site-name { font-weight: 700; overflow-wrap: anywhere; }
 .site-footer { justify-content: center; border-top: 1px solid var(--borderColor); color: var(--bodyColor); }
+
+.site-name { display: flex; align-items: center; gap: .75rem; }
+.tenant-brand-logo { max-width: 100px; height: 48px; object-fit: contain; }

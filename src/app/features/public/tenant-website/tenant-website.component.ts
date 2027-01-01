@@ -1,3 +1,4 @@
+import { ProductConfigurationService } from '../../../shared/services/product-configuration.service';
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -18,6 +19,7 @@ export class TenantWebsiteComponent implements OnInit {
   private readonly website = inject(PublicWebsiteService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
+  readonly product = inject(ProductConfigurationService);
   readonly response = signal<WebsiteResponse | null>(null);
   readonly state = computed(() => this.response()?.state ?? 'loading');
   readonly content = computed(() => { const response = this.response(); return response?.state === 'published' ? response.content : null; });

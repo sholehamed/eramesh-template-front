@@ -52,6 +52,7 @@ export class AvatarUploadComponent
   @Input() editable = true;
 
   // اگر خواستی سایز در گرید کوچک‌تر باشد
+  @Input() presentation: 'avatar' | 'brand' = 'avatar';
   @Input() size = 120;
 @Input() refresh=true
   @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;

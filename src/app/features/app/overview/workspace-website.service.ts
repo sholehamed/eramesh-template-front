@@ -1,9 +1,10 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { BffBrowserSessionService } from '../../../shared/services/bff-browser-session.service';
 import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
+import { brandEndpoint, TenantBrandState, TenantBrandSlot, validTenantBrand } from '../../../shared/services/product-configuration.service';
 import { WebsiteContent, validWebsiteContent } from '../../public/public-website.service';
 
 export interface WebsiteEditor {
@@ -31,6 +32,38 @@ export class WorkspaceWebsiteService {
     const session = this.workspace.session();
     if (!session || !this.canManage()) return throwError(() => new HttpErrorResponse({ status: 403 }));
     return this.http.get<WebsiteEditor>(this.url).pipe(map(value => this.validate(value, session.context.tenantId)));
+  }
+  readBrand() {
+    if (!this.canManage()) return throwError(() => new HttpErrorResponse({ status: 403 }));
+    return this.http.get<TenantBrandState>(brandEndpoint).pipe(map(value => {
+      if (!validTenantBrand(value)) throw new HttpErrorResponse({ status: 422 });
+      return value;
+    }));
+  }
+  previewBrand(slot: TenantBrandSlot) {
+    return this.http.get(brandEndpoint + '/' + slot, { responseType: 'blob' });
+  }
+  changeBrand(slot: TenantBrandSlot, expected: string | null, file: File | null) {
+    const before = this.workspace.session();
+    if (!before || !this.canManage()) return throwError(() => new HttpErrorResponse({ status: 403 }));
+    return this.workspace.load().pipe(
+      switchMap(() => {
+        const after = this.workspace.session();
+        if (!after || after.user.id !== before.user.id || after.context.tenantId !== before.context.tenantId || !this.canManage())
+          return throwError(() => new HttpErrorResponse({ status: 403 }));
+        return this.bff.csrf();
+      }),
+      switchMap(() => {
+        const url = this.url + '/brand/' + slot;
+        const headers = new HttpHeaders({ 'If-Match': '"' + (expected ?? 'none') + '"' });
+        return file ? this.http.put<TenantBrandState>(url, file, { headers: headers.set('Content-Type', file.type) }) :
+          this.http.delete<TenantBrandState>(url, { headers });
+      }),
+      map(value => {
+        if (!validTenantBrand(value)) throw new HttpErrorResponse({ status: 422 });
+        return value;
+      }),
+    );
   }
   change(current: WebsiteEditor, action: 'save' | 'publish' | 'unpublish', content: WebsiteContent | null) {
     const before = this.workspace.session();

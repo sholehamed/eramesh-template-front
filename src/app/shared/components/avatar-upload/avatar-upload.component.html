@@ -5,6 +5,7 @@
 
   <div
     class="avatar-container"
+    [class.brand-image-container]="presentation === 'brand'"
     [style.width.px]="size"
     [style.height.px]="size"
     [attr.aria-busy]="isUploading || externalBusy"
@@ -18,7 +19,7 @@
     />
 
     <ng-template #defaultAvatar>
-      <span class="avatar-image avatar-placeholder material-symbols-outlined" aria-hidden="true" [style.font-size.px]="size * 0.6">person</span>
+      <span class="avatar-image avatar-placeholder material-symbols-outlined" aria-hidden="true" [style.font-size.px]="size * 0.6">{{ presentation === 'brand' ? 'image' : 'person' }}</span>
     </ng-template>
 
     @if (canEdit) {
