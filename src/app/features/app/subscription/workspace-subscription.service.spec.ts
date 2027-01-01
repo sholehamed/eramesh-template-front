@@ -6,12 +6,12 @@ import { environment } from '../../../../environments/environment';
 import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
 import { BffBrowserSessionService } from '../../../shared/services/bff-browser-session.service';
 import { WorkspaceSubscriptionService, PlanOrder, OrderOffer, CapabilityUsage, SubscriptionSnapshot,
-  UsageProjection, usageForSubscription } from './workspace-subscription.service';
+  UsageProjection, usageForSubscription, requestedOffer } from './workspace-subscription.service';
 
 describe('WorkspaceSubscriptionService', () => {
   const tenant = '11111111-2222-3333-4444-555555555555';
   const versionId = '22222222-2222-3333-4444-555555555555';
-  const offer: OrderOffer = { versionId, title: 'Plan', cycle: 'monthly', amount: 12000 };
+  const offer: OrderOffer = { versionId, planKey: 'live', title: 'Plan', cycle: 'monthly', amount: 12000 };
   const order: PlanOrder = { id: '33333333-2222-3333-4444-555555555555', tenantId: tenant,
     planVersionId: versionId, status: 'Pending', billingCycle: 'monthly', currency: 'IRR', grossAmount: 12000,
     discountAmount: 0, netAmount: 12000, quotedAtUtc: '2026-12-28T00:00:00Z', settledAtUtc: null,
@@ -177,6 +177,23 @@ describe('WorkspaceSubscriptionService', () => {
     allowed = false;
     service.history(service.context()!, 2, 10).subscribe({ error: err => expect(err.status).toBe(403) });
     http.expectNone(req => req.url === endpoint);
+  });
+
+  it('matches only the original plan and cycle against current offers without initiating an order', () => {
+    const endpoint = environment.apiUrl + '/tenant/workspace/subscription/me';
+    const current = { status: 'NotSubscribed', reason: 'no_active_subscription', subscriptionId: null,
+      planVersionId: null, startsAtUtc: null, endsAtUtc: null, hasCommercialEntitlement: false,
+      moduleCodes: [], capabilities: [], requestedPlanKey: 'live', requestedBillingCycle: 'monthly' };
+    service.currentSubscription(service.context()!).subscribe(row => {
+      expect(requestedOffer(row, [offer])).toBe(offer);
+      expect(requestedOffer(row, [{ ...offer, cycle: 'yearly' }])).toBeNull();
+      expect(requestedOffer(row, [{ ...offer, planKey: 'other' }])).toBeNull();
+      expect(requestedOffer({ ...row, status: 'Pending' }, [offer])).toBeNull();
+    });
+    http.expectOne(endpoint).flush(current);
+    http.expectNone(url);
+    service.currentSubscription(service.context()!).subscribe(row => expect(requestedOffer(row, [offer])).toBeNull());
+    http.expectOne(endpoint).flush({ ...current, requestedBillingCycle: 'invalid' });
   });
 
   it('only quotes versioned positive IRR offers and sends selection, not amount or tenant', () => {

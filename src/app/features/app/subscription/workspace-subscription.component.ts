@@ -9,7 +9,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { catchError, EMPTY, finalize, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { ConfirmDialogComponent, GridColumn, GridComponent, GridQuery, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
 import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, OrderHistoryPage, PlanOrder, SubscriptionSnapshot,
-  UsageProjection, usageForSubscription, subscriptionLabel, remainingDays, subscriptionDate, WorkspaceSubscriptionService } from './workspace-subscription.service';
+  UsageProjection, usageForSubscription, requestedOffer, subscriptionLabel, remainingDays, subscriptionDate, WorkspaceSubscriptionService } from './workspace-subscription.service';
 
 @Component({
   selector: 'app-workspace-subscription',
@@ -161,6 +161,12 @@ import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, OrderHi
         <mat-card class="mb-25 border-radius">
           <mat-card-header><mat-card-title>پلن‌های قابل سفارش</mat-card-title></mat-card-header>
           <mat-card-content>
+            @if (signupOffer(); as selected) {
+              <p role="status">پلن انتخابی هنگام ثبت‌نام: {{ selected.title }} — {{ cycleLabel(selected.cycle) }}.
+                مبلغ فعلی {{ money(selected.amount) }} ریال است. برای خرید، سفارش این پلن را ایجاد کنید.</p>
+            } @else if (subscription()?.status === 'NotSubscribed' && subscription()?.requestedPlanKey) {
+              <p role="status">پلن یا دوره انتخاب‌شده هنگام ثبت‌نام دیگر قابل سفارش نیست. یک گزینه موجود انتخاب کنید.</p>
+            }
             @if (!offers().length) { <p>در حال حاضر طرح قابل خرید منتشر نشده است.</p> }
             @if (offers().length) {
               <form [formGroup]="couponForm">
@@ -169,11 +175,12 @@ import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, OrderHi
               </form>
             }
             <div class="row">
-              @for (offer of offers(); track offer.versionId + offer.cycle) {
+              @for (offer of orderedOffers(); track offer.versionId + offer.cycle) {
                 <div class="col-md-6 col-lg-4">
                   <mat-card class="mb-25 border-radius">
                     <mat-card-header><mat-card-title>{{ offer.title }}</mat-card-title></mat-card-header>
                     <mat-card-content>
+                      @if (offer === signupOffer()) { <p>انتخاب شما هنگام ثبت‌نام</p> }
                       <p>{{ cycleLabel(offer.cycle) }}</p>
                       <p>{{ money(offer.amount) }} ریال</p>
                       <button mat-flat-button type="button" [disabled]="busy() || historyLoading() || couponForm.invalid" (click)="create(offer)">ایجاد سفارش</button>
@@ -201,6 +208,11 @@ export class WorkspaceSubscriptionComponent implements OnInit {
   readonly historyLoading = signal(false);
   readonly historyError = signal('');
   readonly offers = signal<OrderOffer[]>([]);
+  readonly signupOffer = computed(() => requestedOffer(this.subscription(), this.offers()));
+  readonly orderedOffers = computed(() => {
+    const selected = this.signupOffer();
+    return selected ? [selected, ...this.offers().filter(x => x !== selected)] : this.offers();
+  });
   readonly loading = signal(false);
   readonly busy = signal(false);
   readonly blocked = signal(false);
