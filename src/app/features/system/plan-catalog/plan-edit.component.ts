@@ -26,7 +26,7 @@ interface CapabilityEditorRow extends CapabilityValue { modesText: string; }
     @if (draft(); as current) {
       <form [formGroup]="form" (ngSubmit)="submit()">
         <mat-card class="mb-25 p-3">
-          <h5>{{ current.planCode }} — نسخه {{ current.versionNumber }}</h5>
+          <h5>۲. تکمیل پیش‌نویس — {{ current.planCode }} (نسخه {{ current.versionNumber }})</h5>
           <div class="row">
             <div class="col-md-6"><app-custom-input controlName="displayTitle" label="عنوان نمایشی"
               [validationErrors]="requiredErrors" /></div>
@@ -56,7 +56,7 @@ interface CapabilityEditorRow extends CapabilityValue { modesText: string; }
           @if (current.parentPlanVersionId) { <p>ماژول‌های ارث‌رسیده از والد در این بخش تغییر نمی‌کنند.</p> }
         </mat-card>
         <mat-card class="mb-25 p-3">
-          <h5>قابلیت‌ها و محدودیت‌های مستقیم</h5>
+          <h5>قابلیت‌ها و محدودیت‌های مستقیم (اختیاری)</h5>
           @if (availableCapabilities().length) {
             <mat-form-field>
               <mat-label>افزودن قابلیت ثبت‌شده</mat-label>
@@ -145,8 +145,11 @@ interface CapabilityEditorRow extends CapabilityValue { modesText: string; }
           }
           <p>مزیت توضیحی فقط متن معرفی است و هیچ دسترسی یا سهمیه‌ای ایجاد نمی‌کند.</p>
         </mat-card>
-        <app-loading-button type="submit" [loading]="isSaving" label="ذخیره پیش‌نویس"
+        <app-loading-button type="submit" [loading]="isSaving" label="ذخیره و بررسی انتشار"
           loadingLabel="در حال ذخیره…" [disabled]="blocked() || form.invalid || !form.dirty" />
+        @if (!form.dirty && !blocked()) {
+          <button mat-stroked-button type="button" [disabled]="isSaving" (click)="reviewSaved()">بررسی انتشار</button>
+        }
         <button mat-button type="button" [disabled]="isSaving" (click)="back()">بازگشت</button>
       </form>
     } @else if (!loading()) {
@@ -290,6 +293,16 @@ export class PlanEditComponent extends BaseFormComponent {
   override get hasPendingChanges() { return this.isSaving || super.hasPendingChanges; }
   override canDeactivate() { return this.isSaving ? false : super.canDeactivate(); }
 
+  reviewSaved() {
+    const current = this.draft();
+    if (!current || this.isSaving || this.blocked() || this.form.dirty) return;
+    this.openReview(current.id);
+  }
+
+  private openReview(versionId: string) {
+    void this.router.navigate(this.backUrl, { queryParams: { review: versionId } });
+  }
+
   submit() {
     const current = this.draft();
     if (!current || this.isSaving || this.blocked()) return;
@@ -327,7 +340,7 @@ export class PlanEditComponent extends BaseFormComponent {
       displayOrder: value.displayOrder, isRecommended: value.isRecommended,
       moduleCodes: this.selectedModules(), prices, capabilities, displayItems,
     }, current.fingerprint).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => { this.isSaving = false; this.form.markAsPristine(); this.back(); },
+      next: () => { this.isSaving = false; this.blocked.set(true); this.form.markAsPristine(); this.openReview(current.id); },
       error: () => {
         this.isSaving = false; this.blocked.set(true);
         this.error.set('ذخیره تأیید نشد؛ ممکن است پیش‌نویس تغییر کرده باشد. برای بررسی و ادامه، پیش‌نویس را مجدداً باز کنید.');

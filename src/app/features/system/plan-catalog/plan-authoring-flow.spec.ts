@@ -1,0 +1,122 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { of, Subject, throwError } from 'rxjs';
+import { FeedbackService } from '../../../shared/services/feedback.service';
+import { PlanCreateComponent } from './plan-create.component';
+import { PlanEditComponent } from './plan-edit.component';
+import { PlanCatalogComponent } from './plan-catalog.component';
+import { CatalogOperation, DraftDetails, PlanCatalogService, PlanRow, publicationIssueLabel } from './plan-catalog.service';
+
+describe('Plan authoring handoff', () => {
+  const id = '11111111-2222-3333-4444-555555555555';
+  const plan: PlanRow = { id: '22222222-2222-3333-4444-555555555555', code: 'base', name: 'Base',
+    isActive: true, parentPlanId: null, draftVersionId: id, latestVersionNumber: 1,
+    latestVersionStatus: 'Draft', publishedVersions: 0, latestPublishedVersionId: null };
+  const draft: DraftDetails = { id, planId: plan.id, planCode: plan.code, versionNumber: 1,
+    parentPlanVersionId: null, fingerprint: 'a'.repeat(64), eligibleCapabilities: [],
+    content: { displayTitle: 'Base', displaySubtitle: null, badgeText: null, isRecommended: false,
+      displayOrder: 0, moduleCodes: [], prices: [], capabilities: [], displayItems: [] } };
+  const receipt: CatalogOperation = { ok: true, code: 'draft_created', id };
+  const load = (canEdit = true, plans = [plan]) => ({ plans, modules: [], orders: [],
+    canCreate: true, canEdit, canRevise: false, canAttest: false });
+
+  function setup(service: object, review?: string) {
+    TestBed.configureTestingModule({ providers: [
+      provideRouter([]),
+      { provide: MatDialog, useValue: {} },
+      { provide: FeedbackService, useValue: { show: () => {} } },
+      { provide: PlanCatalogService, useValue: service },
+    ] });
+    const route = TestBed.inject(ActivatedRoute);
+    route.snapshot.params = { versionId: id };
+    route.snapshot.queryParams = review ? { review } : {};
+    return vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+  }
+
+  it('continues to the exact created draft only after the server receipt and with edit access', () => {
+    const result = new Subject<CatalogOperation>();
+    const create = vi.fn(() => result);
+    const navigate = setup({ load: () => of(load()), create });
+    const page = TestBed.createComponent(PlanCreateComponent).componentInstance;
+    page.form.patchValue({ code: 'base', name: 'Base', displayTitle: 'Base' });
+    page.form.markAsDirty();
+    page.submit();
+    page.submit();
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(navigate).not.toHaveBeenCalled();
+    result.next(receipt);
+    expect(navigate).toHaveBeenCalledWith(['/system/plan-catalog', id, 'edit']);
+    expect(page.hasPendingChanges).toBe(false);
+    page.submit();
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns to the catalog when the creator has no edit access', () => {
+    const navigate = setup({ load: () => of(load(false)), create: () => of(receipt) });
+    const page = TestBed.createComponent(PlanCreateComponent).componentInstance;
+    page.form.patchValue({ code: 'base', name: 'Base', displayTitle: 'Base' });
+    page.submit();
+    expect(navigate).toHaveBeenCalledWith(['/system/plan-catalog']);
+  });
+
+  it('does not continue on a failed create', () => {
+    const navigate = setup({ load: () => of(load()), create: () => throwError(() => new Error('offline')) });
+    const page = TestBed.createComponent(PlanCreateComponent).componentInstance;
+    page.form.patchValue({ code: 'base', name: 'Base', displayTitle: 'Base' });
+    page.submit();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(page.blocked()).toBe(true);
+  });
+
+  it('reviews a saved version without writing again, but requires save for dirty changes', () => {
+    const result = new Subject<CatalogOperation>();
+    const save = vi.fn(() => result);
+    const navigate = setup({ edit: () => of({ draft, modules: [] }), save });
+    const page = TestBed.createComponent(PlanEditComponent).componentInstance;
+    page.reviewSaved();
+    expect(navigate).toHaveBeenCalledWith(['/system/plan-catalog'], { queryParams: { review: id } });
+    expect(save).not.toHaveBeenCalled();
+    navigate.mockClear();
+    page.form.controls.monthly.setValue(10000);
+    page.form.markAsDirty();
+    page.reviewSaved();
+    expect(navigate).not.toHaveBeenCalled();
+    page.submit();
+    expect(save).toHaveBeenCalledWith(id, expect.objectContaining({
+      prices: [{ billingCycle: 'monthly', currency: 'IRR', amount: 10000 }],
+    }), draft.fingerprint);
+    expect(navigate).not.toHaveBeenCalled();
+    result.next({ ok: true, id, code: 'draft_saved' });
+    expect(navigate).toHaveBeenCalledWith(['/system/plan-catalog'], { queryParams: { review: id } });
+    expect(page.hasPendingChanges).toBe(false);
+  });
+
+  it('loads the requested existing draft once, without any automatic publish', () => {
+    const review = vi.fn(() => of({ draft, preview: { versionId: id, versionNumber: 1,
+      fingerprint: draft.fingerprint, canPublish: false, issues: ['no_current_valid_price'], effectiveModuleCodes: [] },
+      canPublish: true }));
+    const publish = vi.fn();
+    setup({ load: () => of(load()), review, publish }, id);
+    const page = TestBed.createComponent(PlanCatalogComponent).componentInstance;
+    expect(review).toHaveBeenCalledWith(id);
+    expect(page.selected()?.preview.canPublish).toBe(false);
+    page.publish();
+    expect(publish).not.toHaveBeenCalled();
+    page.load();
+    expect(review).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not review an arbitrary or stale version absent from the returned catalog', () => {
+    const review = vi.fn();
+    setup({ load: () => of(load(true, [])), review }, id);
+    const page = TestBed.createComponent(PlanCatalogComponent).componentInstance;
+    expect(review).not.toHaveBeenCalled();
+    expect(page.notice()).toContain('پیش‌نویس');
+  });
+
+  it('translates publication checks while retaining unknown diagnostic codes', () => {
+    expect(publicationIssueLabel('no_current_valid_price')).toContain('قیمت معتبر');
+    expect(publicationIssueLabel('new_server_code')).toContain('new_server_code');
+  });
+});
