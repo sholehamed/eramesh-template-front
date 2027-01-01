@@ -144,8 +144,9 @@ describe('Plan authoring handoff', () => {
     expect(page.step()).toBe('preview');
   });
 
-  it('renders the wizard with one selected section and keeps existing form controls mounted', () => {
-    setup({ edit: () => of({ draft, modules: [] }) });
+  it('renders the wizard and saves a whole IRR price typed into the actual input', () => {
+    const save = vi.fn(() => new Subject<CatalogOperation>());
+    setup({ edit: () => of({ draft, modules: [] }), save });
     const fixture = TestBed.createComponent(PlanEditComponent);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
@@ -157,7 +158,13 @@ describe('Plan authoring handoff', () => {
     nav[1].click(); fixture.detectChanges();
     expect(title.closest('mat-card')?.hasAttribute('hidden')).toBe(true);
     expect(host.querySelector('#monthly')?.closest('mat-card')?.hasAttribute('hidden')).toBe(false);
-    fixture.componentInstance.form.controls.monthly.setValue(10000);
+    const monthly = host.querySelector<HTMLInputElement>('#monthly')!;
+    monthly.value = '1000000';
+    monthly.dispatchEvent(new Event('input', { bubbles: true }));
+    monthly.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.form.controls.monthly.value).toBe(1000000);
+    expect(fixture.componentInstance.form.controls.monthly.valid).toBe(true);
     nav[4].click(); fixture.detectChanges();
     const card = host.querySelector('app-plan-card')!;
     expect(card.querySelector('h3')?.textContent).toBe('Base');
@@ -167,6 +174,12 @@ describe('Plan authoring handoff', () => {
     nav[0].click(); fixture.detectChanges();
     expect(host.querySelector('#displayTitle')).toBe(title);
     expect(title.closest('mat-card')?.hasAttribute('hidden')).toBe(false);
+    nav[4].click(); fixture.detectChanges();
+    fixture.componentInstance.submit();
+    expect(save).toHaveBeenCalledWith(id, expect.objectContaining({
+      prices: [{ billingCycle: 'monthly', currency: 'IRR', amount: 1000000, isActive: true,
+        saleStartsAtUtc: null, saleEndsAtUtc: null, updateOfferMetadata: true }],
+    }), draft.fingerprint);
   });
 
   it('projects only valid currently offered draft prices, with inclusive start and exclusive end', () => {
