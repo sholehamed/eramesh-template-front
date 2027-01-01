@@ -6,6 +6,7 @@ import { FeedbackService } from '../../../shared/services/feedback.service';
 import { PlanCreateComponent } from './plan-create.component';
 import { PlanEditComponent } from './plan-edit.component';
 import { PlanCatalogComponent } from './plan-catalog.component';
+import { PlanCatalogBillingService } from './plan-catalog-billing.service';
 import { CatalogOperation, DraftDetails, PlanCatalogService, PlanRow, publicationIssueLabel } from './plan-catalog.service';
 
 describe('Plan authoring handoff', () => {
@@ -27,6 +28,7 @@ describe('Plan authoring handoff', () => {
       { provide: MatDialog, useValue: {} },
       { provide: FeedbackService, useValue: { show: () => {} } },
       { provide: PlanCatalogService, useValue: service },
+      { provide: PlanCatalogBillingService, useValue: { load: () => of({ canCoupons: false, canPayment: false, coupons: [], payments: [] }) } },
     ] });
     const route = TestBed.inject(ActivatedRoute);
     route.snapshot.params = { versionId: id };
@@ -155,6 +157,59 @@ describe('Plan authoring handoff', () => {
     const page = TestBed.createComponent(PlanCatalogComponent).componentInstance;
     expect(review).not.toHaveBeenCalled();
     expect(page.notice()).toContain('پیش‌نویس');
+  });
+
+  it('separates plan management, pending orders and lazy billing while retaining the actual published and draft counts', () => {
+    const published = { ...plan, id: 'published-plan', draftVersionId: null,
+      latestPublishedVersionId: 'published-version', latestVersionStatus: 'Published' };
+    setup({ load: () => of(load(true, [plan, published])) });
+    const page = TestBed.createComponent(PlanCatalogComponent).componentInstance;
+    expect(page.section()).toBe('plans');
+    expect(page.codesOpened()).toBe(false);
+    expect(page.publishedCount()).toBe(1);
+    expect(page.draftCount()).toBe(1);
+    page.selectSection('orders');
+    expect(page.section()).toBe('orders');
+    page.attestationForm.patchValue({ receiptReference: 'receipt-reference', paymentVerified: true });
+    page.selectSection('codes');
+    expect(page.codesOpened()).toBe(true);
+    expect(page.attestationForm.controls.receiptReference.value).toBe('');
+    page.selectSection('plans');
+    expect(page.codesOpened()).toBe(true);
+    page.mutation.set('confirming');
+    page.selectSection('orders');
+    expect(page.section()).toBe('plans');
+  });
+
+  it('renders only the chosen catalog section and keeps the single-use code visible until dismissed', () => {
+    const loadCatalog = vi.fn(() => of(load()));
+    setup({ load: loadCatalog });
+    const fixture = TestBed.createComponent(PlanCatalogComponent);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('app-grid[title="پلن‌ها"]')).not.toBeNull();
+    expect(host.querySelector('app-grid[title="سفارش‌های در انتظار پرداخت"]')).toBeNull();
+    expect(host.querySelector('app-plan-catalog-billing')).toBeNull();
+
+    const nav = () => Array.from(host.querySelectorAll<HTMLButtonElement>('.catalog-section'));
+    nav()[1].click(); fixture.detectChanges();
+    expect(host.querySelector('app-grid[title="پلن‌ها"]')).toBeNull();
+    expect(host.querySelector('app-grid[title="سفارش‌های در انتظار پرداخت"]')).not.toBeNull();
+    nav()[2].click(); fixture.detectChanges();
+    expect(host.querySelector('app-grid[title="سفارش‌های در انتظار پرداخت"]')).toBeNull();
+    const billing = fixture.componentInstance.billing()!;
+    billing.secret.set('single-use-code');
+    fixture.detectChanges();
+    expect(nav().every(button => button.disabled)).toBe(true);
+    fixture.componentInstance.selectSection('plans');
+    fixture.componentInstance.load();
+    expect(loadCatalog).toHaveBeenCalledTimes(1);
+    expect(host.textContent).toContain('single-use-code');
+    billing.dismiss(); fixture.detectChanges();
+    nav()[0].click(); fixture.detectChanges();
+    expect(host.querySelector('section[aria-label="کدهای تخفیف و پرداخت"]')?.hasAttribute('hidden')).toBe(true);
+    expect(fixture.componentInstance.billing()).toBe(billing);
+    expect(host.textContent).not.toContain('single-use-code');
   });
 
   it('translates publication checks while retaining unknown diagnostic codes', () => {

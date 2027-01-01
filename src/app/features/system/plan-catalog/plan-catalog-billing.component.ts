@@ -17,6 +17,7 @@ const titleControl = () => new FormControl('', { nonNullable: true, validators: 
 const startControl = () => new FormControl(now(), { nonNullable: true, validators: Validators.required });
 const endControl = () => new FormControl(tomorrow(), { nonNullable: true, validators: Validators.required });
 const positiveControl = (value: number) => new FormControl(value, { nonNullable: true, validators: [Validators.required, Validators.min(1)] });
+type CodeKind = 'coupon' | 'payment';
 type BillingAction = 'issueCoupon' | 'issuePayment' | `disableCoupon:${string}` | `disablePayment:${string}`;
 
 @Component({
@@ -27,8 +28,25 @@ type BillingAction = 'issueCoupon' | 'issuePayment' | `disableCoupon:${string}` 
       <p role="status">در حال دریافت اطلاعات کدها…</p>
       <app-skeleton kind="rows" />
     }
-    @if (error()) { <p role="alert">{{ error() }}</p>
-      <button mat-button [disabled]="busy() || loading() || !!secret()" (click)="load()">بروزرسانی کدها</button>
+    @if (error()) { <p role="alert">{{ error() }}</p> }
+    @if (!loading() && !secret()) {
+      <div class="action-toolbar mb-3">
+        @if (canCoupons()) {
+          <button mat-stroked-button type="button" class="code-kind" [class.current]="kind() === 'coupon'"
+            [attr.aria-current]="kind() === 'coupon' ? 'page' : null" [disabled]="busy()"
+            (click)="selectKind('coupon')">کد تخفیف</button>
+        }
+        @if (canPayment()) {
+          <button mat-stroked-button type="button" class="code-kind" [class.current]="kind() === 'payment'"
+            [attr.aria-current]="kind() === 'payment' ? 'page' : null" [disabled]="busy()"
+            (click)="selectKind('payment')">کد پرداخت</button>
+        }
+        <app-loading-button label="به‌روزرسانی کدها" variant="outlined" icon="refresh" [loading]="loading()"
+          [disabled]="busy()" (action)="load()" />
+      </div>
+      @if (!error() && !canCoupons() && !canPayment()) {
+        <p role="status">دسترسی مدیریت کدهای تخفیف یا پرداخت ندارید.</p>
+      }
     }
     @if (notice()) { <p role="status">{{ notice() }}</p> }
     @if (secret(); as code) {
@@ -39,9 +57,10 @@ type BillingAction = 'issueCoupon' | 'issuePayment' | `disableCoupon:${string}` 
         <button mat-flat-button (click)="dismiss()">کد را ثبت کردم</button>
       </mat-card>
     }
-    @if (canCoupons() && !secret()) {
+    @if (kind() === 'coupon' && canCoupons() && !secret()) {
       <mat-card class="mb-25 p-3">
-        <h5>کد تخفیف</h5>
+        <h5>صدور کد تخفیف</h5>
+        <p>کد تخفیف مبلغ سفارش را کاهش می‌دهد؛ به‌تنهایی پرداخت محسوب نمی‌شود.</p>
         <form [formGroup]="couponForm" (ngSubmit)="issueCoupon()">
           <div class="row">
             <div class="col-md-4"><app-custom-input controlName="title" label="عنوان" /></div>
@@ -79,9 +98,9 @@ type BillingAction = 'issueCoupon' | 'issuePayment' | `disableCoupon:${string}` 
         </ng-template>
       </app-grid>
     }
-    @if (canPayment() && !secret()) {
+    @if (kind() === 'payment' && canPayment() && !secret()) {
       <mat-card class="mb-25 p-3">
-        <h5>کد پرداخت</h5>
+        <h5>صدور کد پرداخت</h5>
         <form [formGroup]="paymentForm" (ngSubmit)="issuePayment()">
           <div class="row">
             <div class="col-md-6"><app-custom-input controlName="title" label="عنوان" /></div>
@@ -113,6 +132,9 @@ type BillingAction = 'issueCoupon' | 'issuePayment' | `disableCoupon:${string}` 
       </app-grid>
     }
   `,
+  styles: `
+    .code-kind.current { color: var(--headingColor); border-color: var(--primaryColor); background: var(--surfaceColor); font-weight: 600; }
+  `,
 })
 export class PlanCatalogBillingComponent {
   durationLabel(value: { startsAtUtc: string; endsAtUtc: string }): string {
@@ -142,6 +164,12 @@ export class PlanCatalogBillingComponent {
   readonly error = signal('');
   readonly notice = signal('');
   readonly secret = signal('');
+  readonly kind = signal<CodeKind>('coupon');
+  selectKind(kind: CodeKind) {
+    if (this.busy() || this.loading() || this.secret() ||
+        (kind === 'coupon' ? !this.canCoupons() : !this.canPayment())) return;
+    this.kind.set(kind);
+  }
   readonly canCoupons = signal(false);
   readonly canPayment = signal(false);
   private readonly coupons = signal<CouponRow[]>([]);
@@ -185,6 +213,8 @@ export class PlanCatalogBillingComponent {
       next: result => {
         this.canCoupons.set(result.canCoupons); this.canPayment.set(result.canPayment);
         this.coupons.set(result.coupons); this.payments.set(result.payments);
+        if (this.kind() === 'coupon' && !result.canCoupons && result.canPayment) this.kind.set('payment');
+        if (this.kind() === 'payment' && !result.canPayment && result.canCoupons) this.kind.set('coupon');
       },
       error: () => this.error.set('دریافت کدها ناموفق بود. دسترسی و اتصال را بررسی کنید.'),
     });

@@ -1,6 +1,6 @@
 import { SkeletonComponent } from '../../../shared/components/skeleton/skeleton.component';
 import { LoadingButtonComponent } from '../../../shared/components/loading-button.component';
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -14,21 +14,31 @@ import { PlanCatalogBillingComponent } from './plan-catalog-billing.component';
 import { GridColumn, GridComponent, PageHeaderComponent, PagedList } from '../../../shared/components/grid-components';
 import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, DraftPreview, PendingOrder, PlanCatalogService, PlanRow, Price, publicationIssueLabel } from './plan-catalog.service';
 
+type CatalogSection = 'plans' | 'orders' | 'codes';
+
 @Component({
   selector: 'app-plan-catalog',
   imports: [SkeletonComponent, LoadingButtonComponent, PageHeaderComponent, GridComponent, MatCardModule, MatButtonModule, RouterLink, PlanCatalogBillingComponent, ReactiveFormsModule, CustomInputComponent, CustomCheckboxComponent],
   template: `
     <app-page-header />
     <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mb-3">
-      <p class="mb-0">کاتالوگ مرکزی پلن‌ها و سفارش‌های در انتظار پرداخت</p>
+      <nav class="d-flex flex-wrap gap-2" aria-label="بخش‌های مدیریت پلن و اشتراک">
+        @for (item of sections; track item.id) {
+          <button mat-stroked-button type="button" class="catalog-section"
+            [class.current]="section() === item.id" [attr.aria-current]="section() === item.id ? 'page' : null"
+            [disabled]="loading() || sectionLocked()" (click)="selectSection(item.id)">{{ item.label }}</button>
+        }
+      </nav>
       <div class="action-toolbar">
-        @if (canCreate() && !loading() && !error() && !mutating()) {
+        @if (section() === 'plans' && canCreate() && !loading() && !error() && !mutating()) {
           <button mat-flat-button type="button" routerLink="/system/plan-catalog/create">
             <i class="material-symbols-outlined" aria-hidden="true">add</i>پلن جدید
           </button>
         }
-        <app-loading-button label="به‌روزرسانی" icon="refresh" variant="outlined" [loading]="loading()" (action)="load()" loadingLabel="در حال دریافت…"
-              [disabled]="reviewing() || mutating()" />
+        @if (section() !== 'codes' || error() || loading()) {
+          <app-loading-button label="به‌روزرسانی" icon="refresh" variant="outlined" [loading]="loading()" (action)="load()" loadingLabel="در حال دریافت…"
+                [disabled]="sectionLocked()" />
+        }
       </div>
     </div>
     @if (notice()) { <p role="status">{{ notice() }}</p> }
@@ -37,11 +47,17 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
     } @else if (error()) {
       <p role="alert">{{ error() }}</p>
     } @else {
+      @if (section() === 'plans') {
+      <div class="catalog-counts mb-3">
+        <mat-card class="p-3"><span>پلن‌های موجود در فهرست</span><strong>{{ count(plans()?.totalCount ?? 0) }}</strong></mat-card>
+        <mat-card class="p-3"><span>دارای نسخه منتشرشده</span><strong>{{ count(publishedCount()) }}</strong></mat-card>
+        <mat-card class="p-3"><span>دارای پیش‌نویس</span><strong>{{ count(draftCount()) }}</strong></mat-card>
+      </div>
       @if (reviewing()) { <app-skeleton kind="rows" /> }
       @if (selected(); as detail) {
         <mat-card class="mb-3 p-3">
           <div class="d-flex justify-content-between align-items-center">
-            <h5>۳. بررسی انتشار — {{ detail.draft.content.displayTitle }} (نسخه {{ detail.draft.versionNumber }})</h5>
+            <h5>بررسی نهایی انتشار — {{ detail.draft.content.displayTitle }} (نسخه {{ detail.draft.versionNumber }})</h5>
             <button mat-button [disabled]="mutating()" (click)="selected.set(null)">بستن</button>
           </div>
           <p>{{ detail.draft.content.displaySubtitle }}</p>
@@ -90,7 +106,7 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
         [enableAddButton]="false" [enableActions]="true">
         <ng-template #actionTemplate let-row>
           @if (row.draftVersionId) {
-            <app-loading-button label="مشاهده پیش‌نویس" variant="text" [loading]="reviewId() === row.draftVersionId" (action)="review(row.draftVersionId)" loadingLabel="در حال بررسی…"
+            <app-loading-button label="بررسی انتشار" variant="text" [loading]="reviewId() === row.draftVersionId" (action)="review(row.draftVersionId)" loadingLabel="در حال بررسی…"
               [disabled]="reviewing() || mutating()" />
             @if (canEdit()) {
               <button mat-button [disabled]="mutating() || reviewing()" [routerLink]="['/system/plan-catalog', row.draftVersionId, 'edit']">ویرایش</button>
@@ -102,12 +118,22 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
         </ng-template>
       </app-grid>
       @if (plans()?.totalCount === 300) { <p>حداکثر ۳۰۰ پلن توسط سرویس برگردانده می‌شود.</p> }
+      @if (plans()?.totalCount === 0) {
+        <mat-card class="mb-3 p-3">
+          <h5>هنوز پلنی تعریف نشده است</h5>
+          <p>برای شروع، یک پلن بسازید؛ سپس قیمت و امکانات آن را تنظیم و نسخه را منتشر کنید.</p>
+          @if (canCreate()) { <a mat-flat-button routerLink="/system/plan-catalog/create">ایجاد نخستین پلن</a> }
+        </mat-card>
+      }
       <mat-card class="mb-3 p-3">
-        <h5>ماژول‌های تجاری قابل عرضه</h5>
+        <h5>امکانات تجاری قابل انتخاب در پلن‌ها</h5>
         <ul>@for (module of modules(); track module.code) {
           <li>{{ module.title }} ({{ module.code }})</li>
-        } @empty { <li>ماژول تجاری ثبت‌شده‌ای برای این محصول وجود ندارد.</li> }</ul>
+        } @empty { <li>ماژول تجاری ثبت نشده است؛ هنوز می‌توانید پلن پایه بدون ماژول تجاری ایجاد کنید.</li> }</ul>
       </mat-card>
+      }
+      @if (section() === 'orders') {
+      <p>فقط سفارش‌های در انتظار پرداخت نمایش داده می‌شوند؛ این فهرست تاریخچه کامل اشتراک‌ها نیست.</p>
       <app-grid title="سفارش‌های در انتظار پرداخت" [columns]="orderColumns" [data]="orders()"
         [autoLoad]="false" [enableSearch]="false" [enablePagination]="false" [enableAddButton]="false" [enableActions]="canAttest()">
         <ng-template #actionTemplate let-row>
@@ -137,8 +163,20 @@ import { canAttestOrder, validAttestation, CommercialModule, DraftDetails, Draft
         </mat-card>
       }
       @if (orders()?.totalCount === 100) { <p>حداکثر ۱۰۰ سفارش توسط سرویس برگردانده می‌شود.</p> }
-      <app-plan-catalog-billing [planOptions]="publishedPlanOptions()" />
+      }
+      @if (codesOpened()) {
+        <section [hidden]="section() !== 'codes'" aria-label="کدهای تخفیف و پرداخت">
+          <app-plan-catalog-billing [planOptions]="publishedPlanOptions()" />
+        </section>
+      }
     }
+  `,
+  styles: `
+    .catalog-section.current { color: var(--headingColor); border-color: var(--primaryColor); background: var(--surfaceColor); font-weight: 600; }
+    .catalog-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: .75rem; }
+    .catalog-counts mat-card { display: grid; gap: .5rem; }
+    .catalog-counts span { color: var(--mutedColor); }
+    .catalog-counts strong { color: var(--headingColor); font-size: 1.65rem; }
   `,
 })
 export class PlanCatalogComponent {
@@ -146,6 +184,26 @@ export class PlanCatalogComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly dialog = inject(MatDialog);
   private requestedReview = inject(ActivatedRoute).snapshot.queryParamMap.get('review');
+  readonly sections: { id: CatalogSection; label: string }[] = [
+    { id: 'plans', label: 'پلن‌ها' },
+    { id: 'orders', label: 'سفارش‌های در انتظار پرداخت' },
+    { id: 'codes', label: 'کدهای تخفیف و پرداخت' },
+  ];
+  readonly section = signal<CatalogSection>('plans');
+  readonly codesOpened = signal(false);
+  readonly billing = viewChild(PlanCatalogBillingComponent);
+  readonly sectionLocked = computed(() => this.reviewing() || this.mutating() ||
+    !!this.billing()?.busy() || !!this.billing()?.secret());
+  readonly publishedCount = signal(0);
+  readonly draftCount = signal(0);
+  readonly count = (value: number) => value.toLocaleString('fa-IR');
+  selectSection(section: CatalogSection) {
+    if (this.loading() || this.sectionLocked() || this.section() === section) return;
+    if (this.section() === 'orders') this.clearAttestation();
+    if (section === 'codes') this.codesOpened.set(true);
+    this.section.set(section);
+  }
+
   readonly canRevise = signal(false);
   readonly canAttest = signal(false);
   private readonly pendingOrders = signal<PendingOrder[]>([]);
@@ -177,8 +235,8 @@ export class PlanCatalogComponent {
   readonly selected = signal<{ draft: DraftDetails; preview: DraftPreview; canPublish: boolean } | null>(null);
   readonly planColumns: GridColumn[] = [
     { key: 'name', label: 'نام پلن' }, { key: 'code', label: 'کد' }, { key: 'activeLabel', label: 'وضعیت' },
-    { key: 'latestVersionNumber', label: 'آخرین نسخه' }, { key: 'statusLabel', label: 'وضعیت نسخه' },
-    { key: 'publishedVersions', label: 'نسخه‌های منتشرشده' },
+    { key: 'latestVersionNumber', label: 'آخرین نسخه' }, { key: 'statusLabel', label: 'وضعیت آخرین نسخه' },
+    { key: 'publicationLabel', label: 'نسخه منتشرشده' },
   ];
   readonly orderColumns: GridColumn[] = [
     { key: 'id', label: 'شناسه سفارش' }, { key: 'tenantId', label: 'شناسه مستاجر' },
@@ -213,17 +271,21 @@ export class PlanCatalogComponent {
   }
 
   load() {
-    if (this.loading() || this.reviewing() || this.mutating()) return;
+    if (this.loading() || this.sectionLocked()) return;
     this.loading.set(true); this.error.set(''); this.canCreate.set(false); this.canEdit.set(false); this.canRevise.set(false);
     this.canAttest.set(false); this.pendingOrders.set([]); this.clearAttestation();
     this.plans.set(null); this.orders.set(null); this.modules.set([]); this.selected.set(null);
+    this.publishedCount.set(0); this.draftCount.set(0);
     this.service.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: result => {
         this.plans.set(this.page(result.plans.map(plan => ({ ...plan,
           activeLabel: plan.isActive ? 'فعال' : 'غیرفعال',
+          publicationLabel: plan.latestPublishedVersionId ? 'دارد' : 'ندارد',
           statusLabel: plan.latestVersionStatus === 'Draft' ? 'پیش‌نویس' :
             plan.latestVersionStatus === 'Published' ? 'منتشرشده' : plan.latestVersionStatus === 'Retired' ? 'بازنشسته' : plan.latestVersionStatus ?? '—',
         }))));
+        this.publishedCount.set(result.plans.filter(x => !!x.latestPublishedVersionId).length);
+        this.draftCount.set(result.plans.filter(x => !!x.draftVersionId).length);
         this.publishedPlanOptions.set(result.plans.filter(x => !!x.latestPublishedVersionId)
           .map(x => ({ id: x.latestPublishedVersionId!, name: x.name })));
         this.modules.set(result.modules);

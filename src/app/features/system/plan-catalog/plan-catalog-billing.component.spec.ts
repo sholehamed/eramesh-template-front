@@ -38,6 +38,30 @@ describe('Billing code action progress', () => {
     expect(label('')).toBe('');
   });
 
+  it('switches between permitted code types without losing the form and locks the kind while the issued code is visible', () => {
+    const { page, confirmation, result } = setup();
+    expect(page.kind()).toBe('coupon');
+    page.selectKind('payment');
+    expect(page.kind()).toBe('payment');
+    page.selectKind('coupon');
+    expect(page.paymentForm.controls.title.value).toBe('نمونه');
+    page.selectKind('payment');
+    page.issuePayment();
+    page.selectKind('coupon');
+    expect(page.kind()).toBe('payment');
+    confirmation.next(true);
+    confirmation.complete();
+    result.next('issued-code');
+    result.complete();
+    expect(page.secret()).toBe('issued-code');
+    page.selectKind('coupon');
+    expect(page.kind()).toBe('payment');
+    page.dismiss();
+    page.selectKind('coupon');
+    expect(page.kind()).toBe('coupon');
+    expect(page.secret()).toBe('');
+  });
+
   it('releases the lock on cancellation without issuing a code', () => {
     const { page, confirmation, counts } = setup();
     page.issuePayment();
