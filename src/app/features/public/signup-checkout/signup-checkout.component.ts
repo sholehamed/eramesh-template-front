@@ -15,11 +15,8 @@ import { CaptchaComponent } from '../../../shared/components/share-captcha/share
 import { ProductConfigurationService } from '../../../shared/services/product-configuration.service';
 
 import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { CustomInputComponent, CustomSelectComponent, CustomTextEreaComponent, CustomToggleComponent, CustomCheckboxComponent } from '../../../shared/components/form-components';
+import { LoadingButtonComponent } from '../../../shared/components/loading-button.component';
 
 import {
     BillingCycle,
@@ -45,11 +42,8 @@ const matchFields = (first: string, second: string): ValidatorFn => {
         CommonModule,
         ReactiveFormsModule,
         MatButtonModule,
-        MatCheckboxModule,
-        MatFormFieldModule,
-        MatInputModule,
-        MatSelectModule,
-        MatSlideToggleModule,
+        CustomInputComponent, CustomSelectComponent, CustomTextEreaComponent, CustomToggleComponent, CustomCheckboxComponent,
+        LoadingButtonComponent,
         CaptchaComponent
     ],
     templateUrl: './signup-checkout.component.html',
@@ -75,10 +69,25 @@ export class SignupCheckoutComponent {
         { title: 'انتخاب پلن', subtitle: 'پلن و دوره پرداخت' },
         { title: 'حساب مالک', subtitle: 'اطلاعات ورود و تماس' },
         { title: 'کسب‌وکار', subtitle: 'فضای کاری و شعبه' },
-        { title: 'مرور و ثبت‌نام', subtitle: 'تأیید اطلاعات' }
+        { title: 'مرور و پرداخت', subtitle: 'ثبت‌نام و فعال‌سازی' }
     ];
 
     readonly plans = signal<CheckoutPlan[]>([]);
+    readonly activityTypes = [
+        { id: 'solo', name: 'متخصص مستقل' }, { id: 'salon', name: 'سالن زیبایی' },
+        { id: 'studio', name: 'استودیو' }, { id: 'clinic', name: 'کلینیک زیبایی' },
+        { id: 'other', name: 'سایر' }
+    ];
+    readonly requiredErrors = [{ type: 'required', message: 'وارد کردن این مقدار الزامی است.' },
+        { type: 'maxlength', message: 'طول مقدار بیش از حد مجاز است.' }];
+    readonly mobileErrors = [...this.requiredErrors, { type: 'pattern', message: 'شماره موبایل را با ۰۹ و ۱۱ رقم انگلیسی وارد کنید.' }];
+    readonly emailErrors = [...this.requiredErrors, { type: 'email', message: 'نشانی ایمیل معتبر نیست.' }];
+    readonly passwordErrors = [...this.requiredErrors, { type: 'minlength', message: 'رمز عبور باید حداقل ۸ نویسه باشد.' }];
+    readonly slugErrors = [...this.requiredErrors, { type: 'pattern', message: 'فقط حروف کوچک انگلیسی، عدد و خط تیره.' },
+        { type: 'minlength', message: 'حداقل ۳ نویسه وارد کنید.' }];
+    priceFor(plan: CheckoutPlan): number | null {
+        return this.billingCycle === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice;
+    }
 
     readonly form = this.fb.nonNullable.group({
         subscription: this.fb.nonNullable.group({
@@ -126,9 +135,9 @@ export class SignupCheckoutComponent {
         branch: this.fb.nonNullable.group({
             enabled: [false],
             name: ['شعبه اصلی'],
-            phone: [''],
-            city: [''],
-            address: ['']
+            branchPhone: [''],
+            branchCity: [''],
+            branchAddress: ['']
         }),
 
         legal: this.fb.nonNullable.group({
@@ -181,7 +190,7 @@ export class SignupCheckoutComponent {
 
     selectPlan(plan: CheckoutPlan): void {
         this.form.controls.subscription.controls.planKey.setValue(plan.key);
-        if (this.selectedPrice === null) this.setBillingCycle(plan.monthlyPrice !== null ? 'monthly' : 'yearly');
+
     }
 
     setBillingCycle(cycle: BillingCycle): void {
@@ -190,7 +199,7 @@ export class SignupCheckoutComponent {
 
     goToStep(index: number): void {
         // Allow going backwards freely; forward movement stays validated.
-        if (!this.submitting() && !this.receipt() && !this.uncertain() && index <= this.currentStep()) {
+        if (!this.submitting() && !this.receipt() && !this.uncertain() && index >= 0 && index <= this.currentStep()) {
             this.currentStep.set(index);
         }
     }
@@ -276,6 +285,7 @@ export class SignupCheckoutComponent {
                     const selected = plans.find(x => x.key === requested);
                     if (selected) {
                         this.selectPlan(selected);
+                        if (this.selectedPrice === null) this.setBillingCycle(selected.monthlyPrice !== null ? 'monthly' : 'yearly');
                         const requestedCycle = this.route.snapshot.queryParamMap.get('billingCycle');
                         if (requestedCycle === 'monthly' || requestedCycle === 'yearly') {
                             this.setBillingCycle(requestedCycle);
@@ -331,7 +341,7 @@ export class SignupCheckoutComponent {
 
     private applyBranchValidators(enabled: boolean): void {
         const branch = this.form.controls.branch.controls;
-        const controls = [branch.name, branch.phone, branch.city, branch.address];
+        const controls = [branch.name, branch.branchPhone, branch.branchCity, branch.branchAddress];
 
         controls.forEach(control => {
             control.clearValidators();
@@ -339,9 +349,9 @@ export class SignupCheckoutComponent {
 
         if (enabled) {
             branch.name.setValidators([Validators.required, Validators.maxLength(120)]);
-            branch.phone.setValidators([Validators.required, Validators.maxLength(20)]);
-            branch.city.setValidators([Validators.required, Validators.maxLength(80)]);
-            branch.address.setValidators([Validators.required, Validators.maxLength(400)]);
+            branch.branchPhone.setValidators([Validators.required, Validators.maxLength(20)]);
+            branch.branchCity.setValidators([Validators.required, Validators.maxLength(80)]);
+            branch.branchAddress.setValidators([Validators.required, Validators.maxLength(400)]);
         }
 
         controls.forEach(control => control.updateValueAndValidity({ emitEvent: false }));
@@ -384,9 +394,9 @@ export class SignupCheckoutComponent {
             branch: raw.branch.enabled
                 ? {
                       name: raw.branch.name,
-                      phone: raw.branch.phone,
-                      city: raw.branch.city,
-                      address: raw.branch.address
+                      phone: raw.branch.branchPhone,
+                      city: raw.branch.branchCity,
+                      address: raw.branch.branchAddress
                   }
                 : null,
 

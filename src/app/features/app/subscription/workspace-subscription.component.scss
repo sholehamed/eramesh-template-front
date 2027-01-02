@@ -1,0 +1,25 @@
+.checkout-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block-end: 16px; }
+.checkout-feedback p { margin: 0; color: var(--headingColor); }
+.checkout-feedback p[role="alert"] { color: var(--errorColor); }
+.checkout-panel { display: grid; gap: 14px; padding: clamp(16px, 3vw, 26px); margin-block-end: 24px; border: 1px solid var(--borderColor); border-radius: 16px; background: var(--cardBgColor); color: var(--headingColor); }
+.checkout-panel h2 { font-size: 19px; margin: 0; }
+.checkout-panel h3 { font-size: 15px; margin: 0; }
+.checkout-panel p { margin: 0; color: var(--bodyColor); line-height: 1.8; }
+.selected-offer, .checkout-amounts { padding: 16px; margin: 0; border: 1px solid var(--borderColor); border-radius: 12px; background: var(--surfaceColor); }
+.selected-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-color: var(--primaryColor); }
+.selected-offer strong, .checkout-total dd { font-size: 20px; }
+.offer-label { color: var(--primaryColor); font-size: 12px; }
+.checkout-code { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.checkout-code app-custom-input { flex: 1 1 240px; max-width: 420px; }
+.checkout-amounts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-block: 8px; }
+.checkout-amounts dt { font-weight: normal; color: var(--bodyColor); }
+.checkout-amounts dd { font-weight: 650; margin: 0; }
+.checkout-total { border-block-start: 1px solid var(--borderColor); }
+.checkout-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.checkout-offer { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--borderColor); border-radius: 12px; }
+.checkout-hint { font-size: 13px; }
+.publication-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+@media (max-width: 600px) {
+  .checkout-code app-custom-input { max-width: none; flex-basis: 100%; }
+  .checkout-code { align-items: stretch; }
+}

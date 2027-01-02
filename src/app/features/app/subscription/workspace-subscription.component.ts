@@ -1,4 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { TenantWorkspaceService } from '../../../shared/services/tenant-workspace.service';
+import { LoadingButtonComponent } from '../../../shared/components/loading-button.component';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CustomInputComponent } from '../../../shared/components/form-components';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -13,7 +16,8 @@ import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, OrderHi
 
 @Component({
   selector: 'app-workspace-subscription',
-  imports: [PageHeaderComponent, GridComponent, MatButtonModule, MatCardModule, MatDialogModule, MatProgressBarModule, ReactiveFormsModule, CustomInputComponent],
+  imports: [PageHeaderComponent, GridComponent, MatButtonModule, MatCardModule, MatDialogModule, MatProgressBarModule, ReactiveFormsModule, CustomInputComponent, RouterLink, LoadingButtonComponent],
+  styleUrl: "./workspace-subscription.component.scss",
   template: `
     <app-page-header />
     @if (service.context() === scope && service.canRead() && subscription(); as current) {
@@ -109,14 +113,82 @@ import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, OrderHi
         </mat-card>
       }
     }
+    <div class="checkout-feedback">
+      <app-loading-button label="به‌روزرسانی وضعیت" variant="outlined" [loading]="loading()" [disabled]="busy() || historyLoading()" (action)="load()" />
+      @if (error()) { <p role="alert">{{ error() }}</p> }
+      @if (notice()) { <p role="status">{{ notice() }}</p> }
+    </div>
+    @if (service.context() === scope && service.canRead() && subscription()?.status === 'Active' && !loading() && !blocked() && !error()) {
+      @if (workspace.allows('TENANT.WEBSITE.MANAGE', 'ACTION', '/dashboard/business')) {
+        <section class="checkout-panel publication-panel">
+          <div><h2>وب‌سایت کسب‌وکار شما</h2><p>اشتراک فعال است. اطلاعات وب‌سایت خود را تکمیل و وضعیت انتشار را مدیریت کنید.</p></div>
+          <a mat-flat-button routerLink="/dashboard/business/website">تکمیل و انتشار وب‌سایت</a>
+        </section>
+      }
+    }
+    @if (canOperate() && !loading() && !error() && !blocked()) {
+      @if (pendingOrders().length === 1) {
+        @if (pendingOrders()[0]; as order) {
+          <section class="checkout-panel">
+              <h2>تسویه و فعال‌سازی اشتراک</h2>
+              <p>سفارش شما ایجاد شده است. برای تکمیل خرید، کد پرداخت را وارد کنید.</p>
+              <dl class="checkout-amounts">
+                <div><dt>مبلغ اولیه</dt><dd>{{ money(order.grossAmount) }} ریال</dd></div>
+                <div><dt>تخفیف</dt><dd>{{ money(order.discountAmount) }} ریال</dd></div>
+                <div class="checkout-total"><dt>مبلغ نهایی قابل پرداخت</dt><dd>{{ money(order.netAmount) }} ریال</dd></div>
+              </dl>
+              <p>کد پرداخت باید معادل مبلغ نهایی سفارش باشد. کد تخفیف در این مرحله قابل استفاده نیست.</p>
+              <form class="checkout-code" [formGroup]="paymentForm" (ngSubmit)="pay(order)">
+                <app-custom-input controlName="code" label="کد پرداخت" type="password" autocomplete="off"
+                  [validationErrors]="paymentErrors" />
+                <app-loading-button type="submit" label="پرداخت و فعال‌سازی" [loading]="busy()" [disabled]="paymentForm.invalid || historyLoading() || order.netAmount <= 0"/>
+              </form>
+              @if (canCancelRow(order.id)) {
+                <button mat-button color="warn" type="button" [disabled]="busy() || historyLoading()"
+                  (click)="cancelOrder(order.id)">لغو سفارش</button>
+              }
+          </section>
+        }
+      } @else if (pendingOrders().length > 1) {
+        <p role="alert">بیش از یک سفارش در انتظار پرداخت وجود دارد. برای بررسی با پشتیبانی تماس بگیرید.</p>
+      } @else {
+        <section class="checkout-panel">
+          <h2>{{ subscription()?.status === 'NotSubscribed' ? 'تکمیل خرید اشتراک' : 'پلن‌های قابل سفارش' }}</h2>
+          <p>ابتدا سفارش ایجاد می‌شود؛ پس از تأیید تخفیف، مبلغ نهایی را با کد پرداخت تسویه کنید.</p>
+          @if (signupOffer(); as selected) {
+            <div class="selected-offer">
+              <div><span class="offer-label">انتخاب شما هنگام ثبت‌نام</span><h3>{{ selected.title }}</h3><p>{{ cycleLabel(selected.cycle) }}</p></div>
+              <strong>{{ money(selected.amount) }} ریال</strong>
+            </div>
+          } @else if (subscription()?.status === 'NotSubscribed' && subscription()?.requestedPlanKey) {
+            <p role="status">پلن یا دوره انتخاب‌شده هنگام ثبت‌نام دیگر قابل سفارش نیست. یک گزینه موجود انتخاب کنید.</p>
+          }
+          @if (!offers().length) { <p>در حال حاضر طرح قابل خرید منتشر نشده است.</p> }
+          @if (offers().length) {
+            <form class="checkout-code" [formGroup]="couponForm">
+              <app-custom-input controlName="code" label="کد تخفیف (اختیاری)" type="password" autocomplete="off" [validationErrors]="couponErrors" />
+              @if (signupOffer(); as selected) {
+                <app-loading-button label="ایجاد سفارش و ادامه پرداخت" [loading]="busy()" [disabled]="historyLoading() || couponForm.invalid" (action)="create(selected)"/>
+              }
+            </form>
+            <p class="checkout-hint">تخفیف ۱۰۰٪ در صورت تأیید سرور می‌تواند بدون پرداخت اشتراک را فعال کند.</p>
+          }
+          @if (signupOffer() && orderedOffers().length > 1) { <h3>سایر گزینه‌ها</h3> }
+          <div class="checkout-offers">
+            @for (offer of orderedOffers(); track offer.versionId + offer.cycle) {
+              @if (offer !== signupOffer()) {
+                <article class="checkout-offer"><h3>{{ offer.title }}</h3><p>{{ cycleLabel(offer.cycle) }}</p><strong>{{ money(offer.amount) }} ریال</strong>
+                  <app-loading-button variant="outlined" label="ایجاد سفارش" [loading]="busy()" [disabled]="historyLoading() || couponForm.invalid" (action)="create(offer)"/>
+                </article>
+              }
+            }
+          </div>
+        </section>
+      }
+    }
     <mat-card class="mb-25 border-radius">
       <mat-card-header><mat-card-title>تاریخچه سفارش‌ها و پرداخت‌ها</mat-card-title></mat-card-header>
       <mat-card-content>
-        <p>مبلغ نهایی و وضعیت تسویه از سرور دریافت می‌شود. تخفیف کامل می‌تواند اشتراک را بدون پرداخت فعال کند.</p>
-        <button mat-button type="button" [disabled]="loading() || busy() || historyLoading()" (click)="load()">به‌روزرسانی</button>
-        @if (loading()) { <p role="status">در حال دریافت اطلاعات...</p> }
-        @if (error()) { <p role="alert">{{ error() }}</p> }
-        @if (notice()) { <p role="status">{{ notice() }}</p> }
         @if (historyLoading()) { <p role="status">در حال دریافت تاریخچه...</p> }
         @if (historyError()) { <p role="alert">{{ historyError() }}</p> }
         @if (historyPage() && service.context() === scope && service.canRead()) {
@@ -135,68 +207,11 @@ import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, OrderHi
         }
       </mat-card-content>
     </mat-card>
-    @if (canOperate() && !loading() && !error() && !blocked()) {
-      @if (pendingOrders().length === 1) {
-        @if (pendingOrders()[0]; as order) {
-          <mat-card class="mb-25 border-radius">
-            <mat-card-header><mat-card-title>پرداخت سفارش با کد پرداخت</mat-card-title></mat-card-header>
-            <mat-card-content>
-              <p>مبلغ قابل پرداخت: {{ money(order.netAmount) }} ریال</p>
-              <p>کد پرداخت باید معادل مبلغ نهایی سفارش باشد. کد تخفیف در این مرحله قابل استفاده نیست.</p>
-              <form [formGroup]="paymentForm" (ngSubmit)="pay(order)">
-                <app-custom-input controlName="code" label="کد پرداخت" type="password" autocomplete="off"
-                  [validationErrors]="paymentErrors" />
-                <button mat-flat-button type="submit" [disabled]="paymentForm.invalid || busy() || historyLoading() || order.netAmount <= 0">پرداخت و فعال‌سازی</button>
-              </form>
-              @if (canCancelRow(order.id)) {
-                <button mat-button color="warn" type="button" [disabled]="busy() || historyLoading()"
-                  (click)="cancelOrder(order.id)">لغو سفارش</button>
-              }
-            </mat-card-content>
-          </mat-card>
-        }
-      } @else if (pendingOrders().length > 1) {
-        <p role="alert">بیش از یک سفارش در انتظار پرداخت وجود دارد. برای بررسی با پشتیبانی تماس بگیرید.</p>
-      } @else {
-        <mat-card class="mb-25 border-radius">
-          <mat-card-header><mat-card-title>پلن‌های قابل سفارش</mat-card-title></mat-card-header>
-          <mat-card-content>
-            @if (signupOffer(); as selected) {
-              <p role="status">پلن انتخابی هنگام ثبت‌نام: {{ selected.title }} — {{ cycleLabel(selected.cycle) }}.
-                مبلغ فعلی {{ money(selected.amount) }} ریال است. برای خرید، سفارش این پلن را ایجاد کنید.</p>
-            } @else if (subscription()?.status === 'NotSubscribed' && subscription()?.requestedPlanKey) {
-              <p role="status">پلن یا دوره انتخاب‌شده هنگام ثبت‌نام دیگر قابل سفارش نیست. یک گزینه موجود انتخاب کنید.</p>
-            }
-            @if (!offers().length) { <p>در حال حاضر طرح قابل خرید منتشر نشده است.</p> }
-            @if (offers().length) {
-              <form [formGroup]="couponForm">
-                <app-custom-input controlName="code" label="کد تخفیف (اختیاری)" type="password" autocomplete="off"
-                  [validationErrors]="couponErrors" />
-              </form>
-            }
-            <div class="row">
-              @for (offer of orderedOffers(); track offer.versionId + offer.cycle) {
-                <div class="col-md-6 col-lg-4">
-                  <mat-card class="mb-25 border-radius">
-                    <mat-card-header><mat-card-title>{{ offer.title }}</mat-card-title></mat-card-header>
-                    <mat-card-content>
-                      @if (offer === signupOffer()) { <p>انتخاب شما هنگام ثبت‌نام</p> }
-                      <p>{{ cycleLabel(offer.cycle) }}</p>
-                      <p>{{ money(offer.amount) }} ریال</p>
-                      <button mat-flat-button type="button" [disabled]="busy() || historyLoading() || couponForm.invalid" (click)="create(offer)">ایجاد سفارش</button>
-                    </mat-card-content>
-                  </mat-card>
-                </div>
-              }
-            </div>
-          </mat-card-content>
-        </mat-card>
-      }
-    }
   `
 })
 export class WorkspaceSubscriptionComponent implements OnInit {
   readonly service = inject(WorkspaceSubscriptionService);
+  readonly workspace = inject(TenantWorkspaceService);
   private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   protected scope: string | null = null;
