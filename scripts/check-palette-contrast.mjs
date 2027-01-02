@@ -21,6 +21,9 @@ const themedFiles = [
   'src/app/shared/components/grid/grid.component.scss',
   'src/app/features/system/system-dashboard/system-dashboard.component.scss',
   'src/app/shared/components/count-widget/count-widget.component.ts',
+  'src/app/features/public/signup-checkout/signup-checkout.component.scss',
+  'src/app/features/app/subscription/workspace-subscription.component.scss',
+  'src/app/features/app/overview/workspace-overview.component.scss',
 ];
 for (const path of themedFiles) {
   const styles = readFileSync(path, 'utf8');
@@ -29,6 +32,11 @@ for (const path of themedFiles) {
 }
 
 const source = readFileSync('src/_brand-palettes.scss', 'utf8');
+// Content actions must cover router-link anchors and native Material buttons with the same tokens.
+assert.match(source, /\.action-surface\) :is\(button, a\)\.mdc-button/);
+assert.match(source, /\.action-surface :is\(button, a\)\.mdc-button/);
+assert.match(source, /\.action-surface :is\(button, a\)\.mdc-button[\s\S]*?\[aria-disabled="true"\]/);
+
 // Check the shared dropdown rules as well as the palette values they consume.
 const ui = readFileSync('src/_ui-kit.scss', 'utf8');
 const options = ui.slice(ui.indexOf('.mat-mdc-select-panel {'), ui.indexOf('&::-webkit-scrollbar', ui.indexOf('.mat-mdc-select-panel {')));

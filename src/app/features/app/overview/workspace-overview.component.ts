@@ -23,7 +23,7 @@ interface SetupStep { key: string; title: string; description: string; status: S
     <app-page-header />
     @if (workspace.summary(); as summary) {
       @if (setupSteps().length) {
-        <section class="setup-card" aria-labelledby="setup-title">
+        <section class="setup-card action-surface" aria-labelledby="setup-title">
           <div class="setup-heading">
             <div>
               <h2 id="setup-title">راه‌اندازی فضای کاری</h2>
@@ -66,7 +66,7 @@ interface SetupStep { key: string; title: string; description: string; status: S
       }
       <div class="row">
         <div class="col-md-8">
-          <mat-card class="mb-25 border-radius">
+          <mat-card class="mb-25 border-radius action-surface">
             <mat-card-header><mat-card-title>{{ summary.tenant.name }}</mat-card-title></mat-card-header>
             <mat-card-content>
               @if (summary.mainBranch; as main) {
@@ -83,7 +83,7 @@ interface SetupStep { key: string; title: string; description: string; status: S
         </div>
       </div>
       @if (billing.canRead() && billing.context() === billingScope() && !billingDenied()) {
-        <mat-card class="mb-25 border-radius">
+        <mat-card class="mb-25 border-radius action-surface">
           <mat-card-header><mat-card-title>وضعیت اشتراک</mat-card-title></mat-card-header>
           <mat-card-content>
             @if (billingLoading()) {
