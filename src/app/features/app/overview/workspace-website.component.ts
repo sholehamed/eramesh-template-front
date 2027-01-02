@@ -1,7 +1,7 @@
 import { AvatarUploadComponent } from '../../../shared/components/avatar-upload/avatar-upload.component';
 import { ProductConfigurationService, TenantBrandState, TenantBrandSlot } from '../../../shared/services/product-configuration.service';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -12,6 +12,7 @@ import { CustomInputComponent, CustomTextEreaComponent } from '../../../shared/c
 import { PageHeaderComponent } from '../../../shared/components/grid-components';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog.component';
 import { LoadingButtonComponent } from '../../../shared/components/loading-button.component';
+import { WEBSITE_SECTIONS, WEBSITE_SECTION_LABELS, WebsiteSection, websiteSections } from '../../../shared/components/website-page/website-content';
 import { WebsitePageComponent } from '../../../shared/components/website-page/website-page.component';
 import { WebsiteEditor, WorkspaceWebsiteService } from './workspace-website.service';
 import { WebsiteContent, validWebsiteContent } from '../../public/public-website.service';
@@ -62,6 +63,32 @@ import { WebsiteContent, validWebsiteContent } from '../../public/public-website
         <h2>محتوای عمومی وب‌سایت</h2>
         <p>اطلاعات این فرم پس از انتشار برای همه قابل مشاهده است. پیش‌نویس‌ها خصوصی می‌مانند.</p>
         <form [formGroup]="form" (ngSubmit)="change('save')">
+          <section class="editor-section">
+            <h3>ترتیب و نمایش بخش‌ها</h3>
+            <p>معرفی اصلی همیشه نمایش داده می‌شود. بخش‌های اختیاری را مرتب یا مخفی کنید؛ متن ذخیره‌شده حذف نمی‌شود.</p>
+            <div class="section-order">
+              <div class="section-row"><strong>معرفی اصلی</strong><span>ثابت</span></div>
+              @for (section of sections(); track section) {
+                <div class="section-row">
+                  <strong>{{ sectionLabels[section] }}</strong>
+                  <div class="section-actions">
+                    <button mat-button type="button" [attr.aria-label]="'انتقال به بالا: ' + sectionLabels[section]"
+                      [disabled]="busy() || blocked() || confirming() || !canMoveSection(section, -1)" (click)="moveSection(section, -1)">بالا</button>
+                    <button mat-button type="button" [attr.aria-label]="'انتقال به پایین: ' + sectionLabels[section]"
+                      [disabled]="busy() || blocked() || confirming() || !canMoveSection(section, 1)" (click)="moveSection(section, 1)">پایین</button>
+                    <button mat-stroked-button type="button" [disabled]="busy() || blocked() || confirming()" (click)="toggleSection(section)">مخفی کردن</button>
+                  </div>
+                </div>
+              }
+              @for (section of allSections; track section) {
+                @if (!sections().includes(section)) {
+                  <div class="section-row"><strong>{{ sectionLabels[section] }} (مخفی)</strong>
+                    <button mat-stroked-button type="button" [disabled]="busy() || blocked() || confirming()" (click)="toggleSection(section)">نمایش</button>
+                  </div>
+                }
+              }
+            </div>
+          </section>
           <section class="editor-section">
             <h3>بخش اصلی</h3>
             <app-custom-input controlName="title" label="عنوان عمومی" [validationErrors]="errors" />
@@ -140,6 +167,8 @@ export class WorkspaceWebsiteComponent extends BaseFormComponent implements OnIn
         error: () => { this.brand.set(null); this.brandError.set('تغییر تصویر تأیید نشد؛ وضعیت را دوباره دریافت کنید.'); },
       });
   }
+  readonly allSections = WEBSITE_SECTIONS;
+  readonly sectionLabels = WEBSITE_SECTION_LABELS;
   readonly editor = signal<WebsiteEditor | null>(null);
   readonly previewMode = signal<'draft' | 'published'>('draft');
   readonly confirming = signal(false);
@@ -151,7 +180,8 @@ export class WorkspaceWebsiteComponent extends BaseFormComponent implements OnIn
     if (!published) return true;
     const draft = site.draft;
     return (['title', 'description', 'about', 'contactPhone', 'contactAddress'] as const)
-      .some(key => (draft[key] ?? '') !== (published[key] ?? ''));
+      .some(key => (draft[key] ?? '') !== (published[key] ?? '')) ||
+      websiteSections(draft).join(',') !== websiteSections(published).join(',');
   });
   readonly publicationStatus = computed(() => {
     if (this.blocked()) return 'وضعیت انتشار نیاز به بررسی مجدد دارد';
@@ -165,17 +195,20 @@ export class WorkspaceWebsiteComponent extends BaseFormComponent implements OnIn
   readonly message = signal('');
   readonly errors = [{ type: 'required', message: 'عنوان الزامی است.' }, { type: 'maxlength', message: 'طول متن بیش از حد مجاز است.' }];
   override form = new FormGroup({
+    sections: new FormControl<WebsiteSection[]>([...WEBSITE_SECTIONS], { nonNullable: true }),
     title: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
     description: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(400)] }),
     about: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(800)] }),
     contactPhone: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(40)] }),
     contactAddress: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(300)] }),
   });
+  readonly sections = toSignal(this.form.controls.sections.valueChanges, { initialValue: this.form.controls.sections.value });
   constructor() { super(inject(MatDialog)); }
   private apply(site: WebsiteEditor) {
     this.editor.set(site);
     if (!site.published) this.previewMode.set('draft');
     this.form.reset({
+      sections: websiteSections(site.draft),
       title: site.draft?.title ?? '', description: site.draft?.description ?? '',
       about: site.draft?.about ?? '', contactPhone: site.draft?.contactPhone ?? '',
       contactAddress: site.draft?.contactAddress ?? '',
@@ -193,9 +226,30 @@ export class WorkspaceWebsiteComponent extends BaseFormComponent implements OnIn
   override canDeactivate() { return (this.busy() || this.brandBusy() || this.confirming()) ? false : super.canDeactivate(); }
   previewContent(): WebsiteContent {
     const raw = this.form.getRawValue();
-    return { title: raw.title.trim(), description: raw.description.trim(),
+    return { sections: [...raw.sections], title: raw.title.trim(), description: raw.description.trim(),
       about: raw.about.trim() || null, contactPhone: raw.contactPhone.trim() || null,
       contactAddress: raw.contactAddress.trim() || null };
+  }
+  toggleSection(section: WebsiteSection) {
+    if (this.busy() || this.blocked() || this.confirming() || !this.allSections.includes(section)) return;
+    const control = this.form.controls.sections;
+    control.setValue(control.value.includes(section) ? control.value.filter(key => key !== section) : [...control.value, section]);
+    control.markAsDirty();
+  }
+  canMoveSection(section: WebsiteSection, delta: -1 | 1) {
+    const sections = this.sections();
+    const from = sections.indexOf(section), to = from + delta;
+    return from >= 0 && to >= 0 && to < sections.length;
+  }
+  moveSection(section: WebsiteSection, delta: -1 | 1) {
+    if (this.busy() || this.blocked() || this.confirming()) return;
+    const control = this.form.controls.sections;
+    const sections = [...control.value];
+    const from = sections.indexOf(section), to = from + delta;
+    if (from < 0 || to < 0 || to >= sections.length) return;
+    [sections[from], sections[to]] = [sections[to], sections[from]];
+    control.setValue(sections);
+    control.markAsDirty();
   }
   private confirm(title: string, message: string, acceptLabel: string, destructive: boolean, action: () => void) {
     if (this.confirming() || this.busy() || this.brandBusy()) return;

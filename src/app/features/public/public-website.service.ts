@@ -3,7 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, of, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
-import { WebsiteContent } from '../../shared/components/website-page/website-content';
+import { WEBSITE_SECTIONS, WebsiteContent } from '../../shared/components/website-page/website-content';
 export type { WebsiteContent } from '../../shared/components/website-page/website-content';
 export type WebsiteState = 'platform' | 'unpublished' | 'not_found' | 'unavailable' | 'published';
 export type WebsiteResponse = { state: Exclude<WebsiteState, 'published'> } |
@@ -17,6 +17,9 @@ export function validWebsiteContent(value: unknown): value is WebsiteContent {
     !(multiline ? /\p{Cc}/u.test(text.replace(/[\n\r\t]/g, '')) : /\p{Cc}/u.test(text));
   const optional = (text: unknown, limit: number, multiline = false) =>
     text == null || valid(text, limit, multiline);
+  const sections = content.sections;
+  if (sections != null && (!Array.isArray(sections) || sections.length > WEBSITE_SECTIONS.length ||
+    !sections.every(key => WEBSITE_SECTIONS.includes(key)) || new Set(sections).size !== sections.length)) return false;
   return valid(content.title, 100) && !!content.title.trim() && valid(content.description, 400, true) &&
     optional(content.about, 800, true) && optional(content.contactPhone, 40) && optional(content.contactAddress, 300, true);
 }

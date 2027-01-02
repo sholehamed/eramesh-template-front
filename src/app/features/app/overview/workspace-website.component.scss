@@ -19,3 +19,10 @@
   .website-summary > a, .brand-assets section > button { width: 100%; }
   .form-actions, .preview-switch { display: grid; grid-template-columns: minmax(0, 1fr); }
 }
+
+.section-order { display: grid; gap: .5rem; margin-block: .75rem; }
+.section-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: .5rem; padding: .625rem; border: 1px solid var(--borderColor); border-radius: .625rem;
+  background: var(--surfaceColor); color: var(--headingColor); }
+.section-row span { color: var(--bodyColor); }
+.section-actions { display: flex; align-items: center; gap: .25rem; flex-wrap: wrap; }
