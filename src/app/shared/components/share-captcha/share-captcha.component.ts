@@ -643,6 +643,8 @@ export class CaptchaComponent
 
     this.error = '';
     this.imageUrl = '';
+    this.token = '';
+    this.tokenChange.emit('');
 
     this.clearValue(false);
 

@@ -33,3 +33,12 @@ are not rewritten. Discount and payment codes must be entered in checkout.
 No arbitrary callback URL, automatic order, gateway integration, or optimistic
 payment result is introduced. Production HTTPS/BFF and both-provider acceptance
 remain separate deployment checks.
+
+Known validation failures return to the relevant wizard step (expired offer,
+owner details, business details or reserved/occupied workspace slug). The
+final step invalidates used CAPTCHA values and fetches a new challenge after
+a CAPTCHA rejection; rate limits require a deliberate retry. Unknown transport,
+server, or receipt outcomes stop repeated submission, clear password and
+CAPTCHA fields, and show a recovery screen with the requested address explicitly
+marked unconfirmed. A payment/login link is still available only after a
+verified provisioning receipt.

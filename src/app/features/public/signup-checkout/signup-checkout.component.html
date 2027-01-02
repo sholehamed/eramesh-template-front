@@ -29,6 +29,16 @@
           @if (loginUrl; as url) { <a mat-flat-button [href]="url">ورود و تکمیل پرداخت</a> }
           @else { <p role="alert" class="form-error">نشانی ورود در دسترس نیست. با پشتیبانی تماس بگیرید.</p> }
         </section>
+      } @else if (uncertain()) {
+        <section class="receipt" role="alert">
+          <h2>نتیجه ثبت‌نام هنوز مشخص نیست</h2>
+          <p>ممکن است درخواست شما ثبت شده باشد. برای جلوگیری از ایجاد حساب یا سفارش تکراری، ثبت‌نام دوباره را فعلاً انجام ندهید.</p>
+          <dl class="review-details">
+            <div><dt>نشانی درخواستی (تأیید نشده)</dt><dd><bdi>{{ form.controls.workspace.controls.slug.value }}.{{ product.config().workspaceBaseDomain }}</bdi></dd></div>
+          </dl>
+          <p>وضعیت فضای کاری و حساب مالک را با پشتیبانی بررسی کنید. رمز عبور از این فرم پاک شده است.</p>
+          <a mat-stroked-button href="/">بازگشت به صفحه اصلی</a>
+        </section>
       } @else {
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
           <div class="step-body" [attr.inert]="submitting() || uncertain() ? '' : null">
@@ -110,7 +120,7 @@
                     @if (hasBranch) {
                       <div class="form-grid branch-fields">
                         <app-custom-input controlName="name" label="نام شعبه" [validationErrors]="requiredErrors"/>
-                        <app-custom-input controlName="branchPhone" label="تلفن شعبه" type="tel" [validationErrors]="requiredErrors"/>
+                        <app-custom-input controlName="branchPhone" label="تلفن شعبه (اختیاری)" type="tel" [validationErrors]="requiredErrors"/>
                         <app-custom-input controlName="branchCity" label="شهر" [validationErrors]="requiredErrors"/>
                         <app-custom-text-erea class="full" controlName="branchAddress" label="نشانی شعبه" [validationErrors]="requiredErrors"/>
                       </div>
