@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { map, Observable, switchMap, throwError } from 'rxjs';
@@ -14,7 +15,14 @@ const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 @Injectable({ providedIn: 'root' })
 export class BffBrowserSessionService {
   private readonly http = inject(HttpClient);
+  private readonly document = inject(DOCUMENT);
   readonly tenantLoginUrl = environment.bffUrl + '/auth/login?login_context=tenant&returnUrl=%2Fdashboard';
+
+  // Full browser navigation is required for the OIDC challenge. Replacing the
+  // intermediate entry avoids returning to it from the browser back button.
+  startTenantLogin(): void {
+    this.document.defaultView?.location.replace(this.tenantLoginUrl);
+  }
 
   readTenantSession(): Observable<TenantBrowserSession> {
     return this.http.get<TenantBrowserSession>(environment.bffUrl + '/session').pipe(map(session => {

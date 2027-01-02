@@ -21,8 +21,10 @@ describe('restricted Tenant first login', () => {
   let loginCalls: number;
   let writes: { tenantSlug: string; challenge: string; newPassword: string }[];
   let fixture: ComponentFixture<SignInComponent>;
+  const startTenantLogin = vi.fn();
 
   beforeEach(async () => {
+    startTenantLogin.mockClear();
     response = decision();
     completion = new Subject<FirstLoginCompletion>();
     loginCalls = 0;
@@ -31,11 +33,11 @@ describe('restricted Tenant first login', () => {
       imports: [SignInComponent],
       providers: [
         provideRouter([]),
-        { provide: BffBrowserSessionService, useValue: { tenantLoginUrl: '/bff/auth/login' } },
+        { provide: BffBrowserSessionService, useValue: { tenantLoginUrl: '/bff/auth/login', startTenantLogin } },
         { provide: CustomizerSettingsService, useValue: {
           isDarkTheme: signal(false), isRTLEnabledTheme: signal(true),
         } },
-        { provide: ProductConfigurationService, useValue: { config: signal({ displayName: 'Fixture' }), tenantLogo: () => null } },
+        { provide: ProductConfigurationService, useValue: { config: signal({ displayName: 'Fixture' }), tenantLogo: () => null, logoFor: () => null } },
       ],
     }).overrideComponent(SignInComponent, { set: { providers: [
       { provide: AuthService, useValue: {
@@ -56,6 +58,45 @@ describe('restricted Tenant first login', () => {
     component.GetToken();
     return component;
   }
+
+  it('starts the fixed BFF login once from the ordinary workspace entry', () => {
+    const component = fixture.componentInstance;
+    component.ngOnChanges();
+    component.ngOnInit();
+    component.ngOnChanges();
+    expect(startTenantLogin).toHaveBeenCalledTimes(1);
+    expect(component.entryStarted()).toBe(true);
+    expect(loginCalls).toBe(0);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-captcha')).toBeNull();
+    expect(fixture.nativeElement.querySelector('a[href="/bff/auth/login"]')).toBeTruthy();
+  });
+
+  it('does not automatically retry after workspace errors or accept an arbitrary continuation', () => {
+    const component = fixture.componentInstance;
+    for (const status of ['login-required', 'forbidden', 'unavailable', 'password-changed', 'browser-sessions-closed', 'signed-out']) {
+      component.workspaceStatus = status;
+      component.ngOnChanges();
+      expect(startTenantLogin).not.toHaveBeenCalled();
+    }
+    component.workspaceStatus = undefined;
+    component.returnUrl = '//example.invalid';
+    component.ngOnChanges();
+    expect(component.invalidContinuation).toBe(true);
+    expect(startTenantLogin).not.toHaveBeenCalled();
+  });
+
+  it('never restarts BFF on the identity form or on system login', () => {
+    const component = fixture.componentInstance;
+    component.returnUrl = continuation;
+    component.tenant = 'fixture';
+    component.ngOnChanges();
+    expect(component.continuation).not.toBeNull();
+    component.returnUrl = undefined;
+    component.login_context = 'system';
+    component.ngOnChanges();
+    expect(startTenantLogin).not.toHaveBeenCalled();
+  });
 
   it('uses shared password controls and waits for a new ordinary login after completion', () => {
     const component = enter();

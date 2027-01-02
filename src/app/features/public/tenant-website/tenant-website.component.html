@@ -1,14 +1,14 @@
 @if (content(); as site) {
-  <main class="published-website" dir="rtl">
+  <main class="published-website action-surface" dir="rtl">
     <header class="site-header">
       <span class="site-name">@if (product.tenantLogo(); as logo) { <img class="tenant-brand-logo" [src]="logo" (error)="product.rejectLogo(logo)" alt=""> } {{ site.title }}</span>
-      <a mat-stroked-button routerLink="/auth/login">ورود به پنل</a>
+      <a mat-stroked-button [href]="bff.tenantLoginUrl">ورود به پنل</a>
     </header>
     <app-website-page [content]="site" />
     <footer class="site-footer">{{ site.title }}</footer>
   </main>
 } @else {
-<main class="website-shell" dir="rtl">
+<main class="website-shell action-surface" dir="rtl">
   <mat-card class="website-card" appearance="outlined">
     <mat-card-content>
       <div role="status" aria-live="polite">
@@ -32,7 +32,7 @@
         }
       </div>
       @if (state() === 'unpublished') {
-        <a mat-flat-button routerLink="/auth/login">ورود به پنل کسب‌وکار</a>
+        <a mat-flat-button [href]="bff.tenantLoginUrl">ورود به پنل کسب‌وکار</a>
       } @else if (state() === 'unavailable') {
         <button mat-flat-button type="button" (click)="load()">تلاش مجدد</button>
       } @else if (state() === 'platform') {

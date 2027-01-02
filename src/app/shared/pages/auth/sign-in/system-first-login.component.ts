@@ -3,14 +3,16 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { LoadingButtonComponent } from '../../../components/loading-button.component';
 import { CustomInputComponent } from '../../../components/input-string.component';
 import { AuthService } from '../../../services/auth.service';
 
 @Component({
   selector: 'app-system-first-login',
   standalone: true,
-  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, CustomInputComponent],
+  imports: [ReactiveFormsModule, MatButtonModule, MatFormFieldModule, CustomInputComponent, LoadingButtonComponent],
   templateUrl: './system-first-login.component.html',
+  styles: `.auth-actions { display: grid; gap: 10px; margin-block-start: 18px; } p { color: var(--bodyColor); line-height: 1.8; } p[role=alert] { color: var(--errorColor); }`,
 })
 export class SystemFirstLoginComponent {
   private readonly auth = inject(AuthService);

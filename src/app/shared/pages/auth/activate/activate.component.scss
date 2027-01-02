@@ -28,3 +28,8 @@ form {
 mat-spinner {
   margin-block: 16px;
 }
+
+.activation-card { border-radius: 20px; padding: 12px; }
+.activation-card p { color: var(--bodyColor); line-height: 1.8; overflow-wrap: anywhere; }
+.activation-card p[role="alert"] { color: var(--errorColor); }
+.auth-actions { display: grid; gap: 10px; margin-block-start: 16px; }

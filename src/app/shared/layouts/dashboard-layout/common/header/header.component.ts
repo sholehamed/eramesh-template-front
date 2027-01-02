@@ -52,12 +52,12 @@ export class HeaderComponent implements AfterViewInit {
         this.logoutPending.set(true);
         this.logoutError.set('');
         this.workspace.logout().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-            next: () => { this.logoutPending.set(false); void this.router.navigateByUrl('/auth/login', { replaceUrl: true }); },
+            next: () => { this.logoutPending.set(false); void this.router.navigate(['/auth/login'], { replaceUrl: true, queryParams: { workspaceStatus: 'signed-out' } }); },
             error: (error: unknown) => {
                 this.logoutPending.set(false);
                 if (error instanceof HttpErrorResponse && error.status === 401) {
                     this.workspace.clear();
-                    void this.router.navigateByUrl('/auth/login', { replaceUrl: true });
+                    void this.router.navigate(['/auth/login'], { replaceUrl: true, queryParams: { workspaceStatus: 'signed-out' } });
                 } else this.logoutError.set('خروج تأیید نشد. دوباره تلاش کنید.');
             },
         });

@@ -1,19 +1,18 @@
 import { ProductConfigurationService } from '../../../services/product-configuration.service';
-import { Component, DestroyRef, inject, Input, OnChanges, signal, ViewChild } from '@angular/core';
+import { Component, DestroyRef, inject, Input, OnChanges, OnInit, signal, ViewChild } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BffBrowserSessionService } from '../../../services/bff-browser-session.service';
 import { readIdentityContinuation } from './identity-continuation';
-import { Route, Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 
-import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
 import { environment } from '../../../../../environments/environment';
 import { CaptchaComponent } from '../../../components/share-captcha/share-captcha.component';
 import { AuthService, InteractiveLoginResponse } from '../../../services/auth.service';
 import { SystemFirstLoginComponent } from './system-first-login.component';
+import { LoadingButtonComponent } from '../../../components/loading-button.component';
 import { CustomInputComponent } from '../../../components/input-string.component';
 import { CustomizerSettingsService } from '../../../services/customizer-settings.service';
 
@@ -26,10 +25,8 @@ import { CustomizerSettingsService } from '../../../services/customizer-settings
   providers: [AuthService],
   imports: [
     ReactiveFormsModule,
-    RouterLink,
     MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
+    LoadingButtonComponent,
     CustomInputComponent,
     CaptchaComponent,
     SystemFirstLoginComponent,
@@ -38,7 +35,7 @@ import { CustomizerSettingsService } from '../../../services/customizer-settings
   templateUrl: './sign-in.component.html',
   styleUrl: './sign-in.component.scss',
 })
-export class SignInComponent implements OnChanges {
+export class SignInComponent implements OnChanges, OnInit {
   @ViewChild(CaptchaComponent) captchaComponent?: CaptchaComponent;
 @Input()login_context:string='tenant'
 @Input() returnUrl?:string
@@ -52,6 +49,27 @@ router:Router=inject(Router)
   private readonly document = inject(DOCUMENT);
   readonly bff = inject(BffBrowserSessionService);
   busy = false;
+  readonly entryStarted = signal(false);
+  readonly requiredUser = [{ type: 'required', message: 'نام کاربری الزامی است.' }];
+  readonly requiredPassword = [{ type: 'required', message: 'رمز عبور الزامی است.' }];
+  get logo(): string | null {
+    return (this.login_context === 'tenant' ? this.product.tenantLogo() : null)
+      ?? this.product.logoFor(this.themeService.isDarkTheme());
+  }
+  get pageTitle(): string {
+    if (this.systemFirstLoginOpen() || this.firstLoginState() === 'change') return 'فعال‌سازی حساب کاربری';
+    if (this.firstLoginState() === 'changed') return 'رمز عبور تغییر کرد';
+    return this.login_context === 'system' ? 'ورود به مدیریت سیستم' : 'ورود به فضای کاری';
+  }
+  // An explicit workspace error is a retry boundary, including the 401 from
+  // a completed callback whose workspace read failed. Never auto-loop there.
+  private tryStartWorkspaceEntry(): void {
+    if (!this.workspaceEntry) { this.entryStarted.set(false); return; }
+    if (this.workspaceStatus || this.entryStarted()) return;
+    this.entryStarted.set(true);
+    this.bff.startTenantLogin();
+  }
+  ngOnInit(): void { this.tryStartWorkspaceEntry(); }
   readonly systemFirstLoginOpen = signal(false);
   get canOpenSystemFirstLogin(): boolean { return this.login_context === 'system' && !this.returnUrl; }
   openSystemFirstLogin(): void {
@@ -86,10 +104,12 @@ router:Router=inject(Router)
     return !!this.returnUrl && !this.continuation && (this.login_context === 'tenant' || this.returnUrl.startsWith('/api/'));
   }
   get entryMessage(): string {
-    return this.workspaceStatus === 'password-changed' ? 'رمز عبور تغییر کرد. با رمز جدید وارد شوید.' :
+    return this.workspaceStatus === 'signed-out' ? 'از فضای کاری خارج شدید.' :
+      this.workspaceStatus === 'password-changed' ? 'رمز عبور تغییر کرد. با رمز جدید وارد شوید.' :
       this.workspaceStatus === 'browser-sessions-closed' ? 'نشست‌های مرورگر بسته شدند. برای ادامه وارد شوید.' :
+      this.workspaceStatus === 'login-required' ? 'برای ادامه به فضای کاری، دوباره وارد شوید.' :
       this.workspaceStatus === 'forbidden' ? 'این حساب به فضای کاری دسترسی ندارد.' :
-      this.workspaceStatus === 'unavailable' ? 'فضای کاری در دسترس نیست. پس از بررسی دوباره تلاش کنید.' : '';
+      this.workspaceStatus === 'unavailable' ? 'فضای کاری در دسترس نیست. پس از بررسی دوباره تلاش کنید.' : this.workspaceStatus ? 'برای ادامه دوباره وارد شوید.' : '';
   }
   submitted = false;
   captchaToken = '';
@@ -165,6 +185,7 @@ private getRedirectUrl(): string {
   }
 
   ngOnChanges(): void {
+    this.tryStartWorkspaceEntry();
     if (this.systemFirstLoginOpen() && !this.canOpenSystemFirstLogin) this.closeSystemFirstLogin();
     if (this.restrictedChallenge && this.continuation?.url !== this.restrictedChallenge.continuationUrl) {
       this.restartFirstLogin('درخواست ورود تغییر کرده است. دوباره وارد شوید.');
@@ -305,7 +326,8 @@ private getRedirectUrl(): string {
 
     if (user.account_type !== this.login_context) {
       this.authService.logout();
-      // Show invalid account context message.
+      this.loginError = 'این حساب اجازه ورود به این بخش را ندارد.';
+      this.resetCaptcha();
       return;
     }
 
