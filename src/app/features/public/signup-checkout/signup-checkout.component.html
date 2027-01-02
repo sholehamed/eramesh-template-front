@@ -1,603 +1,169 @@
-<div class="signup-main" style="margin-top: 100px">
-  <section class="intro">
-    <h1>کسب‌وکارت را بساز، پلنت را انتخاب کن و شروع کن.</h1>
-    <p>
-      اطلاعات لازم را در چند مرحله کوتاه وارد کن. قبل از پرداخت می‌توانی همه‌چیز را دوباره بررسی و
-      اصلاح کنی.
-    </p>
-  </section>
-
+<main class="signup-main" dir="rtl">
+  <header class="intro">
+    <h1>فضای کاری خود را بسازید</h1>
+    <p>پلن مناسب را انتخاب کنید، اطلاعات کسب‌وکار را وارد کنید و اشتراک خود را فعال کنید.</p>
+  </header>
   <div class="checkout-grid">
     <section class="wizard-card">
       <nav class="stepper" aria-label="مراحل ثبت‌نام">
         @for (step of steps; track $index) {
-          <button
-            type="button"
-            class="step"
-            [class.active]="currentStep() === $index"
-            [class.done]="currentStep() > $index"
-            (click)="goToStep($index)"
-          >
-            <span class="step-index">
-              @if (currentStep() > $index) {
-                <span class="material-symbols-outlined">check</span>
-              } @else {
-                {{ $index + 1 }}
-              }
-            </span>
-
-            <span class="step-copy">
-              <strong>{{ step.title }}</strong>
-              <small>{{ step.subtitle }}</small>
-            </span>
+          <button type="button" class="step" [class.active]="currentStep() === $index"
+            [class.done]="currentStep() > $index" [attr.aria-current]="currentStep() === $index ? 'step' : null"
+            [disabled]="currentStep() < $index || submitting() || !!receipt() || uncertain()" (click)="goToStep($index)">
+            <span class="step-index">{{ currentStep() > $index ? '✓' : formatMoney($index + 1) }}</span>
+            <span class="step-copy"><strong>{{ step.title }}</strong><small>{{ step.subtitle }}</small></span>
           </button>
         }
       </nav>
-
-      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <div class="step-body">
-          @switch (currentStep()) {
-            @case (0) {
-              <section formGroupName="subscription" class="section-block">
-                <div class="section-head">
-                  <div>
-                    <span class="section-kicker">پلن اشتراک</span>
-                    <h2>پلنی که با مدل کسب‌وکارت هماهنگ است را انتخاب کن</h2>
+      @if (receipt(); as result) {
+        <section class="receipt" role="status">
+          <span class="receipt-icon" aria-hidden="true">✓</span>
+          <h2>فضای کاری شما ایجاد شد</h2>
+          <p>برای تکمیل خرید و فعال‌سازی اشتراک با حساب مالک وارد شوید.</p>
+          <dl class="review-details">
+            <div><dt>آدرس اختصاصی</dt><dd><bdi>{{ result.slug }}.{{ product.config().workspaceBaseDomain }}</bdi></dd></div>
+            <div><dt>نام کاربری</dt><dd><bdi>{{ result.accountUsername }}</bdi></dd></div>
+            <div><dt>وضعیت اشتراک</dt><dd>در انتظار فعال‌سازی</dd></div>
+          </dl>
+          <div class="info-panel">در مرحله پرداخت می‌توانید کد تخفیف را روی سفارش اعمال کنید یا مبلغ نهایی را با کد پرداخت تسویه کنید. پس از فعال‌سازی، اطلاعات وب‌سایت خود را تکمیل و منتشر کنید.</div>
+          @if (loginUrl; as url) { <a mat-flat-button [href]="url">ورود و تکمیل پرداخت</a> }
+          @else { <p role="alert" class="form-error">نشانی ورود در دسترس نیست. با پشتیبانی تماس بگیرید.</p> }
+        </section>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <div class="step-body" [attr.inert]="submitting() || uncertain() ? '' : null">
+            @switch (currentStep()) {
+              @case (0) {
+                <section>
+                  <div class="section-head">
+                    <div><h2>انتخاب پلن</h2><p>دوره پرداخت و امکانات موردنیاز خود را انتخاب کنید.</p></div>
+                    <div class="billing-toggle" role="group" aria-label="دوره پرداخت">
+                      <button mat-button type="button" [class.active]="billingCycle === 'monthly'" [attr.aria-pressed]="billingCycle === 'monthly'" (click)="setBillingCycle('monthly')">ماهانه</button>
+                      <button mat-button type="button" [class.active]="billingCycle === 'yearly'" [attr.aria-pressed]="billingCycle === 'yearly'" (click)="setBillingCycle('yearly')">سالانه</button>
+                    </div>
                   </div>
-
-                  <div class="billing-toggle">
-                    <button
-                      type="button"
-                      [class.active]="billingCycle === 'monthly'"
-                      (click)="setBillingCycle('monthly')"
-                    >
-                      ماهانه
-                    </button>
-                    <button
-                      type="button"
-                      [class.active]="billingCycle === 'yearly'"
-                      (click)="setBillingCycle('yearly')"
-                    >
-                      سالانه
-                      
-                    </button>
-                  </div>
-                </div>
-
-                @if (catalogLoading()) { <p role="status">در حال دریافت پلن‌ها...</p> }
-                @if (catalogError()) {
-                  <p role="alert">{{ catalogError() }}</p>
-                  <button mat-button type="button" (click)="loadPlans()" [disabled]="catalogLoading()">دریافت مجدد پلن‌ها</button>
-                }
-                <div class="plans-grid">
-                  @for (plan of plans(); track plan.key) {
-                    <button
-                      type="button"
-                      class="plan-card"
-                      [class.selected]="
-                        form.controls.subscription.controls.planKey.value === plan.key
-                      "
-                      (click)="selectPlan(plan)"
-                    >
-                      @if (plan.badge) {
-                        <span class="plan-badge">{{ plan.badge }}</span>
-                      }
-
-                      <div class="plan-check">
-                        <span class="material-symbols-outlined">
-                          {{
-                            form.controls.subscription.controls.planKey.value === plan.key
-                              ? 'radio_button_checked'
-                              : 'radio_button_unchecked'
-                          }}
-                        </span>
-                      </div>
-
-                      <h3>{{ plan.title }}</h3>
-                      <p>{{ plan.subtitle }}</p>
-
-                      <div class="price">
-                        <strong>
-                          {{
-                            formatMoney(
-                              billingCycle === 'yearly' ? plan.yearlyPrice : plan.monthlyPrice
-                            )
-                          }}
-                        </strong>
-                        <span>ریال / {{ billingCycle === 'yearly' ? 'سال' : 'ماه' }}</span>
-                      </div>
-
-                      <ul>
-                        @for (feature of plan.features; track feature) {
-                          <li>
-                            <span class="material-symbols-outlined">check</span>
-                            {{ feature }}
-                          </li>
+                  @if (catalogLoading()) { <p role="status">در حال دریافت پلن‌ها…</p> }
+                  @if (catalogError()) {
+                    <p role="alert">{{ catalogError() }}</p>
+                    <button mat-stroked-button type="button" (click)="loadPlans()" [disabled]="catalogLoading()">دریافت مجدد پلن‌ها</button>
+                  }
+                  <div class="plans-grid">
+                    @for (plan of plans(); track plan.key) {
+                      <article class="plan-card" [class.selected]="selectedPlan === plan && selectedPrice !== null">
+                        @if (plan.badge || plan.recommended) { <span class="plan-badge">{{ plan.badge || 'پیشنهادی' }}</span> }
+                        <h3>{{ plan.title }}</h3>
+                        <p>{{ plan.subtitle }}</p>
+                        <div class="price">
+                          <strong>{{ formatMoney(priceFor(plan)) }}</strong>
+                          @if (priceFor(plan) !== null) { <span>ریال / {{ billingCycle === 'yearly' ? 'سال' : 'ماه' }}</span> }
+                        </div>
+                        <button mat-stroked-button type="button" [disabled]="priceFor(plan) === null"
+                          [attr.aria-pressed]="selectedPlan === plan && selectedPrice !== null" (click)="selectPlan(plan)">
+                          {{ selectedPlan === plan && selectedPrice !== null ? '✓ انتخاب شده' : 'انتخاب پلن' }}
+                        </button>
+                        @if (plan.features.length) {
+                          <ul>@for (feature of plan.features; track $index) { <li><span aria-hidden="true">✓</span>{{ feature }}</li> }</ul>
                         }
-                      </ul>
-                    </button>
-                  }
-                </div>
-
-                <p>کد تخفیف و کد پرداخت را پس از ایجاد فضای کاری، در بخش اشتراک وارد کنید.</p>
-              </section>
-            }
-
-            @case (1) {
-              <section formGroupName="owner" class="section-block">
-                <div class="section-head simple">
-                  <div>
-                    <span class="section-kicker">حساب مالک</span>
-                    <h2>حساب اصلی مدیریت را ایجاد کن</h2>
-                    <p>
-                      این حساب مالک فضای کاری خواهد بود و دسترسی‌های مدیریتی از اینجا شروع می‌شود.
-                    </p>
-                  </div>
-                </div>
-
-                <div class="form-grid">
-                  <mat-form-field appearance="outline">
-                    <mat-label>نام</mat-label>
-                    <input matInput formControlName="firstName" />
-                    @if (
-                      form.controls.owner.controls.firstName.touched &&
-                      form.controls.owner.controls.firstName.invalid
-                    ) {
-                      <mat-error>نام را وارد کن.</mat-error>
-                    }
-                  </mat-form-field>
-
-                  <mat-form-field appearance="outline">
-                    <mat-label>نام خانوادگی</mat-label>
-                    <input matInput formControlName="lastName" />
-                    @if (
-                      form.controls.owner.controls.lastName.touched &&
-                      form.controls.owner.controls.lastName.invalid
-                    ) {
-                      <mat-error>نام خانوادگی را وارد کن.</mat-error>
-                    }
-                  </mat-form-field>
-
-                  <mat-form-field appearance="outline">
-                    <mat-label>شماره موبایل</mat-label>
-                    <input
-                      matInput
-                      inputmode="numeric"
-                      formControlName="mobile"
-                      placeholder="09123456789"
-                    />
-                    @if (
-                      form.controls.owner.controls.mobile.touched &&
-                      form.controls.owner.controls.mobile.invalid
-                    ) {
-                      <mat-error>شماره موبایل معتبر وارد کن.</mat-error>
-                    }
-                  </mat-form-field>
-
-                  <mat-form-field appearance="outline">
-                    <mat-label>ایمیل</mat-label>
-                    <input
-                      matInput
-                      type="email"
-                      formControlName="email"
-                      placeholder="name@example.com"
-                    />
-                    @if (
-                      form.controls.owner.controls.email.touched &&
-                      form.controls.owner.controls.email.invalid
-                    ) {
-                      <mat-error>ایمیل معتبر وارد کن.</mat-error>
-                    }
-                  </mat-form-field>
-
-                  <mat-form-field appearance="outline">
-                    <mat-label>رمز عبور</mat-label>
-                    <input
-                      matInput
-                      type="password"
-                      formControlName="password"
-                      autocomplete="new-password"
-                    />
-                    @if (
-                      form.controls.owner.controls.password.touched &&
-                      form.controls.owner.controls.password.invalid
-                    ) {
-                      <mat-error>حداقل ۸ کاراکتر.</mat-error>
-                    }
-                  </mat-form-field>
-
-                  <mat-form-field appearance="outline">
-                    <mat-label>تکرار رمز عبور</mat-label>
-                    <input
-                      matInput
-                      type="password"
-                      formControlName="confirmPassword"
-                      autocomplete="new-password"
-                    />
-                    @if (
-                      form.controls.owner.touched && form.controls.owner.hasError('fieldsMismatch')
-                    ) {
-                      <mat-error>رمزهای عبور یکسان نیستند.</mat-error>
-                    }
-                  </mat-form-field>
-                </div>
-
-                <div class="soft-note">
-                  <span class="material-symbols-outlined">shield_lock</span>
-                  <div>
-                    <strong>نکته امنیتی</strong>
-                    <p>
-                      رمز عبور نباید در RegistrationDraft به‌صورت متن خام ذخیره شود. سمت سرور آن را
-                      همان لحظه هش کن یا بعد از پرداخت لینک تنظیم رمز بده.
-                    </p>
-                  </div>
-                </div>
-              </section>
-            }
-
-            @case (2) {
-              <section class="section-block">
-                <div class="section-head simple">
-                  <div>
-                    <span class="section-kicker">کسب‌وکار و فضای کاری</span>
-                    <h2>اطلاعاتی که هویت فضای کاری را می‌سازد</h2>
-                    <p>
-                      در رابط کاربری از واژه Tenant استفاده نمی‌کنیم؛ کاربر فقط «فضای کاری» و
-                      «کسب‌وکار» را می‌بیند.
-                    </p>
-                  </div>
-                </div>
-
-                <div formGroupName="business" class="subsection">
-                  <div class="subsection-title">
-                    <span class="material-symbols-outlined">storefront</span>
-                    <div>
-                      <h3>مشخصات کسب‌وکار</h3>
-                      <p>برای پروفایل، فاکتور و تنظیمات اولیه.</p>
-                    </div>
-                  </div>
-
-                  <div class="form-grid">
-                    <mat-form-field appearance="outline">
-                      <mat-label>نام کسب‌وکار</mat-label>
-                      <input matInput formControlName="displayName" placeholder="مثلاً سالن آیدا" />
-                      @if (
-                        form.controls.business.controls.displayName.touched &&
-                        form.controls.business.controls.displayName.invalid
-                      ) {
-                        <mat-error>نام کسب‌وکار را وارد کن.</mat-error>
-                      }
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline">
-                      <mat-label>نوع فعالیت</mat-label>
-                      <mat-select formControlName="activityType">
-                        <mat-option value="solo">متخصص مستقل</mat-option>
-                        <mat-option value="salon">سالن زیبایی</mat-option>
-                        <mat-option value="studio">استودیو</mat-option>
-                        <mat-option value="clinic">کلینیک زیبایی</mat-option>
-                        <mat-option value="other">سایر</mat-option>
-                      </mat-select>
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline">
-                      <mat-label>تلفن کسب‌وکار</mat-label>
-                      <input matInput formControlName="phone" />
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline">
-                      <mat-label>شهر</mat-label>
-                      <input matInput formControlName="city" />
-                      @if (
-                        form.controls.business.controls.city.touched &&
-                        form.controls.business.controls.city.invalid
-                      ) {
-                        <mat-error>شهر را وارد کن.</mat-error>
-                      }
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline" class="full">
-                      <mat-label>آدرس</mat-label>
-                      <textarea matInput rows="3" formControlName="address"></textarea>
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline">
-                      <mat-label>کد پستی</mat-label>
-                      <input matInput formControlName="postalCode" />
-                    </mat-form-field>
-
-                    <mat-form-field appearance="outline">
-                      <mat-label>اینستاگرام</mat-label>
-                      <input matInput formControlName="instagram" placeholder="@yourpage" />
-                    </mat-form-field>
-                  </div>
-                </div>
-
-                <div formGroupName="workspace" class="subsection">
-                  <div class="subsection-title">
-                    <span class="material-symbols-outlined">domain</span>
-                    <div>
-                      <h3>فضای کاری {{ product.config().displayName }}</h3>
-                      <p>این بخش مستقیماً به Tenant تبدیل می‌شود.</p>
-                    </div>
-                  </div>
-
-                  <div class="workspace-slug">
-                    <mat-form-field appearance="outline">
-                      <mat-label>آدرس اختصاصی</mat-label>
-                      <input matInput dir="ltr" formControlName="slug" placeholder="aida" />
-                      <span matSuffix class="slug-suffix">.{{ product.config().workspaceBaseDomain }}</span>
-
-                      @if (
-                        form.controls.workspace.controls.slug.touched &&
-                        form.controls.workspace.controls.slug.invalid
-                      ) {
-                        <mat-error>
-                          فقط حروف انگلیسی کوچک، عدد و خط تیره؛ حداقل ۳ کاراکتر.
-                        </mat-error>
-                      }
-                    </mat-form-field>
-
-                    <span class="field-help">
-                      بعداً می‌توانی Custom Domain را هم از تنظیمات اضافه کنی.
-                    </span>
-                  </div>
-
-                  <div class="hidden-defaults">
-                    <span>fa-IR</span>
-                    <span>Asia/Tehran</span>
-                    <span>IRR</span>
-                  </div>
-                </div>
-
-                <div formGroupName="branch" class="subsection branch-section">
-                  <div class="branch-toggle-row">
-                    <div class="subsection-title">
-                      <span class="material-symbols-outlined">account_tree</span>
-                      <div>
-                        <h3>اطلاعات شعبه</h3>
-                        <p>
-                          اگر لازم است اطلاعات شعبه اصلی جدا از پروفایل کسب‌وکار ثبت شود، فعالش کن.
-                        </p>
-                      </div>
-                    </div>
-
-                    <mat-slide-toggle formControlName="enabled"> ثبت شعبه اصلی </mat-slide-toggle>
-                  </div>
-
-                  @if (hasBranch) {
-                    <div class="branch-fields">
-                      <div class="form-grid">
-                        <mat-form-field appearance="outline">
-                          <mat-label>نام شعبه</mat-label>
-                          <input matInput formControlName="name" />
-                        </mat-form-field>
-
-                        <mat-form-field appearance="outline">
-                          <mat-label>تلفن شعبه</mat-label>
-                          <input matInput formControlName="phone" />
-                        </mat-form-field>
-
-                        <mat-form-field appearance="outline">
-                          <mat-label>شهر</mat-label>
-                          <input matInput formControlName="city" />
-                        </mat-form-field>
-
-                        <mat-form-field appearance="outline" class="full">
-                          <mat-label>آدرس شعبه</mat-label>
-                          <textarea matInput rows="3" formControlName="address"></textarea>
-                        </mat-form-field>
-                      </div>
-                    </div>
-                  }
-                </div>
-              </section>
-            }
-
-            @case (3) {
-              <section class="section-block review-section">
-                <div class="section-head simple">
-                  <div>
-                    <span class="section-kicker">تأیید نهایی</span>
-                    <h2>اطلاعات ثبت‌نام را مرور کن</h2>
-                    <p>
-                      فضای کاری، حساب مالک و شعبه اصلی ایجاد می‌شوند. اشتراک تا تأیید پرداخت فعال نخواهد شد.
-                    </p>
-                  </div>
-                </div>
-
-                <div class="review-grid">
-                  <article class="review-card">
-                    <div class="review-icon">
-                      <span class="material-symbols-outlined">workspace_premium</span>
-                    </div>
-                    <div>
-                      <span>پلن</span>
-                      <strong>{{ selectedPlan?.title }}</strong>
-                      <small>
-                        {{ billingCycle === 'yearly' ? 'پرداخت سالانه' : 'پرداخت ماهانه' }}
-                      </small>
-                    </div>
-                    <button type="button" (click)="goToStep(0)">ویرایش</button>
-                  </article>
-
-                  <article class="review-card">
-                    <div class="review-icon">
-                      <span class="material-symbols-outlined">person</span>
-                    </div>
-                    <div>
-                      <span>مالک</span>
-                      <strong>
-                        {{ form.controls.owner.controls.firstName.value }}
-                        {{ form.controls.owner.controls.lastName.value }}
-                      </strong>
-                      <small>{{ form.controls.owner.controls.mobile.value }}</small>
-                    </div>
-                    <button type="button" (click)="goToStep(1)">ویرایش</button>
-                  </article>
-
-                  <article class="review-card">
-                    <div class="review-icon">
-                      <span class="material-symbols-outlined">store</span>
-                    </div>
-                    <div>
-                      <span>کسب‌وکار</span>
-                      <strong>{{ form.controls.business.controls.displayName.value }}</strong>
-                      <small> {{ form.controls.workspace.controls.slug.value }}.{{ product.config().workspaceBaseDomain }} </small>
-                    </div>
-                    <button type="button" (click)="goToStep(2)">ویرایش</button>
-                  </article>
-                </div>
-
-                <div class="payment-box">
-                  <div class="payment-head">
-                    <div>
-                      <span class="section-kicker">قیمت منتشرشده</span>
-                      <h3>
-                        {{ formatMoney(selectedPrice) }}
-                        <small>ریال</small>
-                      </h3>
-                    </div>
-
-                    <span class="payment-method">
-                      <span class="material-symbols-outlined">credit_card</span>
-                      در انتظار فعال‌سازی
-                    </span>
-                  </div>
-
-                  <div formGroupName="legal" class="legal">
-                    <mat-checkbox formControlName="acceptTerms">
-                      قوانین استفاده و شرایط اشتراک {{ product.config().displayName }} را می‌پذیرم.
-                    </mat-checkbox>
-
-                    <mat-checkbox formControlName="acceptPrivacy">
-                      سیاست حریم خصوصی و پردازش اطلاعات را مطالعه کرده‌ام.
-                    </mat-checkbox>
-                    @if (!receipt() && !uncertain()) {
-                      <app-captcha formControlName="captchaCode" (tokenChange)="captchaToken.set($event)"></app-captcha>
+                      </article>
                     }
                   </div>
-
-                  @if (form.controls.legal.touched && form.controls.legal.invalid) {
-                    <p class="form-error">پذیرش قوانین و ورود کد امنیتی الزامی است.</p>
-                  }
-
-                  @if (product.status() !== 'ready') { <p role="alert" class="form-error">تنظیمات محصول در دسترس نیست؛ ثبت‌نام فعلاً ممکن نیست.</p> }
-                  @if (signupError()) { <p role="alert" class="form-error">{{ signupError() }}</p> }
-                  @if (receipt(); as result) {
-                    <div class="mock-success" role="status">
-                      <span class="material-symbols-outlined">check_circle</span>
-                      <div>
-                        <strong>فضای کاری با موفقیت ایجاد شد.</strong>
-                        <p>{{ result.slug }}.{{ product.config().workspaceBaseDomain }}</p>
-                        <p>نام کاربری: {{ result.accountUsername }}</p>
-                        <p>اشتراک هنوز فعال نشده است. با ورود امن، مستقیماً به بخش مدیریت اشتراک می‌روید. در صورت داشتن کد تخفیف، آن را پیش از ایجاد سفارش وارد کنید؛ سپس با کد پرداخت، سفارش را تسویه کنید.</p>
-                        @if (loginUrl; as url) {
-                          <a mat-flat-button [href]="url">ورود امن و ادامه خرید</a>
-                        }
-                      </div>
-                    </div>
-                  }
-                </div>
-              </section>
-            }
-          }
-        </div>
-
-        <footer class="wizard-actions">
-          <button
-            mat-button
-            type="button"
-            class="secondary-action"
-            [disabled]="currentStep() === 0 || submitting() || !!receipt() || uncertain()"
-            (click)="previous()"
-          >
-            <span class="material-symbols-outlined">arrow_forward</span>
-            مرحله قبل
-          </button>
-
-          @if (currentStep() < steps.length - 1) {
-            <button mat-flat-button type="button" class="primary-action" (click)="next()">
-              ادامه
-              <span class="material-symbols-outlined">arrow_back</span>
-            </button>
-          } @else {
-            <button mat-flat-button [disabled]="submitting() || !!receipt() || uncertain() || !captchaToken() || product.status() !== 'ready'">
-              @if (!submitting()) {
-                <span class="material-symbols-outlined" matButtonIcon>lock</span>
+                  @if (form.controls.subscription.touched && selectedPrice === null) { <p class="form-error" role="alert">یک پلن با دوره پرداخت موجود انتخاب کنید.</p> }
+                </section>
               }
-              <span>
-                {{ submitting() ? 'در حال ثبت‌نام...' : 'ایجاد فضای کاری' }}
-              </span>
-            </button>
-          }
-        </footer>
-      </form>
+              @case (1) {
+                <section [formGroup]="form.controls.owner">
+                  <h2>حساب مالک</h2><p>با شماره موبایل و رمز عبور خود وارد پنل مدیریت خواهید شد.</p>
+                  <div class="form-grid">
+                    <app-custom-input controlName="firstName" label="نام" autocomplete="given-name" [validationErrors]="requiredErrors"/>
+                    <app-custom-input controlName="lastName" label="نام خانوادگی" autocomplete="family-name" [validationErrors]="requiredErrors"/>
+                    <app-custom-input controlName="mobile" label="شماره موبایل" type="tel" autocomplete="tel" placeholder="09123456789" [validationErrors]="mobileErrors"/>
+                    <app-custom-input controlName="email" label="ایمیل" type="email" autocomplete="email" [validationErrors]="emailErrors"/>
+                    <app-custom-input controlName="password" label="رمز عبور" type="password" autocomplete="new-password" [validationErrors]="passwordErrors"/>
+                    <app-custom-input controlName="confirmPassword" label="تکرار رمز عبور" type="password" autocomplete="new-password" [validationErrors]="requiredErrors"/>
+                  </div>
+                  @if (form.controls.owner.hasError('fieldsMismatch') && form.controls.owner.controls.confirmPassword.touched) {
+                    <p class="form-error" role="alert">رمز عبور و تکرار آن یکسان نیستند.</p>
+                  }
+                </section>
+              }
+              @case (2) {
+                <section>
+                  <h2>اطلاعات کسب‌وکار</h2><p>این اطلاعات برای هویت فضای کاری و تنظیمات اولیه استفاده می‌شود.</p>
+                  <div [formGroup]="form.controls.business" class="form-grid">
+                    <app-custom-input controlName="displayName" label="نام کسب‌وکار" placeholder="مثلاً سالن آیدا" [validationErrors]="requiredErrors"/>
+                    <app-custom-select controlName="activityType" label="نوع فعالیت" [options]="activityTypes" [validationErrors]="requiredErrors"/>
+                    <app-custom-input controlName="phone" label="تلفن (اختیاری)" type="tel" [validationErrors]="requiredErrors"/>
+                    <app-custom-input controlName="city" label="شهر" [validationErrors]="requiredErrors"/>
+                    <app-custom-text-erea class="full" controlName="address" label="نشانی" [validationErrors]="requiredErrors"/>
+                    <app-custom-input controlName="postalCode" label="کد پستی (اختیاری)" [validationErrors]="requiredErrors"/>
+                    <app-custom-input controlName="instagram" label="اینستاگرام (اختیاری)" placeholder="@yourpage" [validationErrors]="requiredErrors"/>
+                  </div>
+                  <div class="subsection" [formGroup]="form.controls.workspace">
+                    <h3>آدرس اختصاصی فضای کاری</h3>
+                    <app-custom-input controlName="slug" label="نام انگلیسی فضای کاری" placeholder="aida" [validationErrors]="slugErrors"/>
+                    <div class="domain-preview"><span>نشانی شما</span><bdi>{{ form.controls.workspace.controls.slug.value || 'your-name' }}.{{ product.config().workspaceBaseDomain }}</bdi></div>
+                    <p class="help">حداقل ۳ نویسه؛ حروف کوچک انگلیسی، عدد و خط تیره.</p>
+                  </div>
+                  <div class="subsection" [formGroup]="form.controls.branch">
+                    <h3>شعبه اصلی</h3><p>به‌صورت پیش‌فرض شعبه اصلی ایجاد می‌شود؛ اگر اطلاعات جداگانه دارد، آن را وارد کنید.</p>
+                    <app-custom-toggle controlName="enabled" label="ثبت اطلاعات اختصاصی شعبه"/>
+                    @if (hasBranch) {
+                      <div class="form-grid branch-fields">
+                        <app-custom-input controlName="name" label="نام شعبه" [validationErrors]="requiredErrors"/>
+                        <app-custom-input controlName="branchPhone" label="تلفن شعبه" type="tel" [validationErrors]="requiredErrors"/>
+                        <app-custom-input controlName="branchCity" label="شهر" [validationErrors]="requiredErrors"/>
+                        <app-custom-text-erea class="full" controlName="branchAddress" label="نشانی شعبه" [validationErrors]="requiredErrors"/>
+                      </div>
+                    }
+                  </div>
+                </section>
+              }
+              @case (3) {
+                <section>
+                  <h2>مرور و پرداخت</h2><p>اطلاعات را بررسی کنید و سپس ثبت‌نام را تکمیل کنید.</p>
+                  <div class="review-grid">
+                    <article><div><h3>اشتراک</h3><strong>{{ selectedPlan?.title }}</strong><p>{{ billingCycle === 'yearly' ? 'سالانه' : 'ماهانه' }} · {{ formatMoney(selectedPrice) }} ریال</p></div><button mat-button type="button" (click)="goToStep(0)">ویرایش</button></article>
+                    <article><div><h3>مالک</h3><strong>{{ form.controls.owner.controls.firstName.value }} {{ form.controls.owner.controls.lastName.value }}</strong><p><bdi>{{ form.controls.owner.controls.mobile.value }}</bdi></p><p><bdi>{{ form.controls.owner.controls.email.value }}</bdi></p></div><button mat-button type="button" (click)="goToStep(1)">ویرایش</button></article>
+                    <article><div><h3>کسب‌وکار</h3><strong>{{ form.controls.business.controls.displayName.value }}</strong><p>{{ form.controls.business.controls.city.value }} · {{ form.controls.business.controls.address.value }}</p><p><bdi>{{ form.controls.workspace.controls.slug.value }}.{{ product.config().workspaceBaseDomain }}</bdi></p></div><button mat-button type="button" (click)="goToStep(2)">ویرایش</button></article>
+                  </div>
+                  <div class="info-panel"><strong>کد تخفیف یا کد پرداخت دارید؟</strong><p>پس از ایجاد حساب، با ورود امن در همین مسیر به تسویه اشتراک می‌رسید. کد تخفیف قبل از ایجاد سفارش و کد پرداخت پس از مشخص شدن مبلغ نهایی وارد می‌شود. در صورت تخفیف کامل نیازی به پرداخت نیست.</p></div>
+                  <div [formGroup]="form.controls.legal" class="legal">
+                    <app-custom-checkbox controlName="acceptTerms" [label]="'قوانین استفاده و شرایط اشتراک ' + product.config().displayName + ' را می‌پذیرم.'"/>
+                    <app-custom-checkbox controlName="acceptPrivacy" label="سیاست حریم خصوصی و پردازش اطلاعات را مطالعه کرده‌ام."/>
+                    @if (!uncertain()) { <app-captcha formControlName="captchaCode" (tokenChange)="captchaToken.set($event)"/> }
+                    @if (form.controls.legal.touched && form.controls.legal.invalid) { <p class="form-error" role="alert">پذیرش قوانین و ورود کد امنیتی الزامی است.</p> }
+                  </div>
+                </section>
+              }
+            }
+          </div>
+          @if (product.status() !== 'ready') { <p class="form-error wizard-message" role="alert">تنظیمات محصول در دسترس نیست؛ ثبت‌نام فعلاً ممکن نیست.</p> }
+          @if (signupError()) { <p class="form-error wizard-message" role="alert">{{ signupError() }}</p> }
+          <footer class="wizard-actions">
+            <button mat-stroked-button type="button" [disabled]="currentStep() === 0 || submitting() || uncertain()" (click)="previous()">مرحله قبل</button>
+            @if (currentStep() < steps.length - 1) {
+              <button mat-flat-button type="button" [disabled]="submitting() || uncertain() || catalogLoading()" (click)="next()">ادامه</button>
+            } @else {
+              <app-loading-button type="submit" label="ایجاد حساب و ادامه پرداخت" loadingLabel="در حال ثبت‌نام…" [loading]="submitting()" [disabled]="uncertain() || !captchaToken() || product.status() !== 'ready'"/>
+            }
+          </footer>
+        </form>
+      }
     </section>
-
-    <aside class="summary-card">
-      <div class="summary-sticky">
-        <div class="summary-top">
-          <span class="summary-kicker">خلاصه سفارش</span>
-          <span class="secure-chip">
-            <span class="material-symbols-outlined">verified_user</span>
-            امن
-          </span>
-        </div>
-
-        <div class="selected-plan">
-          <div>
-            <span>پلن انتخابی</span>
-            <h3>{{ selectedPlan?.title }}</h3>
-            <p>{{ selectedPlan?.subtitle }}</p>
-          </div>
-
-          @if (selectedPlan?.badge) {
-            <span class="mini-badge">{{ selectedPlan?.badge }}</span>
-          }
-        </div>
-
-        <div class="summary-lines">
-          <div>
-            <span>دوره پرداخت</span>
-            <strong>{{ billingCycle === 'yearly' ? 'سالانه' : 'ماهانه' }}</strong>
-          </div>
-
-          
-
-          
-        </div>
-
-        <div class="summary-total">
-          <span>مبلغ اشتراک</span>
-          <div>
-            <strong>{{ formatMoney(selectedPrice) }}</strong>
-            <small>ریال</small>
-          </div>
-        </div>
-
-        <div class="summary-note">
-          <span class="material-symbols-outlined">info</span>
-          <p>
-            ثبت‌نام به‌تنهایی اشتراک را فعال نمی‌کند؛ قیمت نهایی و پرداخت در مرحله جداگانه بررسی می‌شوند.
-          </p>
-        </div>
-
-        <div class="benefits">
-          <div>
-            <span class="material-symbols-outlined">done_all</span>
-            ایجاد فضای کاری خودکار
-          </div>
-          <div>
-            <span class="material-symbols-outlined">admin_panel_settings</span>
-            ساخت حساب مالک
-          </div>
-          <div>
-            <span class="material-symbols-outlined">bolt</span>
-            شروع سریع بعد از پرداخت
-          </div>
-        </div>
-      </div>
+    <aside class="summary-card" aria-label="خلاصه سفارش">
+      <h2>خلاصه سفارش</h2>
+      @if (selectedPlan; as plan) {
+        <h3>{{ plan.title }}</h3>
+        <p>{{ plan.subtitle }}</p>
+        <dl class="review-details">
+          <div><dt>دوره پرداخت</dt><dd>{{ billingCycle === 'yearly' ? 'سالانه' : 'ماهانه' }}</dd></div>
+          <div><dt>مبلغ قبل از تخفیف</dt><dd class="summary-price">{{ formatMoney(selectedPrice) }} @if (selectedPrice !== null) { <small>ریال</small> }</dd></div>
+        </dl>
+        <p class="help">مبلغ نهایی در زمان ایجاد سفارش توسط سرور تعیین می‌شود.</p>
+      } @else { <p>هنوز پلنی انتخاب نشده است.</p> }
+      <ol class="next-steps">
+        <li>ایجاد حساب و فضای کاری</li><li>تسویه و فعال‌سازی اشتراک</li><li>تکمیل و انتشار وب‌سایت</li>
+      </ol>
     </aside>
   </div>
-</div>
+</main>

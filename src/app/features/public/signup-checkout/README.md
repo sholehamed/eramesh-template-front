@@ -6,7 +6,8 @@ there is no mock catalog or payment gateway.
 
 1. Choose a published plan and billing cycle.
 2. Enter owner and business details (the workspace slug identifies the tenant).
-3. Review the current catalog price, terms and CAPTCHA, then call
+3. Review the current catalog price, terms and CAPTCHA in the final
+   review/payment step, then call
    `POST /api/public/signup/checkout`. A successful server receipt confirms
    only provisioning of the tenant, owner and main branch; subscription state
    remains `pending_activation`.
@@ -14,11 +15,16 @@ there is no mock catalog or payment gateway.
    server-confirmed workspace host with the fixed return path
    `/dashboard/subscription`. The workspace route still enforces the owner's
    live permissions.
-5. The owner selects/creates an order using the current published offer
-   (the signup choice is highlighted if still offered). A discount code can
+5. The payment section appears before order history. The signup choice is
+   highlighted with its own order action if still offered. The owner can
+   select another current published offer if needed. A discount code can
    be submitted only during order creation; a payment code is redeemed
    against the pending order. Only server-verified settlement can activate
-   a subscription. No payment code or discount is retained during signup.
+   a subscription. The pending order shows server-confirmed gross, discount
+   and net amounts. No payment code or discount is retained during signup.
+6. After verified active subscription status, an owner with website management
+   permission can continue to the existing website editor. Publication remains
+   an explicit operation, not a side effect of purchase.
 
 The legacy `promoCode` request field is sent as null by the UI and is not
 persisted or applied by current backend signup. Existing legacy database rows
