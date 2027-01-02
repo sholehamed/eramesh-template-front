@@ -35,7 +35,6 @@ p, .help { color: var(--bodyColor); font-size: 14px; }
 .section-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-block-end: 20px; }
 .section-head p { margin-block-start: 5px; }
 .billing-toggle { display: flex; border: 1px solid var(--borderColor); background: var(--surfaceColor); padding: 4px; border-radius: 12px; }
-.billing-toggle button.active { background: var(--cardBgColor); color: var(--primaryColor); box-shadow: inset 0 0 0 1px var(--primaryColor); }
 .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr)); gap: 14px; }
 .plan-card { display: flex; flex-direction: column; gap: 10px; padding: 18px; border: 1px solid var(--borderColor); border-radius: 14px; min-width: 0; background: var(--cardBgColor); }
 .plan-card.selected { border-color: var(--primaryColor); box-shadow: inset 0 0 0 1px var(--primaryColor); background: color-mix(in srgb, var(--primaryColor) 5%, var(--cardBgColor)); }
@@ -85,6 +84,7 @@ dd { margin: 0; overflow-wrap: anywhere; font-weight: 600; }
   .step-copy small { display: none; }
   .step { padding: 8px; }
   .form-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .wizard-actions { justify-content: space-between; }
+  .wizard-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .receipt > a { width: 100%; }
   .plan-card { padding: 16px; }
 }

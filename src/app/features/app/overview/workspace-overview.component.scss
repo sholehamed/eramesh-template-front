@@ -1,0 +1,18 @@
+.setup-card { display: grid; gap: 12px; padding: clamp(16px, 3vw, 26px); margin-block-end: 24px; background: var(--cardBgColor); color: var(--headingColor); border: 1px solid var(--borderColor); border-radius: 16px; }
+.setup-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.setup-heading h2 { font-size: 20px; margin: 0 0 6px; }
+.setup-card p { margin: 0; color: var(--bodyColor); line-height: 1.8; }
+.setup-percent { font-size: 26px; font-weight: 700; }
+.setup-count, .setup-note { font-size: 13px; }
+.setup-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; padding: 0; margin: 4px 0; list-style: none; }
+.setup-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 10px 12px; padding: 16px; border: 1px solid var(--borderColor); border-radius: 12px; background: var(--surfaceColor); min-width: 0; }
+.step-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--borderColor); color: var(--bodyColor); font-size: 20px; font-weight: 600; }
+.step-icon.complete, .step-status.complete { color: var(--successColor); }
+.step-description h3 { font-size: 15px; margin: 0 0 5px; }
+.step-description p { font-size: 13px; overflow-wrap: anywhere; }
+.step-status { display: inline-block; margin-block-start: 5px; font-size: 12px; color: var(--bodyColor); font-weight: 600; }
+.setup-steps a { grid-column: 2; justify-self: start; max-width: 100%; }
+.setup-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.setup-feedback p { color: var(--errorColor); }
+.setup-card .setup-complete { color: var(--headingColor); font-weight: 600; }
+@media (max-width: 480px) { .setup-steps li { padding: 12px; } .setup-steps a { grid-column: 1 / -1; width: 100%; } }

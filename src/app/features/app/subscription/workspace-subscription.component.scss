@@ -18,8 +18,10 @@
 .checkout-offers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
 .checkout-offer { display: grid; gap: 8px; padding: 16px; border: 1px solid var(--borderColor); border-radius: 12px; }
 .checkout-hint { font-size: 13px; }
+.checkout-panel > button { justify-self: start; }
 .publication-panel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 @media (max-width: 600px) {
   .checkout-code app-custom-input { max-width: none; flex-basis: 100%; }
-  .checkout-code { align-items: stretch; }
+  .checkout-code { display: grid; grid-template-columns: minmax(0, 1fr); align-items: stretch; }
+  .publication-panel > a { width: 100%; }
 }

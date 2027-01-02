@@ -113,14 +113,14 @@ import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, OrderHi
         </mat-card>
       }
     }
-    <div class="checkout-feedback">
+    <div class="checkout-feedback action-surface">
       <app-loading-button label="به‌روزرسانی وضعیت" variant="outlined" [loading]="loading()" [disabled]="busy() || historyLoading()" (action)="load()" />
       @if (error()) { <p role="alert">{{ error() }}</p> }
       @if (notice()) { <p role="status">{{ notice() }}</p> }
     </div>
     @if (service.context() === scope && service.canRead() && subscription()?.status === 'Active' && !loading() && !blocked() && !error()) {
       @if (workspace.allows('TENANT.WEBSITE.MANAGE', 'ACTION', '/dashboard/business')) {
-        <section class="checkout-panel publication-panel">
+        <section class="checkout-panel publication-panel action-surface">
           <div><h2>وب‌سایت کسب‌وکار شما</h2><p>اشتراک فعال است. اطلاعات وب‌سایت خود را تکمیل و وضعیت انتشار را مدیریت کنید.</p></div>
           <a mat-flat-button routerLink="/dashboard/business/website">تکمیل و انتشار وب‌سایت</a>
         </section>
@@ -129,7 +129,7 @@ import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, OrderHi
     @if (canOperate() && !loading() && !error() && !blocked()) {
       @if (pendingOrders().length === 1) {
         @if (pendingOrders()[0]; as order) {
-          <section class="checkout-panel">
+          <section class="checkout-panel action-surface">
               <h2>تسویه و فعال‌سازی اشتراک</h2>
               <p>سفارش شما ایجاد شده است. برای تکمیل خرید، کد پرداخت را وارد کنید.</p>
               <dl class="checkout-amounts">
@@ -152,7 +152,7 @@ import { CapabilityUsage, couponPattern, paymentCodePattern, OrderOffer, OrderHi
       } @else if (pendingOrders().length > 1) {
         <p role="alert">بیش از یک سفارش در انتظار پرداخت وجود دارد. برای بررسی با پشتیبانی تماس بگیرید.</p>
       } @else {
-        <section class="checkout-panel">
+        <section class="checkout-panel action-surface">
           <h2>{{ subscription()?.status === 'NotSubscribed' ? 'تکمیل خرید اشتراک' : 'پلن‌های قابل سفارش' }}</h2>
           <p>ابتدا سفارش ایجاد می‌شود؛ پس از تأیید تخفیف، مبلغ نهایی را با کد پرداخت تسویه کنید.</p>
           @if (signupOffer(); as selected) {

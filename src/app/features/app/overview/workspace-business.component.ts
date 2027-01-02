@@ -10,7 +10,7 @@ import { TenantWorkspaceService } from '../../../shared/services/tenant-workspac
   imports: [PageHeaderComponent, MatCardModule, MatButtonModule, RouterLink],
   template: `
     <app-page-header />
-    <mat-card class="mb-25 border-radius">
+    <mat-card class="mb-25 border-radius action-surface">
       <mat-card-content>
         @if (workspace.summary()?.profile; as profile) {
           <dl>
@@ -19,15 +19,17 @@ import { TenantWorkspaceService } from '../../../shared/services/tenant-workspac
             <dt>شهر</dt><dd>{{ profile.city }}</dd>
             <dt>نشانی</dt><dd>{{ profile.address }}</dd>
           </dl>
-          @if (workspace.allows('TENANT.BUSINESS.UPDATE', 'ACTION', '/dashboard/business')) {
-            <button mat-flat-button routerLink="/dashboard/business/edit">ویرایش اطلاعات کسب‌وکار</button>
-          }
         } @else {
           <p role="status">اطلاعات کسب‌وکار ثبت نشده یا در دسترس نیست.</p>
         }
-        @if (workspace.allows('TENANT.WEBSITE.MANAGE', 'ACTION', '/dashboard/business')) {
-          <a mat-stroked-button routerLink="/dashboard/business/website">مدیریت وب‌سایت عمومی</a>
-        }
+        <div class="action-toolbar">
+          @if (workspace.summary()?.profile && workspace.allows('TENANT.BUSINESS.UPDATE', 'ACTION', '/dashboard/business')) {
+            <a mat-flat-button routerLink="/dashboard/business/edit">ویرایش اطلاعات کسب‌وکار</a>
+          }
+          @if (workspace.allows('TENANT.WEBSITE.MANAGE', 'ACTION', '/dashboard/business')) {
+            <a mat-stroked-button routerLink="/dashboard/business/website">مدیریت وب‌سایت عمومی</a>
+          }
+        </div>
       </mat-card-content>
     </mat-card>
   `,

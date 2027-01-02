@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
+import { LoadingButtonComponent } from '../../../shared/components/loading-button.component';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
@@ -18,13 +19,13 @@ const trimmed = (max: number, required = true): ValidatorFn => control => {
 };
 @Component({
   selector: 'app-workspace-business-form',
-  imports: [PageHeaderComponent, ReactiveFormsModule, CustomInputComponent, MatButtonModule, MatCardModule],
+  imports: [LoadingButtonComponent, PageHeaderComponent, ReactiveFormsModule, CustomInputComponent, MatButtonModule, MatCardModule],
   template: `
     <app-page-header />
     @if (error()) { <p role="alert">{{ error() }}</p> }
     @if (busy()) { <p role="status">در حال پردازش...</p> }
     @if (profile()) {
-      <mat-card class="mb-25 border-radius"><mat-card-content>
+      <mat-card class="mb-25 border-radius action-surface"><mat-card-content>
         <form [formGroup]="form" (ngSubmit)="save()">
           <div class="row">
             <app-custom-input class="col-sm-6" controlName="displayName" label="نام نمایشی کسب‌وکار" [validationErrors]="errors" />
@@ -32,8 +33,10 @@ const trimmed = (max: number, required = true): ValidatorFn => control => {
             <app-custom-input class="col-sm-12" controlName="address" label="نشانی" [validationErrors]="errors" />
             <app-custom-input class="col-sm-6" controlName="phone" label="شماره تماس" [validationErrors]="errors" />
           </div>
-          <button mat-flat-button type="submit" [disabled]="busy() || blocked() || form.invalid || !form.dirty">ذخیره</button>
-          <button mat-button type="button" [disabled]="busy()" (click)="back()">بازگشت</button>
+          <div class="action-toolbar">
+            <app-loading-button type="submit" label="ذخیره" [loading]="busy()" [disabled]="blocked() || form.invalid || !form.dirty" />
+            <button mat-stroked-button type="button" [disabled]="busy()" (click)="back()">بازگشت</button>
+          </div>
         </form>
       </mat-card-content></mat-card>
     } @else { <button mat-button type="button" [disabled]="busy()" (click)="back()">بازگشت</button> }

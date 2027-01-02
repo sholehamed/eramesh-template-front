@@ -23,7 +23,7 @@ import { WebsiteContent, validWebsiteContent } from '../../public/public-website
     @if (message()) { <p role="status">{{ message() }}</p> }
     @if (error()) { <p role="alert">{{ error() }}</p> }
     @if (editor(); as site) {
-      <mat-card class="mb-25 border-radius"><mat-card-content>
+      <mat-card class="mb-25 border-radius action-surface"><mat-card-content>
         <h2>هویت بصری کسب‌وکار</h2>
         <p>لوگو و آیکن مرورگر بلافاصله عمومی می‌شوند، حتی پیش از انتشار محتوا. PNG، JPG یا WebP تا ۲ مگابایت.</p>
         @if (brandError()) { <p role="alert">{{ brandError() }}</p> }
@@ -32,12 +32,12 @@ import { WebsiteContent, validWebsiteContent } from '../../public/public-website
             <section>
               <app-avatar-upload presentation="brand" label="لوگو" [selfPreview]="logoPreview" [selfVersion]="assets.logoVersion ?? undefined"
                 [externalBusy]="brandBusy()" [size]="120" (selfFile)="changeBrand('logo', $event)" />
-              <button mat-stroked-button type="button" [disabled]="brandBusy() || !assets.logoVersion" (click)="changeBrand('logo', null)">حذف لوگو</button>
+              <button mat-stroked-button color="warn" type="button" [disabled]="brandBusy() || !assets.logoVersion" (click)="changeBrand('logo', null)">حذف لوگو</button>
             </section>
             <section>
               <app-avatar-upload presentation="brand" label="آیکن مرورگر (favicon)" [selfPreview]="faviconPreview" [selfVersion]="assets.faviconVersion ?? undefined"
                 [externalBusy]="brandBusy()" [size]="80" (selfFile)="changeBrand('favicon', $event)" />
-              <button mat-stroked-button type="button" [disabled]="brandBusy() || !assets.faviconVersion" (click)="changeBrand('favicon', null)">حذف آیکن</button>
+              <button mat-stroked-button color="warn" type="button" [disabled]="brandBusy() || !assets.faviconVersion" (click)="changeBrand('favicon', null)">حذف آیکن</button>
             </section>
           </div>
         } @else {
@@ -45,7 +45,7 @@ import { WebsiteContent, validWebsiteContent } from '../../public/public-website
         }
         @if (brandBusy()) { <p role="status">در حال پردازش تصویر…</p> }
       </mat-card-content></mat-card>
-      <mat-card class="mb-25 border-radius"><mat-card-content>
+      <mat-card class="mb-25 border-radius action-surface"><mat-card-content>
         <div class="website-status">
           <div>
             <h2>محتوای عمومی وب‌سایت</h2>
@@ -77,7 +77,7 @@ import { WebsiteContent, validWebsiteContent } from '../../public/public-website
               [disabled]="blocked() || form.invalid || !form.dirty" />
             <button type="button" mat-flat-button (click)="change('publish')"
               [disabled]="busy() || blocked() || form.dirty || !site.draft">انتشار پیش‌نویس</button>
-            <button type="button" mat-stroked-button (click)="change('unpublish')"
+            <button type="button" mat-stroked-button color="warn" (click)="change('unpublish')"
               [disabled]="busy() || blocked() || form.dirty || !site.published">لغو انتشار</button>
             <button type="button" mat-button (click)="back()" [disabled]="busy()">بازگشت</button>
           </div>
