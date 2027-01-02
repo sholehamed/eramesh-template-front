@@ -1,250 +1,78 @@
-<div
-    dir="rtl"
-    class="sign-in-area"
-    [class.dark-theme]="themeService.isDarkTheme()"
->
-    <!-- Background decorations -->
-    <div class="page-glow page-glow-one"></div>
-    <div class="page-glow page-glow-two"></div>
-
-    <div
-        class="shinera-auth"
-        [class.component-dark-theme]="themeService.isDarkTheme()"
-        [class.component-rtl-enabled]="themeService.isRTLEnabledTheme()"
-    >
-
-        <div class="auth-card">
-
-            <!-- =========================
-                 Login
-            ========================== -->
-
-            <div class="form-panel">
-
-                <div class="form-content">
-
-                    <!-- Logo -->
-                    <div class="logo-wrapper">
-
-                        @if (workspaceEntry && product.tenantLogo(); as logo) {
-                            <img [src]="logo" (error)="product.rejectLogo(logo)" [alt]="product.config().displayName">
-                        } @else if (product.config().logoLight || product.config().logoDark) {
-                            <img [src]="product.config().logoLight ?? product.config().logoDark ?? ''"
-                                class="light-logo" [alt]="product.config().displayName">
-                            <img [src]="product.config().logoDark ?? product.config().logoLight ?? ''"
-                                class="dark-logo" [alt]="product.config().displayName">
-                        } @else {
-                            <span>{{ product.config().displayName }}</span>
-                        }
-
-                    </div>
-
-
-                    <!-- Title -->
-                    <div class="title">
-
-                        <h1>
-                            ورود به حساب کاربری
-                        </h1>
-
-                        <p>
-                            اطلاعات حساب خود را برای ادامه وارد کنید.
-                        </p>
-
-                    </div>
-
-
-                    @if (workspaceEntry) {
-                        @if (entryMessage) { <p role="alert">{{ entryMessage }}</p> }
-                        <a mat-flat-button [href]="bff.tenantLoginUrl">ورود امن به فضای کاری</a>
-                    } @else if (invalidContinuation) {
-                        <p role="alert">درخواست ورود معتبر نیست. از نشانی اصلی فضای کاری ورود را دوباره آغاز کنید.</p>
-                    } @else if (canOpenSystemFirstLogin && systemFirstLoginOpen()) {
-                        <app-system-first-login (closed)="closeSystemFirstLogin()" />
-                    } @else if (firstLoginState() === 'change') {
-                        <p role="status">برای فعال‌سازی حساب، یک رمز جدید تعیین کنید. پس از تغییر رمز باید دوباره وارد شوید.</p>
-                        <form [formGroup]="changeForm" (ngSubmit)="completeFirstLogin()">
-                            <div class="field-wrapper">
-                                <app-custom-input type="password" autocomplete="new-password" label="رمز جدید"
-                                    controlName="newPassword" [validationErrors]="newPasswordErrors" />
-                            </div>
-                            <div class="field-wrapper">
-                                <app-custom-input type="password" autocomplete="new-password" label="تکرار رمز جدید"
-                                    controlName="confirmPassword" />
-                            </div>
-                            @if (changeForm.touched && changeForm.hasError('mismatch')) {
-                                <mat-error>رمز جدید و تکرار آن یکسان نیست.</mat-error>
-                            }
-                            <button mat-flat-button type="submit" [disabled]="changeBusy()">
-                                {{ changeBusy() ? 'در حال تغییر رمز...' : 'تغییر رمز' }}
-                            </button>
-                            <button mat-button type="button" [disabled]="changeBusy()" (click)="restartFirstLogin()">انصراف</button>
-                        </form>
-                    } @else if (firstLoginState() === 'changed') {
-                        <p role="status">رمز عبور تغییر کرد. برای ادامه با رمز جدید و کد امنیتی تازه وارد شوید.</p>
-                        <button mat-flat-button type="button" (click)="restartFirstLogin()">ورود با رمز جدید</button>
-                    } @else {
-                    <!-- Form -->
-                    <form
-                        [formGroup]="loginForm"
-                        (ngSubmit)="GetToken()"
-                    >
-
-                        <div class="field-wrapper">
-
-                            <app-custom-input
-                                type="text"
-                                label="نام کاربری"
-                                placeholder="نام کاربری خود را وارد کنید"
-                                [dir]="'rtl'"
-                                controlName="username">
-                            </app-custom-input>
-
-                        </div>
-
-
-                        <div class="field-wrapper">
-
-                            <app-custom-input
-                                type="password"
-                                autocomplete="current-password"
-                                label="رمز عبور"
-                                placeholder="رمز عبور خود را وارد کنید"
-                                controlName="password">
-                            </app-custom-input>
-
-                        </div>
-
-
-                        <!-- Captcha -->
-                        <div class="captcha-wrapper">
-
-                            <app-captcha
-                                formControlName="captchaCode"
-                                (tokenChange)="onCaptchaTokenChange($event)">
-                            </app-captcha>
-
-                            @if (submitted && loginForm.controls.captchaCode.invalid) {
-                                <mat-error class="captcha-error">
-                                    کد کپچا الزامی است
-                                </mat-error>
-                            }
-
-                        </div>
-
-
-                        @if (loginError) { <p role="alert">{{ loginError }}</p> }
-                        @if (!continuation) {
-                        <!-- Forgot password -->
-                        <div class="form-options">
-
-                            <a
-                                routerLink="/auth/forgot-password"
-                                class="forgot-password"
-                            >
-                                رمز عبور را فراموش کرده‌اید؟
-                            </a>
-
-                        </div>
-
-
-                        }
-
-                        <!-- Login -->
-                        <button
-                            type="submit"
-                            mat-button
-                            class="login-button"
-                            [disabled]="busy"
-                        >
-
-                            <span>
-                                ورود
-                            </span>
-
-                            <i class="material-symbols-outlined">
-                                arrow_back
-                            </i>
-
-                        </button>
-
-
-                        @if (canOpenSystemFirstLogin) {
-                            <button mat-button type="button" [disabled]="busy" (click)="openSystemFirstLogin()">ورود اولیه با رمز موقت</button>
-                        }
-                        @if (!continuation) {
-                        <!-- Register -->
-                        <div class="register-area">
-
-                            <span>
-                                حساب کاربری ندارید؟
-                            </span>
-
-                            <a
-                                routerLink="/auth/sign-up"
-                                class="register-link"
-                            >
-                                ثبت نام
-                            </a>
-
-                        </div>
-
-                                            }
-                    </form>
-                    }
-
-
-                </div>
-
-            </div>
-
-
-            <!-- =========================
-                 Pure Visual
-            ========================== -->
-
-            <div class="visual-panel">
-
-                <div class="visual-grid"></div>
-
-                <div class="visual-orb orb-one"></div>
-                <div class="visual-orb orb-two"></div>
-                <div class="visual-orb orb-three"></div>
-
-                <div class="visual-line line-one"></div>
-                <div class="visual-line line-two"></div>
-
-                <div class="visual-center">
-
-                    <div class="brand-halo halo-one"></div>
-                    <div class="brand-halo halo-two"></div>
-
-                    <div class="brand-mark">
-
-                        <div class="brand-mark-glow"></div>
-
-                        @if (workspaceEntry && product.tenantLogo(); as logo) {
-                            <img [src]="logo" (error)="product.rejectLogo(logo)" [alt]="product.config().displayName">
-                        } @else if (product.config().logoDark || product.config().logoLight) {
-                            <img [src]="product.config().logoDark ?? product.config().logoLight ?? ''" [alt]="product.config().displayName">
-                        } @else {
-                            <span>{{ product.config().displayName }}</span>
-                        }
-
-                    </div>
-
-                </div>
-
-
-                <div class="visual-dot dot-one"></div>
-                <div class="visual-dot dot-two"></div>
-                <div class="visual-dot dot-three"></div>
-                <div class="visual-dot dot-four"></div>
-
-            </div>
-
-        </div>
-
+<main dir="rtl" class="sign-in-area" [class.dark-theme]="themeService.isDarkTheme()">
+  <section class="auth-card action-surface" aria-labelledby="login-title">
+    <div class="auth-top">
+      <div class="brand">
+        @if (logo; as source) {
+          <img [src]="source" (error)="product.rejectLogo(source)" [alt]="product.config().displayName">
+        } @else {
+          <span class="brand-name">{{ product.config().displayName }}</span>
+        }
+      </div>
+      <button mat-stroked-button type="button" class="theme-button"
+        [attr.aria-label]="themeService.isDarkTheme() ? 'فعال‌سازی تم روشن' : 'فعال‌سازی تم تیره'"
+        (click)="themeService.toggleTheme()">
+        <i class="material-symbols-outlined" aria-hidden="true">{{ themeService.isDarkTheme() ? 'light_mode' : 'dark_mode' }}</i>
+        {{ themeService.isDarkTheme() ? 'روشن' : 'تیره' }}
+      </button>
     </div>
 
-</div>
+    <header class="title">
+      <h1 id="login-title">{{ pageTitle }}</h1>
+      @if (!workspaceEntry && !invalidContinuation && !systemFirstLoginOpen() && firstLoginState() === 'login') {
+        <p>اطلاعات حساب خود را وارد کنید.</p>
+      }
+    </header>
+
+    @if (workspaceEntry) {
+      @if (entryMessage) {
+        <p class="auth-message" role="status">{{ entryMessage }}</p>
+      } @else {
+        <p class="auth-message" role="status">در حال انتقال به صفحه ورود…</p>
+      }
+      <div class="auth-actions">
+        <a mat-flat-button [href]="bff.tenantLoginUrl">{{ entryStarted() ? 'اگر منتقل نشدید، ادامه دهید' : 'ورود مجدد به فضای کاری' }}</a>
+      </div>
+    } @else if (invalidContinuation) {
+      <p class="auth-message error" role="alert">درخواست ورود معتبر نیست. از نشانی اصلی فضای کاری ورود را دوباره آغاز کنید.</p>
+      @if (login_context === 'tenant') {
+        <div class="auth-actions"><a mat-stroked-button [href]="bff.tenantLoginUrl">شروع دوباره ورود</a></div>
+      }
+    } @else if (canOpenSystemFirstLogin && systemFirstLoginOpen()) {
+      <app-system-first-login (closed)="closeSystemFirstLogin()" />
+    } @else if (firstLoginState() === 'change') {
+      <p class="auth-message" role="status">برای فعال‌سازی حساب، یک رمز جدید تعیین کنید. پس از تغییر رمز باید دوباره وارد شوید.</p>
+      <form [formGroup]="changeForm" (ngSubmit)="completeFirstLogin()" [attr.aria-busy]="changeBusy()">
+        <app-custom-input type="password" autocomplete="new-password" label="رمز جدید" controlName="newPassword" [validationErrors]="newPasswordErrors" />
+        <app-custom-input type="password" autocomplete="new-password" label="تکرار رمز جدید" controlName="confirmPassword" />
+        @if (changeForm.touched && changeForm.hasError('mismatch')) {
+          <p class="auth-message error" role="alert">رمز جدید و تکرار آن یکسان نیست.</p>
+        }
+        <div class="auth-actions">
+          <app-loading-button type="submit" label="تغییر رمز" loadingLabel="در حال تغییر رمز…" [loading]="changeBusy()" />
+          <button mat-stroked-button type="button" [disabled]="changeBusy()" (click)="restartFirstLogin()">انصراف</button>
+        </div>
+      </form>
+    } @else if (firstLoginState() === 'changed') {
+      <p class="auth-message" role="status">برای ادامه با رمز جدید و کد امنیتی تازه وارد شوید.</p>
+      <div class="auth-actions"><button mat-flat-button type="button" (click)="restartFirstLogin()">ورود با رمز جدید</button></div>
+    } @else {
+      <form [formGroup]="loginForm" (ngSubmit)="GetToken()" [attr.aria-busy]="busy">
+        <app-custom-input type="text" label="نام کاربری" autocomplete="username" controlName="username" [validationErrors]="requiredUser" />
+        <app-custom-input type="password" autocomplete="current-password" label="رمز عبور" controlName="password" [validationErrors]="requiredPassword" />
+        <div class="captcha-wrapper">
+          <app-captcha formControlName="captchaCode" (tokenChange)="onCaptchaTokenChange($event)" />
+          @if (submitted && loginForm.controls.captchaCode.invalid) {
+            <p class="auth-message error" role="alert">کد امنیتی الزامی است.</p>
+          }
+        </div>
+        @if (loginError) { <p class="auth-message error" role="alert">{{ loginError }}</p> }
+        <div class="auth-actions">
+          <app-loading-button type="submit" label="ورود" loadingLabel="در حال ورود…" [loading]="busy" />
+          @if (canOpenSystemFirstLogin) {
+            <button mat-stroked-button type="button" [disabled]="busy" (click)="openSystemFirstLogin()">ورود اولیه با رمز موقت</button>
+          }
+        </div>
+      </form>
+    }
+  </section>
+</main>

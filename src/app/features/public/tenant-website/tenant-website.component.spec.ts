@@ -32,7 +32,7 @@ describe('TenantWebsiteComponent', () => {
       const fixture = TestBed.createComponent(TenantWebsiteComponent);
       fixture.detectChanges();
       const page = fixture.nativeElement as HTMLElement;
-      expect(!!page.querySelector('a[href="/auth/login"]')).toBe(state === 'unpublished');
+      expect(!!page.querySelector('a[href^="/bff/auth/login?login_context=tenant"]')).toBe(state === 'unpublished');
       expect(page.querySelector('h1')?.textContent?.trim()).toBeTruthy();
       expect(page.querySelector('a[href^="/start"]')).toBeNull();
     });

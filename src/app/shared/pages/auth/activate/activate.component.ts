@@ -7,6 +7,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { timeout } from 'rxjs';
+import { LoadingButtonComponent } from '../../../components/loading-button.component';
 import { CustomInputComponent } from '../../../components/input-string.component';
 import { InvitationActivationService } from '../../../services/invitation-activation.service';
 import { TenantContextService } from '../../../services/tenant-context.service';
@@ -25,7 +26,7 @@ const passwordPolicy: ValidatorFn = (control: AbstractControl) => {
   selector: 'app-invitation-activate',
   standalone: true,
   imports: [ReactiveFormsModule, CustomInputComponent, MatButtonModule, MatCardModule,
-    MatProgressSpinnerModule, RouterLink],
+    MatProgressSpinnerModule, RouterLink, LoadingButtonComponent],
   templateUrl: './activate.component.html',
   styleUrl: './activate.component.scss',
 })

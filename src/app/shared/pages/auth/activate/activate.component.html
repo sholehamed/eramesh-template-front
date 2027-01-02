@@ -1,5 +1,5 @@
 <main class="activation-area" [class.dark-theme]="theme.isDarkTheme()" [attr.dir]="theme.isRTLEnabledTheme() ? 'rtl' : 'ltr'">
-  <mat-card class="activation-card">
+  <mat-card class="activation-card action-surface">
     <mat-card-header>
       <mat-card-title>فعال‌سازی حساب کاربری</mat-card-title>
       @if (tenantName()) {
@@ -12,13 +12,15 @@
         <p role="status">در حال شناسایی فضای کاری...</p>
       } @else if (status() === 'activated') {
         <p role="status">حساب شما فعال شد. اکنون می‌توانید وارد شوید.</p>
-        <a mat-flat-button routerLink="/auth/login">ورود به حساب کاربری</a>
+        <div class="auth-actions"><a mat-flat-button routerLink="/auth/login">ورود به حساب کاربری</a></div>
       } @else if (status() === 'invalid' || status() === 'unavailable') {
         <p role="alert">{{ message() }}</p>
-        @if (status() === 'unavailable') {
-          <button mat-flat-button type="button" (click)="resolveHost()">تلاش مجدد</button>
-        }
-        <a mat-button routerLink="/auth/login">بازگشت به ورود</a>
+        <div class="auth-actions">
+          @if (status() === 'unavailable') {
+            <button mat-flat-button type="button" (click)="resolveHost()">تلاش مجدد</button>
+          }
+          <a mat-stroked-button routerLink="/auth/login">بازگشت به ورود</a>
+        </div>
       } @else {
         <p>رمز عبور جدید خود را تعیین کنید.</p>
         <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="status() === 'submitting'">
@@ -32,10 +34,10 @@
           @if (message()) {
             <p role="alert">{{ message() }}</p>
           }
-          <button mat-flat-button type="submit" [disabled]="status() === 'submitting'">
-            {{ status() === 'submitting' ? 'در حال فعال‌سازی...' : 'فعال‌سازی حساب' }}
-          </button>
-          <a mat-button routerLink="/auth/login">بازگشت به ورود</a>
+          <div class="auth-actions">
+            <app-loading-button type="submit" label="فعال‌سازی حساب" loadingLabel="در حال فعال‌سازی…" [loading]="status() === 'submitting'" />
+            <a mat-stroked-button routerLink="/auth/login">بازگشت به ورود</a>
+          </div>
         </form>
       }
     </mat-card-content>

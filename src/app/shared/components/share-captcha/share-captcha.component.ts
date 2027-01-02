@@ -360,15 +360,17 @@ interface CaptchaResponse {
         color: var(--primaryColor);
         border-color: var(--primaryColor);
 
-        transform: translateY(-1px);
+        background-color: color-mix(in srgb, currentColor calc(var(--interaction-hover) * 100%), var(--surfaceColor));
       }
 
-      &:active:not(:disabled) {
-        transform: translateY(0);
+      &:focus-visible {
+        outline: 2px solid var(--primaryColor);
+        outline-offset: 3px;
       }
 
       &:disabled {
-        opacity: 0.55;
+        color: var(--disabled-text);
+        background-color: var(--disabled-surface);
         cursor: not-allowed;
       }
     }
@@ -394,11 +396,8 @@ interface CaptchaResponse {
       width: 100%;
       height: 48px;
 
-      padding:
-        0
-        14px
-        0
-        44px;
+      padding-block: 0;
+      padding-inline: 14px 44px;
 
       box-sizing: border-box;
 
@@ -461,11 +460,9 @@ interface CaptchaResponse {
       }
 
       &:disabled {
-        color: var(--mutedColor);
-        background-color: var(--surfaceColor);
-
+        color: var(--disabled-text);
+        background-color: var(--disabled-surface);
         cursor: not-allowed;
-        opacity: 0.7;
       }
     }
 
@@ -478,7 +475,7 @@ interface CaptchaResponse {
       position: absolute;
 
       top: 50%;
-      left: 9px;
+      inset-inline-end: 9px;
 
       width: 30px;
       height: 30px;

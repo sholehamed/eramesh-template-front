@@ -25,6 +25,9 @@ const themedFiles = [
   'src/app/features/app/subscription/workspace-subscription.component.scss',
   'src/app/features/app/overview/workspace-overview.component.scss',
   'src/app/features/app/overview/workspace-website.component.scss',
+  'src/app/shared/pages/auth/sign-in/sign-in.component.scss',
+  'src/app/shared/components/share-captcha/share-captcha.component.ts',
+  'src/app/shared/pages/auth/activate/activate.component.scss',
 ];
 for (const path of themedFiles) {
   const styles = readFileSync(path, 'utf8');
