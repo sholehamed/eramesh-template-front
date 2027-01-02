@@ -1,0 +1,21 @@
+.website-summary, .preview-panel {
+  background: var(--cardBgColor); color: var(--headingColor);
+  border: 1px solid var(--borderColor); border-radius: 16px;
+  padding: clamp(16px, 3vw, 24px); margin-block-end: 24px;
+}
+.website-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+.website-summary h2, .preview-panel h2, .website-card h2 { font-size: 19px; margin-block: 0 12px; }
+.website-summary p, .preview-panel p, .website-card p { color: var(--bodyColor); line-height: 1.8; margin-block: 0 12px; }
+.website-summary .publication-state { color: var(--headingColor); font-weight: 700; }
+.website-summary .publication-state.published { color: var(--successColor); }
+.brand-assets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+.brand-assets section { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border: 1px solid var(--borderColor); border-radius: 12px; background: var(--surfaceColor); }
+.editor-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.editor-section { border-block-start: 1px solid var(--borderColor); margin-block-start: 20px; padding-block-start: 16px; }
+.editor-section h3 { color: var(--headingColor); margin-block: 0 16px; font-size: 16px; }
+.form-actions, .preview-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-block: 16px; }
+@media (min-width: 1280px) { .editor-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .website-summary > a, .brand-assets section > button { width: 100%; }
+  .form-actions, .preview-switch { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
