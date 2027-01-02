@@ -1,6 +1,6 @@
-import { Component, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import { WebsiteHeroComponent } from '../website-hero/website-hero.component';
-import type { WebsiteContent } from './website-content';
+import { WebsiteContent, websiteSections } from './website-content';
 
 @Component({
   selector: 'app-website-page',
@@ -8,13 +8,14 @@ import type { WebsiteContent } from './website-content';
   template: `
     <div class="site-page" dir="rtl">
       <app-website-hero [title]="content().title" [description]="content().description" />
-      @if (content().about; as about) {
+      @for (section of sections(); track section) {
+      @if (section === 'about' && content().about; as about) {
         <section class="site-section" aria-label="درباره ما">
           <h2>درباره ما</h2>
           <p>{{ about }}</p>
         </section>
       }
-      @if (content().contactPhone || content().contactAddress) {
+      @if (section === 'contact' && (content().contactPhone || content().contactAddress)) {
         <section class="site-section" aria-label="راه‌های ارتباطی">
           <h2>راه‌های ارتباطی</h2>
           <dl>
@@ -26,6 +27,7 @@ import type { WebsiteContent } from './website-content';
             }
           </dl>
         </section>
+      }
       }
     </div>
   `,
@@ -41,4 +43,5 @@ import type { WebsiteContent } from './website-content';
 })
 export class WebsitePageComponent {
   readonly content = input.required<WebsiteContent>();
+  readonly sections = computed(() => websiteSections(this.content()));
 }

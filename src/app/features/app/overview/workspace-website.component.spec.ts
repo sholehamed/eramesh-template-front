@@ -50,6 +50,34 @@ describe('WorkspaceWebsiteComponent publication UX', () => {
     expect(fixture.nativeElement.querySelector('.preview-panel').textContent).toContain('Public title');
     expect(fixture.nativeElement.querySelector('.preview-panel').textContent).not.toContain('Draft title');
   });
+  it('reorders or hides optional sections without losing text and marks the form dirty', async () => {
+    const content = { title: 'Site', description: '', about: 'Private about', contactPhone: '02112345678' };
+    const { fixture, page, change } = setup({ ...initial, draft: content, published: content });
+    fixture.nativeElement.querySelector('button[aria-label="انتقال به بالا: راه‌های ارتباطی"]').click();
+    await fixture.whenStable();
+    expect(page.form.controls.sections.value).toEqual(['contact', 'about']);
+    fixture.detectChanges();
+    const sections = () => Array.from(fixture.nativeElement.querySelectorAll('.preview-panel .site-section'))
+      .map(node => (node as HTMLElement).getAttribute('aria-label'));
+    expect(sections()).toEqual(['راه‌های ارتباطی', 'درباره ما']);
+    const aboutRow = Array.from(fixture.nativeElement.querySelectorAll('.section-row')).find(node => (node as HTMLElement).textContent?.includes('درباره ما')) as HTMLElement;
+    (Array.from(aboutRow.querySelectorAll('button')).find(button => button.textContent?.includes('مخفی کردن')) as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(sections()).toEqual(['راه‌های ارتباطی']);
+    expect(page.form.dirty).toBe(true);
+    expect(page.previewContent()).toMatchObject({ sections: ['contact'], about: 'Private about' });
+    page.change('save');
+    expect(change).toHaveBeenCalledWith(expect.anything(), 'save',
+      expect.objectContaining({ sections: ['contact'], about: 'Private about' }));
+  });
+
+  it('detects a saved composition change separately from content text', () => {
+    const { page } = setup({ ...initial, draft: { ...draft, sections: ['contact', 'about'] },
+      published: { ...draft, sections: ['about', 'contact'] } });
+    expect(page.hasUnpublishedDraft()).toBe(true);
+  });
+
   it('requires confirmation and does not publish on cancel or duplicate confirmation', () => {
     const { page, open, answer, change } = setup();
     page.confirmPublication('publish');

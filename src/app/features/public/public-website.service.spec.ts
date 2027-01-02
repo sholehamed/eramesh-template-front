@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { isPlatformWebsiteHost } from './platform-host.guard';
-import { PublicWebsiteService } from './public-website.service';
+import { PublicWebsiteService, validWebsiteContent } from './public-website.service';
 
 describe('public website host boundary', () => {
   beforeEach(() => TestBed.configureTestingModule({
@@ -34,6 +34,14 @@ describe('public website host boundary', () => {
     const content = { title: 'Public', description: 'Public text', about: 'Public about', contactPhone: null, contactAddress: 'Public address' };
     TestBed.inject(HttpTestingController).expectOne('/api/public/website').flush({ state: 'published', content, draft: 'private' });
     expect(await result).toEqual({ state: 'published', content });
+  });
+
+  it('accepts only a bounded unique composition and preserves legacy defaults', () => {
+    const content = { title: 'Public', description: '' };
+    for (const sections of [undefined, null, [], ['contact', 'about']])
+      expect(validWebsiteContent({ ...content, sections })).toBe(true);
+    for (const sections of ['contact', ['hero'], ['booking'], ['about', 'about'], ['about', null]])
+      expect(validWebsiteContent({ ...content, sections })).toBe(false);
   });
 
   it('distinguishes confirmed unknown sites from older APIs and network failures', async () => {
