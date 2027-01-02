@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal, ViewChild } from '@angular/core';
 import {
     AbstractControl,
     FormBuilder,
@@ -55,6 +55,8 @@ export class SignupCheckoutComponent {
     private readonly destroyRef = inject(DestroyRef);
     private readonly checkoutService = inject(SignupCheckoutService);
 
+    @ViewChild(CaptchaComponent) private captcha?: CaptchaComponent;
+
     readonly currentStep = signal(0);
     readonly submitting = signal(false);
     readonly receipt = signal<SignupCheckoutResponse | null>(null);
@@ -100,7 +102,7 @@ export class SignupCheckoutComponent {
                 firstName: ['', [Validators.required, Validators.maxLength(60)]],
                 lastName: ['', [Validators.required, Validators.maxLength(80)]],
                 mobile: ['', [Validators.required, Validators.pattern(/^09\d{9}$/)]],
-                email: ['', [Validators.required, Validators.email]],
+                email: ['', [Validators.required, Validators.email, Validators.maxLength(256)]],
                 password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128)]],
                 confirmPassword: ['', Validators.required]
             },
@@ -111,7 +113,7 @@ export class SignupCheckoutComponent {
             displayName: ['', [Validators.required, Validators.maxLength(120)]],
             activityType: ['salon', Validators.required],
             phone: ['', Validators.maxLength(20)],
-            city: ['', Validators.required],
+            city: ['', [Validators.required, Validators.maxLength(80)]],
             address: ['', [Validators.required, Validators.maxLength(400)]],
             postalCode: ['', Validators.maxLength(20)],
             instagram: ['', Validators.maxLength(80)]
@@ -200,6 +202,7 @@ export class SignupCheckoutComponent {
     goToStep(index: number): void {
         // Allow going backwards freely; forward movement stays validated.
         if (!this.submitting() && !this.receipt() && !this.uncertain() && index >= 0 && index <= this.currentStep()) {
+            if (this.currentStep() === 3 && index !== 3) this.clearCaptcha();
             this.currentStep.set(index);
         }
     }
@@ -220,6 +223,7 @@ export class SignupCheckoutComponent {
 
     previous(): void {
         if (!this.submitting() && !this.receipt() && !this.uncertain() && this.currentStep() > 0) {
+            if (this.currentStep() === 3) this.clearCaptcha();
             this.currentStep.update(value => value - 1);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -244,28 +248,60 @@ export class SignupCheckoutComponent {
                         response.slug !== payload.tenant.slug.trim().toLowerCase() ||
                         response.accountUsername !== payload.owner.mobile.trim() ||
                         response.planStatus !== 'pending_activation') {
-                        this.uncertain.set(true);
-                        this.signupError.set('نتیجه ثبت‌نام قابل تأیید نیست. قبل از تلاش مجدد وضعیت حساب را بررسی کنید.');
+                        this.markUncertain();
                         return;
                     }
                     this.receipt.set(response);
+                    this.clearCaptcha();
                     this.form.controls.owner.controls.password.reset();
                     this.form.controls.owner.controls.confirmPassword.reset();
-                    this.form.disable();
+                    this.form.disable({ emitEvent: false });
                 },
                 error: error => {
-                    if (error?.status === 400 || error?.status === 409 || error?.status === 429) {
-                        this.signupError.set(error.status === 409 ? 'آدرس فضای کاری در دسترس نیست.' :
-                            error.status === 429 ? 'تعداد درخواست‌ها زیاد است. بعداً تلاش کنید.' :
-                            'اطلاعات ثبت‌نام یا کد امنیتی معتبر نیست. موارد را بازبینی و تصویر کد امنیتی را تازه کنید.');
+                    this.clearCaptcha();
+                    if (error?.status === 400) {
+                        const errors = Object.keys(error.error?.errors ?? {});
+                        if (errors.some(key => key === 'planKey' || key === 'billingCycle')) {
+                            this.currentStep.set(0);
+                            this.loadPlans();
+                            this.signupError.set('پلن یا دوره پرداخت دیگر در دسترس نیست. از فهرست جدید انتخاب کنید.');
+                        } else if (errors.some(key => key.startsWith('owner.'))) {
+                            this.currentStep.set(1);
+                            this.signupError.set('اطلاعات حساب مالک مورد تأیید سرور نیست. نام، شماره تماس، ایمیل و رمز عبور را بررسی کنید.');
+                        } else if (errors.some(key => key === 'tenant' || key.startsWith('tenant.') ||
+                            key.startsWith('businessProfile.') || key.startsWith('branch.'))) {
+                            this.currentStep.set(2);
+                            this.signupError.set(errors.includes('tenant.slug')
+                                ? 'نشانی فضای کاری نامعتبر یا رزرو شده است. نام دیگری انتخاب کنید.'
+                                : 'اطلاعات کسب‌وکار یا شعبه معتبر نیست. موارد را بررسی کنید.');
+                        } else {
+                            this.signupError.set('اطلاعات ثبت‌نام یا کد امنیتی معتبر نیست. کد امنیتی جدید را وارد کنید.');
+                            this.captcha?.reload();
+                        }
+                    } else if (error?.status === 409 &&
+                        ['slug_taken', 'signup_conflict'].includes(error.error?.code)) {
+                        this.currentStep.set(2);
+                        this.signupError.set('آدرس فضای کاری در دسترس نیست. آدرس دیگری انتخاب کنید.');
+                    } else if (error?.status === 429) {
+                        this.signupError.set('تعداد درخواست‌ها زیاد است. کمی صبر کنید، سپس تصویر کد امنیتی را تازه کنید.');
                     } else {
-                        this.uncertain.set(true);
-                        this.signupError.set('نتیجه ثبت‌نام نامشخص است. قبل از تلاش مجدد وضعیت حساب را بررسی کنید.');
+                        this.markUncertain();
                     }
-                    this.captchaToken.set('');
-                    this.form.controls.legal.controls.captchaCode.reset();
                 }
             });
+    }
+
+    private clearCaptcha(): void {
+        this.captchaToken.set('');
+        this.form.controls.legal.controls.captchaCode.reset();
+    }
+
+    private markUncertain(): void {
+        this.clearCaptcha();
+        this.form.controls.owner.controls.password.reset();
+        this.form.controls.owner.controls.confirmPassword.reset();
+        this.uncertain.set(true);
+        this.form.disable({ emitEvent: false });
     }
 
     formatMoney(value: number | null): string {
@@ -349,7 +385,7 @@ export class SignupCheckoutComponent {
 
         if (enabled) {
             branch.name.setValidators([Validators.required, Validators.maxLength(120)]);
-            branch.branchPhone.setValidators([Validators.required, Validators.maxLength(20)]);
+            branch.branchPhone.setValidators([Validators.maxLength(20)]);
             branch.branchCity.setValidators([Validators.required, Validators.maxLength(80)]);
             branch.branchAddress.setValidators([Validators.required, Validators.maxLength(400)]);
         }
